@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="870" height="574" viewBox="0 0 870 574" role="img" aria-labelledby="t d">
+<title id="t">How PerpWake will work</title>
+<desc id="d">Binance and Bybit prices and the Arcus order book go to the agent. It checks costs and user risk limits, then can go long, short, or skip on Arcus. Separately, the agent may rebalance a capped testnet treasury on Hedera. Both decisions appear in a report with results and receipts, discoverable through ENS. Uniswap supplies a size-specific comparison when a matching instrument is available. Today only recording and paper trading are implemented.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L9 5 L0 10Z" fill="#395c5d"/></marker></defs>
+<style>text{font-family:Arial,Helvetica,sans-serif;fill:#153a3c}.title{font-size:31px;font-weight:700}.stage{font-size:21px;font-weight:700}.body{font-size:16px;fill:#304f51}.foot{font-size:14px;fill:#466366}.box{fill:#fff;stroke:#9ab2b1;stroke-width:1.5}.focus{fill:#e3f1ee;stroke:#588378;stroke-width:1.5}.arrow{stroke:#395c5d;stroke-width:2;fill:none;marker-end:url(#a)}</style>
+<rect x="0" y="0" width="870" height="574" rx="14" fill="#f8faf7"/>
+<text x="32" y="46" class="title">How PerpWake will work</text>
+<text x="32" y="76" class="body">BTC, ETH, SOL, XRP and DOGE are the five crypto markets. NVDA is tracked separately.</text>
+<path class="arrow" d="M249 167V190"/><path class="arrow" d="M249 267V290"/>
+<path class="arrow" d="M249 369V409"/><path class="arrow" d="M650 369V409"/>
+<rect class="box" x="32" y="100" width="434" height="67" rx="9"/>
+<text class="stage" x="49" y="128">Watch prices</text><text class="body" x="49" y="151">Binance + Bybit prices and the Arcus order book</text>
+<rect class="focus" x="32" y="194" width="434" height="73" rx="9"/>
+<text class="stage" x="49" y="224">Check whether a trade is worth taking</text><text class="body" x="49" y="248">Fresh quotes, fees, available size and your risk limits</text>
+<rect class="box" x="32" y="294" width="434" height="75" rx="9"/>
+<text class="stage" x="49" y="325">Go long, go short, or skip</text><text class="body" x="49" y="350">Arcus executes in the user-authorized mode.</text>
+<rect class="box" x="495" y="294" width="343" height="75" rx="9"/>
+<text class="stage" x="512" y="325">Manage the testnet treasury</text><text class="body" x="512" y="350">A separate, capped rebalance on Hedera.</text>
+<rect class="focus" x="32" y="413" width="806" height="86" rx="9"/>
+<text class="stage" x="49" y="445">Open the report through ENS</text><text class="body" x="49" y="472">See the decision, fills, fees, net result and receipts. Compare a Uniswap quote where relevant.</text>
+<text class="foot" x="32" y="542">Today the recorder and paper account work. Live trading, testnet settlement and public reports are planned.</text>
+</svg>

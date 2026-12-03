@@ -1,8 +1,8 @@
 # PerpWake
 
-PerpWake measures whether a price move on Binance or Bybit could support a one-sided trade on Arcus after latency, spread, available size and fees. The foundation records public data and replays it through a deterministic paper account for **NVDA-USD** and **ETH-USD**.
+PerpWake measures whether a price move on Binance or Bybit could support a one-sided trade on Arcus after latency, spread, available size and fees. The foundation records public data and replays it through a deterministic paper account for five cryptocurrencies (**BTC, ETH, SOL, XRP and DOGE**) and the separate **NVDA** equity-linked perpetual.
 
-[Architecture and research](HACKATHON-PRD.md) · [Architecture diagram](docs/architecture.svg) · [Team design references](docs/design-references.md)
+[End-product diagram](docs/end-product.svg) · [Architecture and research](HACKATHON-PRD.md) · [ETHGlobal audit and AI attribution](docs/event-audit.md) · [Design references](docs/design-references.md) · [MIT license](LICENSE)
 
 ## Run from a clean checkout
 
@@ -23,22 +23,18 @@ npm run --silent record -- captures/session-001.ndjson 90
 npm run --silent replay:capture -- captures/session-001.ndjson captures/session-001-journal.ndjson
 ```
 
-The recorder streams public Arcus BBO, Binance USD-M book ticker and Bybit linear level-one snapshots into a new local file. Each row has `v` (venue), `recv` (local UTC epoch milliseconds) and the original `msg`. The recording command requires network access to all three venues. Choose a fresh output filename each time. A failed or disconnected capture leaves a marked partial file. Existing completed files are never overwritten.
+The recorder streams public Arcus BBO, Binance USD-M book ticker and Bybit linear level-one snapshots into a new local file. New recordings declare six instruments in the first line. Each subsequent packet has `v` (venue), `recv` (local UTC epoch milliseconds) and the original `msg`. The recording command requires network access to all three venues. Choose a fresh output filename each time. A failed or disconnected capture leaves a marked partial file. Existing completed files are never overwritten.
 
 Replay reads the input once, optionally writes a tick-by-tick journal, and prints a JSON summary. Set the output journal argument to a new file or omit it to print only the summary. Verify `journalSha256` against `shasum -a 256 captures/session-001-journal.ndjson` or an equivalent SHA-256 utility. Use the same input bytes and code revision to reproduce both hashes. Raw files stay under the ignored `captures/` directory.
 
-If you have the team’s December 3 wallet-audit ZIP, you can reproduce the archived summary without extracting the data to disk.
-
-```sh
-unzip -p "Arcus wallet audit - data and replay.zip" raw/forward.ndjson | node src/capture-replay.js -
-```
+Headerless first-generation captures replay under the original NVDA/ETH settings, preserving their original hashes. The first two markets were chosen to match the original research capture. The six-market profile subscribes to 18 books and requires a usable quote on each before publishing a completed file.
 
 ## Read the result
 
 - **Coverage** counts raw input rows once and decision ticks per instrument. The per-venue unavailable counts can overlap within a tick.
 - **Proposals, entries and closes** are different metrics. A simulated entry may miss its limit or fill partially. An unpriced or partial exit leaves open risk and stops further entries on that market.
 - **Net flat USD** is gross closed P&L less modeled fees when the book ends flat. It is null with open exposure. Basis-point return is also null when nothing traded. The core excludes funding and impact beyond displayed size.
-- **Research finding** across the two captured sessions was zero proposals on 2,723 fully priced post-warm-up checks. The [archived summary](docs/evidence/archived-session.json) and [fresh summary](docs/evidence/fresh-session.json) include the hashes and results.
+- **Event-window evidence.** The six-market session received 227,519 packets across 18 live books and proposed zero trades. No profitability estimate is available from this run. [Six-market result](docs/evidence/six-market-session.json) · [Earlier two-market event-window result](docs/evidence/fresh-session.json)
 
 ## Implementation
 
@@ -52,3 +48,5 @@ unzip -p "Arcus wallet audit - data and replay.zip" raw/forward.ndjson | node sr
 | [Foundation tests](test/capture.test.js) | Clock ties, stale feeds, profitable and losing synthetic examples, partial fills and open risk |
 
 Hedera testnet treasury execution, Uniswap pricing evidence and ENSv2 discovery are the next integration milestones. The first milestone has no signer or exchange order transport.
+
+The original team software is MIT-licensed. Third-party market data, partner APIs and linked design guides retain their respective terms.
