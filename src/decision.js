@@ -15,6 +15,7 @@ export function validatePolicy(policy) {
     requireNumber(policy[key], key);
   }
   requireNumber(policy.sizeStep, 'sizeStep', Number.EPSILON);
+  if (policy.minQty !== undefined) requireNumber(policy.minQty, 'minQty');
   if (policy.takerFeeBps >= BASIS_POINTS) {
     throw new RangeError('takerFeeBps must be below 10000');
   }
@@ -91,7 +92,7 @@ export function decide(frame, policy) {
     return order.side === 'BUY' ? confirmedFair > order.limitPrice : confirmedFair < order.limitPrice;
   });
   if (!supported.length) return skip('REFERENCE_DISAGREEMENT', { fair, bestNetEdgeBps });
-  const sized = supported.filter(order => order.qty > 0 && order.qty * order.limitPrice >= policy.minOrderUsd);
+  const sized = supported.filter(order => order.qty > 0 && order.qty >= (policy.minQty ?? 0) && order.qty * order.limitPrice >= policy.minOrderUsd);
   if (!sized.length) return skip('SIZE_BELOW_MINIMUM', { fair, bestNetEdgeBps });
   const [order] = sized.sort((a, b) => b.netEdgeBps - a.netEdgeBps);
   return { ...result, ...order, fair, reason: 'EDGE_ABOVE_COSTS' };

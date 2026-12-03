@@ -1,0 +1,115 @@
+{
+  "schema": "perpwake.session/1",
+  "kind": "recorded",
+  "settings": {
+    "gridMs": 100,
+    "latencyMs": 100,
+    "holdingMs": 2000,
+    "maxQuoteAgeMs": 200,
+    "maxEventAgeMs": 500,
+    "basisIntervalMs": 1000,
+    "minBasisSamples": 10,
+    "maxBasisAgeMs": 30000,
+    "minNetEdgeBps": 1,
+    "uncertaintyBps": 2,
+    "maxOrderUsd": 250,
+    "minOrderUsd": 5,
+    "maxPositionQty": 1
+  },
+  "markets": {
+    "NVDA-USD": {
+      "symbol": "NVDAUSDT",
+      "takerFeeBps": 2.25,
+      "minQty": 0.01,
+      "sizeStep": 0.01
+    },
+    "ETH-USD": {
+      "symbol": "ETHUSDT",
+      "takerFeeBps": 4.5,
+      "minQty": 0.001,
+      "sizeStep": 0.001
+    }
+  },
+  "venueOrder": [
+    "Arcus",
+    "Binance",
+    "Bybit"
+  ],
+  "rows": 55262,
+  "firstMs": 1796327863816,
+  "lastMs": 1796327908188,
+  "inputSha256": "49785afdfc35abcff35c1c539ea71266e5dbbc73e47d095cc12698033b5f42fd",
+  "journalSha256": "8aee42c110698d21342448a52e7fb1e41c0a085b2e709aa0569a65221b639d3a",
+  "results": {
+    "NVDA-USD": {
+      "quotes": {
+        "Arcus": 1870,
+        "Binance": 4808,
+        "Bybit": 484
+      },
+      "duplicates": 0,
+      "invalidBooks": 0,
+      "ticks": 443,
+      "reasons": {
+        "MISSING_OR_STALE_BOOK": 161,
+        "BASIS_WARMUP": 68,
+        "EDGE_BELOW_COSTS": 214
+      },
+      "unavailableTicks": {
+        "Arcus": 96,
+        "Binance": 19,
+        "Bybit": 104
+      },
+      "proposed": 0,
+      "missedEntries": 0,
+      "entryFills": 0,
+      "partialEntries": 0,
+      "exitFills": 0,
+      "closedTrips": 0,
+      "unpricedExits": 0,
+      "partialExits": 0,
+      "grossClosedUsd": 0,
+      "feesPaidUsd": 0,
+      "entryNotionalUsd": 0,
+      "pendingAtEnd": false,
+      "openQty": 0,
+      "netFlatUsd": 0,
+      "netBpsOnEntryNotional": null
+    },
+    "ETH-USD": {
+      "quotes": {
+        "Arcus": 1718,
+        "Binance": 44169,
+        "Bybit": 2211
+      },
+      "duplicates": 0,
+      "invalidBooks": 0,
+      "ticks": 443,
+      "reasons": {
+        "MISSING_OR_STALE_BOOK": 101,
+        "BASIS_WARMUP": 77,
+        "EDGE_BELOW_COSTS": 265
+      },
+      "unavailableTicks": {
+        "Arcus": 101,
+        "Binance": 0,
+        "Bybit": 2
+      },
+      "proposed": 0,
+      "missedEntries": 0,
+      "entryFills": 0,
+      "partialEntries": 0,
+      "exitFills": 0,
+      "closedTrips": 0,
+      "unpricedExits": 0,
+      "partialExits": 0,
+      "grossClosedUsd": 0,
+      "feesPaidUsd": 0,
+      "entryNotionalUsd": 0,
+      "pendingAtEnd": false,
+      "openQty": 0,
+      "netFlatUsd": 0,
+      "netBpsOnEntryNotional": null
+    }
+  }
+}

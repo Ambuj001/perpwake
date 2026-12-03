@@ -57,3 +57,7 @@ test('refuses when the secondary reference disagrees', () => {
 test('rejects a replay whose frames run backwards in time', () => {
   assert.throws(() => replay({ ...fixture, frames: [reduction, opportunity] }), /time order/);
 });
+
+test('a venue minimum quantity can independently rule out an otherwise affordable order', () => {
+  assert.equal(decide(opportunity, { ...policy, minQty: 3 }).reason, 'SIZE_BELOW_MINIMUM');
+});
