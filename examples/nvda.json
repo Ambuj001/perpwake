@@ -1,0 +1,50 @@
+{
+  "dataKind": "synthetic",
+  "policy": {
+    "maxQuoteAgeMs": 200,
+    "maxBasisAgeMs": 60000,
+    "minNetEdgeBps": 1,
+    "takerFeeBps": 2.25,
+    "uncertaintyBps": 2,
+    "maxOrderUsd": 500,
+    "maxPositionQty": 3,
+    "minOrderUsd": 5,
+    "sizeStep": 0.01
+  },
+  "frames": [
+    {
+      "market": "NVDA-USD",
+      "atMs": 10000,
+      "positionQty": 0,
+      "arcus": { "bid": 150.4, "ask": 150.42, "bidSize": 8, "askSize": 2, "receivedAtMs": 9995 },
+      "reference": { "bid": 150.97, "ask": 150.99, "receivedAtMs": 9998 },
+      "confirmation": { "bid": 150.95, "ask": 150.97, "receivedAtMs": 9997 },
+      "basis": { "offsetUsd": -0.35, "confirmationOffsetUsd": -0.35, "measuredAtMs": 9800 }
+    },
+    {
+      "market": "NVDA-USD",
+      "atMs": 11000,
+      "positionQty": -1,
+      "arcus": { "bid": 150.4, "ask": 150.42, "bidSize": 8, "askSize": 2, "receivedAtMs": 10995 },
+      "reference": { "bid": 150.97, "ask": 150.99, "receivedAtMs": 10998 },
+      "confirmation": { "bid": 150.95, "ask": 150.97, "receivedAtMs": 10997 },
+      "basis": { "offsetUsd": -0.35, "confirmationOffsetUsd": -0.35, "measuredAtMs": 9800 }
+    },
+    {
+      "market": "NVDA-USD",
+      "atMs": 12000,
+      "positionQty": 0,
+      "arcus": { "bid": 150.4, "ask": 150.42, "bidSize": 8, "askSize": 2, "receivedAtMs": 11995 },
+      "reference": { "bid": 150.76, "ask": 150.78, "receivedAtMs": 11998 },
+      "basis": { "offsetUsd": -0.35, "measuredAtMs": 9800 }
+    },
+    {
+      "market": "NVDA-USD",
+      "atMs": 13000,
+      "positionQty": 0,
+      "arcus": { "bid": 150.4, "ask": 150.42, "bidSize": 8, "askSize": 2, "receivedAtMs": 12995 },
+      "reference": { "bid": 150.97, "ask": 150.99, "receivedAtMs": 12500 },
+      "basis": { "offsetUsd": -0.35, "measuredAtMs": 9800 }
+    }
+  ]
+}
