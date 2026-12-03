@@ -1,8 +1,17 @@
 // Public top-of-book feeds only. These identifiers are explicit instrument mappings.
-export const markets = Object.freeze({
+export const legacyMarkets = Object.freeze({
   'NVDA-USD': { symbol: 'NVDAUSDT', takerFeeBps: 2.25, minQty: 0.01, sizeStep: 0.01 },
   'ETH-USD': { symbol: 'ETHUSDT', takerFeeBps: 4.5, minQty: 0.001, sizeStep: 0.001 },
 });
+// The December 4 registry uses coarse paper lots and explicit inventory caps for low-price assets.
+export const markets = Object.freeze({
+  ...legacyMarkets,
+  'BTC-USD': { symbol: 'BTCUSDT', takerFeeBps: 4.5, minQty: 0.0001, sizeStep: 0.0001 },
+  'SOL-USD': { symbol: 'SOLUSDT', takerFeeBps: 4.5, minQty: 0.01, sizeStep: 0.01, maxPositionQty: 10 },
+  'XRP-USD': { symbol: 'XRPUSDT', takerFeeBps: 4.5, minQty: 1, sizeStep: 1, maxPositionQty: 1000 },
+  'DOGE-USD': { symbol: 'DOGEUSDT', takerFeeBps: 4.5, minQty: 1, sizeStep: 1, maxPositionQty: 10000 },
+});
+export const captureHeader = { schema: 'perpwake.capture/2', markets: Object.keys(markets) };
 export const venues = ['Arcus', 'Binance', 'Bybit'];
 const bySymbol = new Map(Object.entries(markets).map(([market, spec]) => [spec.symbol, market]));
 

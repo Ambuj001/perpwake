@@ -3,7 +3,7 @@ import { Readable } from 'node:stream';
 import { test } from 'node:test';
 import { packets } from '../examples/make-capture.js';
 import { replayCapture } from '../src/capture-replay.js';
-import { fresh, normalize } from '../src/market-data.js';
+import { captureHeader, fresh, markets, normalize } from '../src/market-data.js';
 import { settings } from '../src/paper-session.js';
 
 function run(rows, onReceipt) {
@@ -134,4 +134,51 @@ test('a one-sided replacement invalidates a previously usable Arcus quote', asyn
   assert.ok(s.invalidBooks > 0);
   assert.ok(s.unavailableTicks.Arcus > 0);
   assert.equal(s.proposed, 0);
+});
+
+
+test('six-market recordings admit all 18 books and headerless sessions preserve the original market set', async () => {
+  const grid = Object.entries(markets).flatMap(([id, { symbol }]) => {
+    const [a, b, y] = structuredClone(data.slice(0, 3));
+    a.msg.id = id;
+    b.msg.stream = symbol.toLowerCase() + '@bookTicker';
+    b.msg.data.s = symbol;
+    y.msg.topic = 'orderbook.1.' + symbol;
+    y.msg.data.s = symbol;
+    return [a, b, y];
+  });
+  const expanded = await run([captureHeader, ...grid]);
+  assert.equal(expanded.schema, 'perpwake.session/2');
+  assert.equal(expanded.rows, 18);
+  for (const id of ['BTC', 'ETH', 'SOL', 'XRP', 'DOGE', 'NVDA']) {
+    assert.deepEqual(expanded.results[id + '-USD'].quotes, { Arcus: 1, Binance: 1, Bybit: 1 });
+  }
+  const old = await run(data);
+  assert.equal(old.schema, 'perpwake.session/1');
+  assert.deepEqual(Object.keys(old.results), ['NVDA-USD', 'ETH-USD']);
+  await assert.rejects(run(grid), /outside declared capture profile/);
+  await assert.rejects(run([{ ...captureHeader, markets: ['ETH-USD'] }, ...grid]), /Unsupported capture/);
+});
+
+test('a sub-dollar DOGE entry clears the minimum notional and respects the USD cap', async () => {
+  const rows = structuredClone(data);
+  for (const { v, msg } of rows) {
+    const px = value => String(Number(value) / 1000);
+    if (v === 'Arcus') {
+      msg.id = 'DOGE-USD';
+      for (const level of [msg.contents.bestBid, msg.contents.bestAsk]) {
+        level.price = px(level.price);
+        level.size = '10000';
+      }
+    } else if (v === 'Binance') {
+      msg.stream = 'dogeusdt@bookTicker';
+      Object.assign(msg.data, { s: 'DOGEUSDT', b: px(msg.data.b), a: px(msg.data.a) });
+    } else {
+      msg.topic = 'orderbook.1.DOGEUSDT';
+      Object.assign(msg.data, { s: 'DOGEUSDT', b: [[px(msg.data.b[0][0]), '10000']], a: [[px(msg.data.a[0][0]), '10000']] });
+    }
+  }
+  const report = (await run([captureHeader, ...rows])).results['DOGE-USD'];
+  assert.equal(report.closedTrips, 1);
+  assert.ok(report.entryNotionalUsd >= 5 && report.entryNotionalUsd <= settings.maxOrderUsd);
 });

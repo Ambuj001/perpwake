@@ -4,20 +4,19 @@ import { link, open, unlink } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
 import { pathToFileURL } from 'node:url';
-import { markets, normalize, venues } from './market-data.js';
+import { captureHeader, legacyMarkets, markets, normalize, venues } from './market-data.js';
 import { PaperSession, sessionDigest, settings } from './paper-session.js';
 
 export async function replayCapture(stream, { kind = 'recorded', onReceipt } = {}) {
   if (!['recorded', 'synthetic'].includes(kind)) throw new Error('Invalid data kind');
   const input = createHash('sha256');
   const digest = sessionDigest();
-  const header = { schema: 'perpwake.session/1', kind, settings, markets, venueOrder: venues };
+  let header;
   function record(value) { digest.add(value); onReceipt?.(value); }
-  record(header);
-  const sessions = Object.keys(markets).map(m => new PaperSession(m, settings, record));
-  const lookup = new Map(sessions.map(s => [s.market, s]));
+  let sessions = [];
+  const lookup = new Map();
   const controls = new Set();
-  let firstMs, lastMs, nextTick, rows = 0;
+  let firstMs, lastMs, nextTick, rows = 0, lineNumber = 0;
   async function* bytes() {
     for await (const chunk of stream) {
       input.update(chunk);
@@ -27,9 +26,24 @@ export async function replayCapture(stream, { kind = 'recorded', onReceipt } = {
   const reader = createInterface({ input: Readable.from(bytes()), crlfDelay: Infinity });
   try {
     for await (const line of reader) {
-      rows++;
+      lineNumber++;
       try {
         const packet = JSON.parse(line);
+        if (lineNumber === 1) {
+          const declared = packet?.schema !== undefined;
+          if (declared && (packet.schema !== captureHeader.schema ||
+              JSON.stringify(packet.markets) !== JSON.stringify(captureHeader.markets))) {
+            throw new Error('Unsupported capture header or instrument list');
+          }
+          const registry = declared ? markets : legacyMarkets;
+          header = { schema: declared ? 'perpwake.session/2' : 'perpwake.session/1',
+            kind, settings, markets: registry, venueOrder: venues };
+          record(header);
+          sessions = Object.keys(registry).map(m => new PaperSession(m, settings, record));
+          for (const session of sessions) lookup.set(session.market, session);
+          if (declared) continue;
+        }
+        rows++;
         const quote = normalize(packet);
         const { recv } = packet;
         if (lastMs !== undefined && (recv < lastMs || recv - lastMs > 60000)) {
@@ -52,13 +66,14 @@ export async function replayCapture(stream, { kind = 'recorded', onReceipt } = {
           controls.add(quote.venue);
         } else {
           const session = lookup.get(quote.market);
+          if (!session) throw new Error('Market outside declared capture profile');
           if (packet.msg.type === 'subscribed' && session.books[quote.venue]) {
             throw new Error('Repeated Arcus snapshot; split the session');
           }
           session.update(quote);
         }
       } catch (error) {
-        throw new Error('Packet ' + rows + ': ' + error.message, { cause: error });
+        throw new Error('Packet at line ' + lineNumber + ': ' + error.message, { cause: error });
       }
     }
   } finally { reader.close(); }

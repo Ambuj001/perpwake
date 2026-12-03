@@ -1,6 +1,6 @@
 // One bounded public session. A disconnect ends the capture instead of silently joining two books.
 import { closeSync, fsyncSync, linkSync, openSync, unlinkSync, writeSync } from 'node:fs';
-import { markets } from './market-data.js';
+import { captureHeader, markets, normalize } from './market-data.js';
 
 const [target, secondsText] = process.argv.slice(2);
 const seconds = Number(secondsText);
@@ -18,9 +18,10 @@ const feeds = [
 
 const partial = target + '.' + process.pid + '.partial';
 const fd = openSync(partial, 'wx', 0o600);
+writeSync(fd, JSON.stringify(captureHeader) + '\n');
 const sockets = [];
 const seen = new Set();
-const required = new Set(feeds.flatMap(([venue]) => (venue === 'Arcus' ? arcus : symbols).map(s => venue + '/' + s)));
+const required = new Set(feeds.flatMap(([venue]) => arcus.map(s => venue + '/' + s)));
 let done = false;
 let lastMs = 0;
 function finish(reason) {
@@ -55,8 +56,8 @@ for (const [v, url, subscriptions] of feeds) {
       const msg = JSON.parse(e.data);
       if (msg.type === 'error' || msg.success === false) throw new Error('Subscription rejected by ' + v);
       writeSync(fd, JSON.stringify({ v, recv, msg }) + '\n');
-      const symbol = msg.data?.s ?? (msg.contents && msg.id);
-      if (symbol) seen.add(v + '/' + symbol);
+      const quote = normalize({ v, recv, msg });
+      if (quote.valid) seen.add(v + '/' + quote.market);
     } catch (error) { finish(error.message); }
   });
   socket.addEventListener('error', () => finish(v + ' socket error'));
