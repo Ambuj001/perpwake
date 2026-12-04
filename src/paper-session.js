@@ -18,7 +18,8 @@ const midpoint = q => (q.bid + q.ask) / 2;
 const increment = (map, key) => { map[key] = (map[key] ?? 0) + 1; };
 
 export class PaperSession {
-  constructor(market, config, record) {
+  constructor(market, config, record, gate) {
+    this.gate = gate;
     this.market = market;
     this.config = config;
     this.policy = { ...config, ...markets[market] };
@@ -116,6 +117,10 @@ export class PaperSession {
     else if (this.pending && atMs >= this.pending.due) result = this.fillEntry(atMs, arcus);
     else if (this.position && atMs >= this.position.exitAt) result = this.fillExit(atMs, arcus);
     else if (this.position || this.pending) result = { reason: 'ORDER_OR_POSITION_ACTIVE' };
+    else if (this.gate && atMs < this.gate.observedAtMs) result = { reason: 'SUPERVISOR_NOT_OBSERVED' };
+    else if (this.gate && !this.gate.markets[this.market]?.allow) result = { reason: 'SUPERVISOR_HOLD',
+      detail: this.gate.markets[this.market]?.reason ?? 'MARKET_UNCOVERED' };
+    else if (this.gate && atMs >= this.gate.markets[this.market].validUntilMs) result = { reason: 'SUPERVISOR_EXPIRED' };
     else if (!allFresh) result = { reason: 'MISSING_OR_STALE_BOOK', unavailable };
     else if (this.basis.length < c.minBasisSamples) result = { reason: 'BASIS_WARMUP' };
     else {

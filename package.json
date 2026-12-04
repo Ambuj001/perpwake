@@ -11,6 +11,17 @@
     "demo": "node src/replay.js examples/nvda.json",
     "test": "node --test",
     "record": "node src/record.js",
-    "replay:capture": "node src/capture-replay.js"
+    "replay:capture": "node src/capture-replay.js",
+    "agent:run": "node src/agent-session.js run",
+    "agent:discover": "node src/agent-session.js discover",
+    "agent:verify": "node src/agent-session.js verify",
+    "agent:watch": "node src/watch.js",
+    "agent:recheck": "node src/agent-session.js recheck",
+    "agent:prepare-anchor": "node src/sponsors/hcs.js",
+    "agent:prepare-refill": "node src/sponsors/refill.js"
+  },
+  "dependencies": {
+    "@hiero-ledger/sdk": "2.91.0",
+    "viem": "2.58.8"
   }
 }

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { canonical } from './report-digest.js';
 import { createReadStream, writeSync } from 'node:fs';
 import { link, open, unlink } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
@@ -7,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { captureHeader, legacyMarkets, markets, normalize, venues } from './market-data.js';
 import { PaperSession, sessionDigest, settings } from './paper-session.js';
 
-export async function replayCapture(stream, { kind = 'recorded', onReceipt } = {}) {
+export async function replayCapture(stream, { kind = 'recorded', onReceipt, gate } = {}) {
   if (!['recorded', 'synthetic'].includes(kind)) throw new Error('Invalid data kind');
   const input = createHash('sha256');
   const digest = sessionDigest();
@@ -38,8 +39,9 @@ export async function replayCapture(stream, { kind = 'recorded', onReceipt } = {
           const registry = declared ? markets : legacyMarkets;
           header = { schema: declared ? 'perpwake.session/2' : 'perpwake.session/1',
             kind, settings, markets: registry, venueOrder: venues };
+          if (gate) header.gate = canonical(gate);
           record(header);
-          sessions = Object.keys(registry).map(m => new PaperSession(m, settings, record));
+          sessions = Object.keys(registry).map(m => new PaperSession(m, settings, record, gate));
           for (const session of sessions) lookup.set(session.market, session);
           if (declared) continue;
         }
