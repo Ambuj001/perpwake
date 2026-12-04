@@ -11,6 +11,7 @@ const brand =
   '<a class="brand" href="./" aria-label="PerpWake home"><img src="./assets/mark.svg" alt="" width="37" height="30">PerpWake</a>';
 const navItems = [
   ["index.html", "./", "Overview"],
+  ["dashboard.html","./dashboard.html","Dashboard"],
   ["terminal.html", "./terminal.html", "Terminal"],
   ["sessions.html", "./sessions.html", "Research desk"],
   ["operators.html", "./operators.html", "Operator tools"],

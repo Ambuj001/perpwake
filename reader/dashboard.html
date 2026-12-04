@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    {{head}}
+    <title>Agent desk · PerpWake</title>
+    <link rel="stylesheet" href="./assets/terminal.css" />
+    <link rel="stylesheet" href="./assets/dashboard.css" />
+    <script type="module" src="./dashboard.js"></script>
+  </head>
+  <body class="terminal">
+    {{nav}}
+    <main class="work" id="main">
+      <div class="mast">
+        <div>
+          <small>PERPWAKE / OPERATIONS</small>
+          <h1>Agent desk</h1>
+        </div>
+        <a href="#vault">Wallet & agents ↓</a>
+      </div>
+      <section>
+        <form id="tracker">
+          <label
+            >Tracked Arcus account<input
+              id="address"
+              required
+              pattern="0x[a-fA-F0-9]{40}"
+              value="0x00cb7b8d4b50061677c170b8c69a7ea2eb25aad1" /></label
+          ><button>Track account</button>
+        </form>
+        <p id="sync" role="status"></p>
+        <div class="tiles" id="metrics"></div>
+      </section>
+      <div class="split">
+        <section class="panel">
+          <h2>Account history</h2>
+          <div class="controls">
+            <select id="metric" aria-label="History metric">
+              <option value="accountEquityHistory">Equity</option>
+              <option value="volume">Daily volume</option>
+              <option value="pnlHistory">Period P&amp;L</option></select
+            ><select id="range" aria-label="History range">
+              <option value="totalDay">24 hours</option>
+              <option selected value="totalWeek">7 days</option>
+              <option value="totalMonth">30 days</option>
+              <option value="totalAll">All time</option>
+            </select>
+          </div>
+          <div id="chart"></div>
+        </section>
+        <section class="panel">
+          <h2>Latest fills</h2>
+          <div id="activity" class="scroll"></div>
+        </section>
+      </div>
+      <section class="panel">
+        <h2>Trading activity</h2>
+        <p id="badges"></p>
+        <div id="lifetime" class="tiles"></div>
+        <div id="summ" class="tiles"></div>
+        <label
+          >Ledger
+          <select id="ledger">
+            <option>Positions</option>
+            <option>Order history</option>
+            <option>Fills</option>
+            <option>Transfers</option>
+            <option>Volume by market · last 100 fills</option>
+          </select></label
+        >
+        <div class="scroll" id="records"></div>
+        <a id="explorer" target="_blank" rel="noreferrer"
+          >Full history on ArcusScan ↗</a
+        >
+      </section>
+      <section class="panel" id="vault">
+        <h2>Operating wallet</h2>
+        <p>
+          Connect your owner wallet to manage a dedicated Sepolia Safe. Funding
+          and allocations use test ETH. Arcus balances above belong to the
+          tracked account.
+        </p>
+        <div class="controls">
+          <select id="wallet" aria-label="EVM wallet">
+            <option>No browser wallet detected</option></select
+          ><button id="connectWallet" disabled>Connect wallet</button
+          ><input
+            id="email"
+            aria-label="Email address"
+            type="email"
+            placeholder="Email address"
+          /><button id="emailConnect">Continue with email</button>
+        </div>
+        <p id="walletStatus" role="status">Choose your wallet.</p>
+        <div id="bank" hidden>
+          <strong id="vaultInfo"></strong>
+          <div class="controls">
+            <button id="deploy">Create operating Safe</button
+            ><input
+              id="amount"
+              aria-label="Test ETH amount"
+              type="number"
+              min="0"
+              step="any"
+              placeholder="Amount in test ETH"
+            /><button id="fund">Fund Safe</button
+            ><button id="recover">Return to owner</button>
+          </div>
+          <p id="transaction" role="status"></p>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Agent configurations</h2>
+        <p>
+          Save multiple configurations on this device. Each agent can have its
+          own owner-controlled Safe. Strategies are configuration drafts until
+          an execution worker is attached. Observe watches live data in this
+          tab. Use the test ETH amount above for allocations and returns.
+        </p>
+        <form id="config">
+          <div class="fields"></div>
+          <button>Save configuration</button>
+        </form>
+        <div id="agents"></div>
+      </section>
+    </main>
+    {{footer}}
+  </body>
+</html>

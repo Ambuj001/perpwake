@@ -25,6 +25,7 @@ for (const provider of window.ethereum?.providers ?? [window.ethereum]) offer('B
 
 function reset() {
   revision++;
+  window.dispatchEvent(new CustomEvent("ownerchange"));
   unsubscribe();
   unsubscribe = () => {};
   button.disabled = !wallets.length;
@@ -52,9 +53,12 @@ button.addEventListener('click', async () => {
     const id = BigInt(chain);
     const network = id === 296n ? 'Hedera testnet' : id === 11155111n ? 'Sepolia' : 'Chain ' + id;
     status.textContent = accounts[0] + ' · ' + network;
+    window.dispatchEvent(new CustomEvent('ownerchange',{detail:{address:accounts[0],provider,chain}}));
   } catch (error) {
     if (version === revision) status.textContent = error?.code === 4001 ? 'Connection declined.' : 'Wallet unavailable. Unlock it and retry.';
   } finally {
     if (version === revision) button.disabled = false;
   }
 });
+
+export function offerEmail(provider){offer('Email wallet',provider);list.value=String(wallets.indexOf(provider));button.click()}

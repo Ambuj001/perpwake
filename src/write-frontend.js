@@ -14,6 +14,7 @@ export async function writeFrontend(output, recordings) {
   );
   for (const page of [
     "index.html",
+    "dashboard.html",
     "terminal.html",
     "sessions.html",
     "operators.html",
@@ -24,7 +25,7 @@ export async function writeFrontend(output, recordings) {
   await cp(join(assets, "assets"), join(output, "assets"), { recursive: true });
   await copyFile(join(assets, "reader.css"), join(output, "reader.css"));
   await build({
-    entryPoints: ["terminal.js", "reader.js", "operators.js"].map((name) =>
+    entryPoints: ["dashboard.js", "terminal.js", "reader.js", "operators.js"].map((name) =>
       join(assets, name),
     ),
     outdir: output,
@@ -36,6 +37,7 @@ export async function writeFrontend(output, recordings) {
     legalComments: "eof",
     define: {
       "process.env.SEPOLIA_RPC_URL": "undefined",
+      "process.env.MAGIC_PUBLISHABLE_KEY": JSON.stringify(process.env.MAGIC_PUBLISHABLE_KEY || ""),
       "process.env.NODE_ENV": '"production"',
     },
   });

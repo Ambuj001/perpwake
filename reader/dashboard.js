@@ -1,0 +1,687 @@
+import { offerEmail } from "./wallet.js";
+import { bank } from "./safe-bank.js";
+const $ = (id) => document.getElementById(id),
+  num = (n, d = 2) =>
+    n != null && Number.isFinite(Number(n))
+      ? Number(n).toLocaleString("en-US", { maximumFractionDigits: d })
+      : "—";
+const esc = (v) =>
+  String(v ?? "—").replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+const usd = (n) => (n == null ? "—" : "$" + num(n)),
+  table = (h, rows) =>
+    "<table><thead><tr>" +
+    h.map((v) => "<th>" + esc(v) + "</th>").join("") +
+    "</tr></thead><tbody>" +
+    rows
+      .map(
+        (r) =>
+          "<tr>" + r.map((v) => "<td>" + esc(v) + "</td>").join("") + "</tr>",
+      )
+      .join("") +
+    "</tbody></table>";
+const tiles = (entries) =>
+  entries
+    .map(
+      ([k, v]) =>
+        '<div class="tile"><span>' +
+        esc(k) +
+        "</span><strong>" +
+        esc(v) +
+        "</strong></div>",
+    )
+    .join("");
+let explorer = null;
+async function explorerRefresh() {
+  const a = watched;
+  try {
+    const r = await fetch("/api/explorer?address=" + a);
+    if (!r.ok) throw Error();
+    const j = await r.json();
+    if (a === watched) {
+      explorer = j;
+      render();
+    }
+  } catch {
+    if (a === watched) {
+      explorer = null;
+      render();
+    }
+  }
+}
+let watched = $("address").value,
+  data,
+  request = 0;
+function render() {
+  const a = data?.account,
+    p = data?.portfolio,
+    positions = Object.values(a?.positions || {}),
+    fills = data?.fills?.fills || [],
+    orders = data?.orders?.orders || [];
+  const exposure = a
+    ? positions.reduce(
+        (s, x) => s + Math.abs(Number(x.positionValueNotional)),
+        0,
+      )
+    : null;
+  $("metrics").innerHTML = tiles([
+    ["Account equity", usd(a?.equity)],
+    ["Free collateral", usd(a?.freeCollateral)],
+    ["Equity less net deposits", a ? usd(a.equity - a.netDeposits) : "—"],
+    ["Lifetime volume", usd(p?.lifetimeVolume)],
+  ]);
+  const closed = fills.filter((f) =>
+    ["CLOSE", "FLIP"].some((x) => f.positionEffect?.startsWith(x)),
+  );
+  $("summ").innerHTML = tiles([
+    ["Open positions", a ? positions.length : "—"],
+    ["Gross exposure", usd(exposure)],
+    ["Net deposits", usd(a?.netDeposits)],
+    [
+      "Close / flip win rate · recent fills",
+      closed.length
+        ? num(
+            (100 * closed.filter((f) => Number(f.closedPnl) > 0).length) /
+              closed.length,
+            1,
+          ) + "%"
+        : "—",
+    ],
+  ]);
+  $("activity").innerHTML = table(
+    ["Time UTC", "Market", "Side", "Qty", "Price", "Role"],
+    fills
+      .slice(0, 40)
+      .map((f) => [
+        new Date(f.createdAt / 1000).toISOString().slice(11, 19),
+        f.marketDisplayName,
+        f.side,
+        num(f.size, 6),
+        num(f.price, 5),
+        f.role,
+      ]),
+  );
+  $("badges").textContent = explorer
+    ? "ArcusScan summary · " +
+      new Date(explorer.checked).toLocaleTimeString() +
+      " · " +
+      explorer.tags.join(" · ")
+    : "ArcusScan summary unavailable.";
+  $("lifetime").innerHTML = Object.entries(explorer?.stats || {})
+    .map(
+      ([k, v]) =>
+        '<div class="tile"><span>' +
+        esc(k) +
+        " · explorer</span><strong>" +
+        esc(v.value) +
+        "</strong><small>" +
+        esc(v.detail) +
+        "</small></div>",
+    )
+    .join("");
+  const start =
+    Date.now() -
+    { totalDay: 1, totalWeek: 7, totalMonth: 30, totalAll: 100000 }[
+      $("range").value
+    ] *
+      86400000;
+  const items =
+    $("metric").value === "volume"
+      ? Object.entries(explorer?.daily || {})
+          .map(([k, v]) => [Date.parse(k) * 1000, v])
+          .filter(([t]) => t >= start * 1000 - 86400000000)
+          .sort((a, b) => a[0] - b[0])
+      : p?.data?.find(([k]) => k === $("range").value)?.[1]?.[
+          $("metric").value
+        ] || [];
+  const vals = items.map((row) => Number(row[1]));
+  const lo = Math.min(...vals),
+    hi = Math.max(...vals);
+  $("chart").innerHTML = vals.length
+    ? "<p>" +
+      usd(vals.at(-1)) +
+      " · " +
+      esc(new Date(items.at(-1)[0] / 1000).toUTCString()) +
+      '</p><svg viewBox="0 0 540 160" preserveAspectRatio="none" role="img" aria-label="Account history"><polyline fill="none" stroke="#c6aaff" stroke-width="2" points="' +
+      vals
+        .map((v, i) =>
+          [
+            (540 * i) / Math.max(1, vals.length - 1),
+            150 - ((v - lo) * 140) / (hi - lo || 1),
+          ].join(","),
+        )
+        .join(" ") +
+      '"/></svg><small>Range ' +
+      usd(lo) +
+      " – " +
+      usd(hi) +
+      "</small>"
+    : "No history returned for this period.";
+  const vol = new Map();
+  fills.forEach((f) =>
+    vol.set(
+      f.marketDisplayName,
+      (vol.get(f.marketDisplayName) || 0) + f.price * f.size,
+    ),
+  );
+  const sets = [
+    [
+      [
+        "Market",
+        "Side",
+        "Qty",
+        "Entry",
+        "Mark",
+        "Unrealized P&L",
+        "Leverage",
+        "Margin",
+        "Open funding",
+      ],
+      positions.map((f) => [
+        f.marketDisplayName,
+        f.side,
+        num(f.size, 6),
+        num(f.averageEntryPrice, 5),
+        num(f.markPx, 5),
+        usd(f.unrealizedPnl),
+        f.leverage,
+        usd(f.marginUsed),
+        usd(f.cumulativeFunding?.sinceOpen),
+      ]),
+    ],
+    [
+      ["Market", "Side", "Limit", "Status", "TIF", "Remaining"],
+      orders.map((f) => [
+        f.marketDisplayName,
+        f.side,
+        num(f.price, 5),
+        f.status,
+        f.timeInForce,
+        num(f.remainingSize, 6),
+      ]),
+    ],
+    [
+      ["Market", "Effect", "Price", "Fee", "Closed P&L", "Trade ID"],
+      fills.map((f) => [
+        f.marketDisplayName,
+        f.positionEffect,
+        num(f.price, 5),
+        usd(f.fee),
+        usd(f.closedPnl),
+        f.tradeId,
+      ]),
+    ],
+    [
+      ["Time UTC", "Type", "Amount", "Status"],
+      (explorer?.transfers || []).map((t) => [
+        t.createdAt ? new Date(t.createdAt / 1000).toUTCString() : "—",
+        t.type,
+        t.amount,
+        t.status,
+      ]),
+    ],
+    [
+      ["Market", "Traded notional"],
+      [...vol].sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, usd(v)]),
+    ],
+  ];
+  const [headers, rows] = sets[$("ledger").selectedIndex];
+  $("records").innerHTML = rows.length
+    ? table(headers, rows)
+    : "No records returned.";
+  $("explorer").href = "https://arcusscan.xyz/address/" + watched;
+}
+async function refresh() {
+  const id = ++request;
+  try {
+    const r = await fetch("/api/account?address=" + watched, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(9500),
+    });
+    if (!r.ok) throw Error();
+    const next = await r.json();
+    if (id !== request) return;
+    data = next;
+    render();
+    $("sync").textContent =
+      "Public Arcus data · checked " +
+      new Date(next.checked).toLocaleTimeString() +
+      " · refreshes every 12s" +
+      ["account", "fills", "portfolio", "orders"]
+        .filter((k) => !next[k])
+        .map((k) => " · " + k + " unavailable")
+        .join("");
+  } catch {
+    if (id === request)
+      $("sync").textContent =
+        "Feed unavailable · last displayed values may be stale.";
+  }
+}
+$("tracker").onsubmit = (e) => {
+  e.preventDefault();
+  watched = $("address").value;
+  data = null;
+  explorer = null;
+  render();
+  refresh();
+  explorerRefresh();
+};
+for (const id of ["range", "ledger", "metric"]) $(id).onchange = render;
+render();
+refresh();
+explorerRefresh();
+setInterval(() => {
+  if (!document.hidden) explorerRefresh();
+}, 60000);
+setInterval(() => {
+  if (!document.hidden) refresh();
+}, 12000);
+const fields = [
+  ["name", "Agent name", "text", "", null],
+  [
+    "strategy",
+    "Strategy",
+    ["Cross-venue lead", "Copy public fills", "Autonomous directional"],
+    null,
+  ],
+  [
+    "market",
+    "Instrument",
+    ["ANT-USD", "NEAR-USD", "AMD-USD", "SKHY-USD", "RKLB-USD"],
+  ],
+  [
+    "direction",
+    "Permitted sides",
+    ["Long and short", "Long only", "Short only"],
+  ],
+  ["edge", "Minimum basis · bp", "number", 8, 0, 10000],
+  ["slip", "Slippage allowance · bp", "number", 2, 0, 10000],
+  ["fee", "Round-trip fee budget · bp", "number", 2.25, 0, 10000],
+  ["fresh", "Maximum quote age · ms", "number", 500, 1, 3000],
+  [
+    "condition",
+    "Venue agreement",
+    ["Both reference venues", "Either reference venue"],
+  ],
+  ["drawdown", "Maximum drawdown · %", "number", 5, 0.01, 100],
+  ["loss", "Daily loss ceiling · USD", "number", 25, 0.01, 1000000],
+  ["size", "Order cap · USD", "number", 50, 0.01, 1000000],
+  ["lev", "Leverage ceiling", "number", 1, 1, 100],
+  ["order", "Order policy", ["Post only", "Limit IOC"]],
+  ["rest", "Resting window · ms", "number", 100, 1, 60000],
+  ["cool", "Signal cooldown · seconds", "number", 10, 1, 86400],
+  ["source", "Copy source · EVM address", "text", watched],
+];
+const config = $("config");
+config.querySelector(".fields").innerHTML = fields
+  .map(
+    ([k, label, type, value, min, max]) =>
+      "<label>" +
+      label +
+      (Array.isArray(type)
+        ? '<select name="' +
+          k +
+          '">' +
+          type.map((x) => "<option>" + x + "</option>").join("") +
+          "</select>"
+        : '<input required name="' +
+          k +
+          '" type="' +
+          type +
+          '" maxlength="80" ' +
+          (type === "number"
+            ? 'min="' + min + '" max="' + max + '" step="any"'
+            : "") +
+          ' value="' +
+          esc(value) +
+          '">') +
+      "</label>",
+  )
+  .join("");
+let session = null,
+  store = null,
+  agents = [],
+  edit = null,
+  locked = false,
+  generation = 0;
+const runners = new Map();
+function stop(id) {
+  runners.get(id)?.();
+  runners.delete(id);
+}
+function resetAgents() {
+  for (const id of [...runners.keys()]) stop(id);
+  agents = [];
+  edit = null;
+  config.reset();
+  store = null;
+  session = null;
+  generation++;
+  $("agents").replaceChildren();
+  $("bank").hidden = true;
+  $("transaction").textContent = "";
+  config.querySelector("button").disabled = true;
+}
+resetAgents();
+function save() {
+  localStorage.setItem(store, JSON.stringify(agents));
+}
+function list() {
+  $("agents").innerHTML = agents
+    .map(
+      (a) =>
+        '<article data-slot="' +
+        esc(a.slot) +
+        '"><h3>' +
+        esc(a.name) +
+        "</h3><p>" +
+        esc(a.market) +
+        " · " +
+        esc(a.strategy) +
+        " · " +
+        esc(a.direction) +
+        " · order cap " +
+        usd(a.size) +
+        " · drawdown limit " +
+        esc(a.drawdown) +
+        '%</p><div class="controls">' +
+        [
+          "Edit",
+          "Observe",
+          "Pause",
+          "Agent Safe",
+          "Allocate",
+          "Return allocation",
+        ]
+          .map(
+            (action) =>
+              '<button data-action="' + action + '">' + action + "</button>",
+          )
+          .join("") +
+        '</div><p class="safeaddr"></p><p class="decision" role="status">' +
+        esc(a.last || "Observation paused.") +
+        "</p></article>",
+    )
+    .join("");
+}
+function observe(a) {
+  stop(a.slot);
+  const node = () =>
+    $("agents").querySelector('[data-slot="' + a.slot + '"] .decision');
+  let last = 0;
+  function say(s) {
+    a.last = s;
+    if (node()) node().textContent = s;
+  }
+  if (a.strategy === "Copy public fills") {
+    let active = true,
+      watermark = Date.now() * 1000,
+      busy = false;
+    async function read() {
+      if (busy) return;
+      busy = true;
+      try {
+        const r = await fetch("/api/account?address=" + a.source);
+        const j = await r.json();
+        if (!active) return;
+        if (!j.fills) throw Error();
+        const trades = (j.fills.fills || [])
+          .filter((f) => f.createdAt > watermark)
+          .sort((x, y) => x.createdAt - y.createdAt);
+        for (const f of trades) {
+          watermark = Math.max(watermark, f.createdAt);
+          if (f.marketDisplayName !== a.market || !allowed(f.side, a.direction))
+            continue;
+          if (Date.now() - last < a.cool * 1000) continue;
+          last = Date.now();
+          say(
+            "Observed " +
+              f.side +
+              " · " +
+              f.marketDisplayName +
+              " at " +
+              f.price +
+              " · " +
+              f.tradeId +
+              " · " +
+              new Date().toLocaleTimeString(),
+          );
+        }
+      } catch {
+        if (active) say("Wallet feed unavailable.");
+      } finally {
+        busy = false;
+      }
+    }
+    say("Watching new public fills while this page is open.");
+    const timer = setInterval(read, 5000);
+    read();
+    runners.set(a.slot, () => {
+      active = false;
+      clearInterval(timer);
+    });
+    return;
+  }
+  const stream = new EventSource(
+    "/api/books?market=" + encodeURIComponent(a.market),
+  );
+  let prev = null;
+  say("Waiting for fresh books.");
+  stream.onerror = () => {
+    prev = null;
+    say("Market feed reconnecting.");
+  };
+  stream.onmessage = (e) => {
+    const p = JSON.parse(e.data),
+      qs = ["Arcus", "Binance", "Bybit"].map((k) => p.books[k]);
+    if (
+      qs.some(
+        (q) =>
+          !q?.valid ||
+          p.time - q.receivedAtMs > a.fresh ||
+          Math.abs(p.time - q.eventUs / 1000) > a.fresh,
+      )
+    ) {
+      prev = null;
+      say("Holding · stale or missing quote");
+      return;
+    }
+    const prices = qs.map((q) => (q.ask + q.bid) / 2);
+    const vals = prices
+      .slice(1)
+      .map((x, i) =>
+        a.strategy === "Cross-venue lead"
+          ? (x / prices[0] - 1) * 10000
+          : prev
+            ? (x / prev[i + 1] - 1) * 10000
+            : 0,
+      );
+    prev = prices;
+    const cost = Number(a.edge) + Number(a.fee) + Number(a.slip);
+    const signal = [1, -1].find(
+      (s) =>
+        allowed(s > 0 ? "BUY" : "SELL", a.direction) &&
+        (a.condition === "Both reference venues"
+          ? vals.every((v) => s * v > cost)
+          : vals.some((v) => s * v > cost)),
+    );
+    if (signal && Date.now() - last >= a.cool * 1000) {
+      last = Date.now();
+      say(
+        "Shadow signal · " +
+          (signal > 0 ? "long" : "short") +
+          " · " +
+          new Date(p.time).toLocaleTimeString() +
+          " · reference moves " +
+          vals.map((v) => num(v, 2) + " bp").join(" / "),
+      );
+    } else if (!last)
+      say(
+        "Holding · required " +
+          num(cost) +
+          " bp · " +
+          new Date(p.time).toLocaleTimeString(),
+      );
+  };
+  runners.set(a.slot, () => stream.close());
+}
+function allowed(side, policy) {
+  return (
+    policy === "Long and short" ||
+    (side === "BUY" && policy === "Long only") ||
+    (side === "SELL" && policy === "Short only")
+  );
+}
+config.onsubmit = (e) => {
+  e.preventDefault();
+  if (!store) return;
+  const a = Object.fromEntries(new FormData(config));
+  if (!/^0x[a-f\d]{40}$/i.test(a.source)) {
+    config.elements.source.setCustomValidity("Enter a valid EVM address.");
+    config.reportValidity();
+    return;
+  }
+  a.slot =
+    edit || BigInt("0x" + crypto.randomUUID().replaceAll("-", "")).toString();
+  stop(a.slot);
+  agents = [...agents.filter((x) => x.slot !== a.slot), a];
+  save();
+  list();
+  edit = null;
+  config.reset();
+};
+config.elements.source.oninput = () =>
+  config.elements.source.setCustomValidity("");
+let owner;
+window.addEventListener("ownerchange", async ({ detail }) => {
+  resetAgents();
+  owner = detail;
+  if (!detail) return;
+  store = "perpwake.agents.v1." + detail.address.toLowerCase();
+  try {
+    agents = JSON.parse(localStorage.getItem(store) || "[]").filter((a) =>
+      /^\d+$/.test(a.slot),
+    );
+  } catch {}
+  config.querySelector("button").disabled = false;
+  list();
+  $("bank").hidden = false;
+  if (BigInt(detail.chain) !== 11155111n) {
+    $("vaultInfo").textContent =
+      "Switch to Sepolia in your wallet to create or fund a Safe.";
+    return;
+  }
+  session = bank(detail);
+  await balance();
+});
+async function balance() {
+  const n = generation;
+  try {
+    const t = await session.info(0);
+    if (n === generation)
+      $("vaultInfo").textContent = t.deployed
+        ? "Operating Safe " + t.address + " · " + t.eth + " test ETH"
+        : "Ready to create your owner-controlled operating Safe.";
+  } catch (e) {
+    if (n === generation)
+      $("vaultInfo").textContent = e.shortMessage || e.message;
+  }
+}
+setInterval(() => {
+  if (session && !document.hidden) balance();
+}, 20000);
+async function act(fn) {
+  if (locked) return;
+  const n = generation;
+  locked = true;
+  try {
+    if (!session) throw Error("Connect the owner wallet on Sepolia.");
+    $("transaction").textContent = "Checking wallet and transaction…";
+    const hash = await fn(session);
+    if (n === generation) {
+      $("transaction").textContent = hash
+        ? "Confirmed on Sepolia · " + hash
+        : "Wallet checked.";
+      await balance();
+    }
+  } catch (e) {
+    if (n === generation)
+      $("transaction").textContent = e.shortMessage || e.message;
+  } finally {
+    locked = false;
+  }
+}
+$("deploy").onclick = () => act((s) => s.deploy(0));
+$("fund").onclick = () => act((s) => s.move(null, 0, $("amount").value));
+$("recover").onclick = () => act((s) => s.move(0, null, $("amount").value));
+$("agents").onclick = (e) => {
+  const action = e.target.dataset.action;
+  if (!action) return;
+  const row = e.target.closest("article"),
+    a = agents.find((x) => x.slot === row.dataset.slot);
+  if (!a) return;
+  if (action === "Edit") {
+    edit = a.slot;
+    for (const [key] of fields) config.elements[key].value = a[key];
+    config.scrollIntoView();
+    return;
+  }
+  if (action === "Observe") {
+    observe(a);
+    return;
+  }
+  if (action === "Pause") {
+    stop(a.slot);
+    a.last = "Paused.";
+    row.querySelector(".decision").textContent = a.last;
+    return;
+  }
+  act(async (s) => {
+    if (action === "Agent Safe") {
+      let t = await s.info(a.slot);
+      let hash;
+      if (!t.deployed) {
+        hash = await s.deploy(a.slot);
+        t = await s.info(a.slot);
+      }
+      row.querySelector(".safeaddr").textContent =
+        t.address + " · " + t.eth + " test ETH";
+      return hash;
+    }
+    const hash =
+      action === "Allocate"
+        ? await s.move(0, a.slot, $("amount").value)
+        : await s.move(a.slot, 0, $("amount").value);
+    const t = await s.info(a.slot);
+    row.querySelector(".safeaddr").textContent =
+      t.address + " · " + t.eth + " test ETH";
+    return hash;
+  });
+};
+const key = process.env.MAGIC_PUBLISHABLE_KEY;
+if (!key) {
+  $("emailConnect").disabled = true;
+  $("emailConnect").textContent = "Email setup pending";
+  $("email").disabled = true;
+}
+$("emailConnect").onclick = async () => {
+  try {
+    if (!$("email").value || !$("email").reportValidity()) return;
+    const { Magic } = await import("magic-sdk");
+    const magic = new Magic(key, {
+      network: {
+        rpcUrl: "https://ethereum-sepolia-rpc.publicnode.com",
+        chainId: 11155111,
+      },
+    });
+    await magic.auth.loginWithMagicLink({ email: $("email").value });
+    offerEmail(magic.rpcProvider);
+  } catch {
+    $("walletStatus").textContent = "Email wallet connection did not complete.";
+  }
+};

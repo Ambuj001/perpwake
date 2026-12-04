@@ -29,6 +29,9 @@
   },
   "dependencies": {
     "@hiero-ledger/sdk": "2.91.0",
+    "@safe-global/safe-deployments": "^1.37.68",
+    "cheerio": "^1.2.0",
+    "magic-sdk": "^33.14.0",
     "viem": "2.58.8"
   },
   "devDependencies": {
