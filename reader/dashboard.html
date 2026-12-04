@@ -15,7 +15,7 @@
           <small>PERPWAKE / OPERATIONS</small>
           <h1>Agent desk</h1>
         </div>
-        <a href="#vault">Wallet & agents ↓</a>
+        <a href="#setup">Set up an agent ↓</a>
       </div>
       <section>
         <form id="tracker">
@@ -108,17 +108,17 @@
           <p id="transaction" role="status"></p>
         </div>
       </section>
-      <section class="panel">
-        <h2>Agent configurations</h2>
+      <section class="panel setup" id="setup">
+        <h2>Set up a shadow agent</h2>
         <p>
-          Save multiple configurations on this device. Each agent can have its
-          own owner-controlled Safe. Strategies are configuration drafts until
-          an execution worker is attached. Observe watches live data in this
-          tab. Use the test ETH amount above for allocations and returns.
+          Choose a strategy, a market and a paper budget. You can start observing without depositing funds.
         </p>
         <form id="config">
-          <div class="fields"></div>
-          <button>Save configuration</button>
+          <div class="fields" id="basics"></div>
+          <div id="summary" class="plan-summary"></div>
+          <details id="fine"><summary>Adjust risk and execution settings</summary><div class="fields" id="advanced"></div></details>
+          <button type="submit">Save agent</button><a href="#vault" id="connectHint">Connect your wallet to save →</a>
+          <output id="saveStatus" role="status"></output>
         </form>
         <div id="agents"></div>
       </section>

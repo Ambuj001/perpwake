@@ -350,3 +350,138 @@ thead th,
     padding: 18px;
   }
 }
+.walk {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  gap: clamp(28px, 7vw, 110px);
+  align-items: center;
+  padding-block: clamp(40px, 6vw, 86px);
+  border-bottom: 1px solid var(--line);
+}
+.walk-copy p {
+  margin: 16px 0 20px;
+  max-width: 42ch;
+}
+.walk-copy a,
+.walk-foot a,
+#connectHint {
+  color: var(--violet);
+}
+.walk-player {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--surface);
+  padding: clamp(16px, 3vw, 34px);
+  box-shadow: 0 12px 48px #244b9910;
+}
+.walk-top,
+.walk-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.walk-top small,
+.walk-foot a {
+  font-size: 13px;
+}
+.walk-top small {
+  color: var(--muted);
+}
+#stages {
+  display: flex;
+  gap: 8px;
+  margin: 20px 0;
+}
+.walk button {
+  background: var(--canvas);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 32px;
+  padding: 8px 14px;
+}
+.walk button[aria-pressed="true"],
+.walk #playWalk {
+  background: var(--action);
+  color: var(--on-action);
+}
+.walk-reading {
+  background: var(--pale);
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  min-height: 140px;
+}
+.walk-reading strong {
+  font-size: clamp(30px, 4vw, 52px);
+  letter-spacing: -0.055em;
+}
+.walk-reading p {
+  max-width: 45ch;
+}
+.setup .fields {
+  margin-top: 16px;
+}
+.setup details {
+  margin: 12px 0 18px;
+  padding: 14px 18px;
+}
+.setup summary {
+  cursor: pointer;
+}
+.plan-summary {
+  background: var(--pale);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.setup #connectHint,
+.setup output {
+  margin: 0 12px;
+}
+.setup output {
+  display: block;
+  margin: 12px 0;
+  color: var(--violet);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #stages button {
+    transition:
+      background 0.3s,
+      color 0.3s;
+  }
+}
+@media (max-width: 800px) {
+  .walk {
+    grid-template-columns: 1fr;
+  }
+}
+#livePeek {
+  margin-top: 18px;
+  padding: 12px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+#livePeek summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+#peekRows {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 14px 0;
+}
+#peekRows span,
+#peekStatus {
+  font-size: 12px;
+  color: var(--muted);
+}
+#peekRows strong {
+  display: block;
+  font: 500 17px var(--mono);
+  margin-top: 4px;
+}

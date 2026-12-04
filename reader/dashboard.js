@@ -319,31 +319,72 @@ const fields = [
   ["source", "Copy source · EVM address", "text", watched],
 ];
 const config = $("config");
-config.querySelector(".fields").innerHTML = fields
-  .map(
-    ([k, label, type, value, min, max]) =>
-      "<label>" +
-      label +
-      (Array.isArray(type)
-        ? '<select name="' +
-          k +
-          '">' +
-          type.map((x) => "<option>" + x + "</option>").join("") +
-          "</select>"
-        : '<input required name="' +
-          k +
-          '" type="' +
-          type +
-          '" maxlength="80" ' +
-          (type === "number"
-            ? 'min="' + min + '" max="' + max + '" step="any"'
-            : "") +
-          ' value="' +
-          esc(value) +
-          '">') +
-      "</label>",
-  )
-  .join("");
+function fieldsHtml(group) {
+  return group
+    .map(
+      ([k, label, type, value, min, max]) =>
+        "<label>" +
+        label +
+        (Array.isArray(type)
+          ? '<select name="' +
+            k +
+            '">' +
+            type.map((x) => "<option>" + x + "</option>").join("") +
+            "</select>"
+          : '<input required name="' +
+            k +
+            '" type="' +
+            type +
+            '" maxlength="80" ' +
+            (type === "number"
+              ? 'min="' + min + '" max="' + max + '" step="any"'
+              : "") +
+            ' value="' +
+            esc(value) +
+            '">') +
+        "</label>",
+    )
+    .join("");
+}
+const quick = ["strategy", "market", "allocation", "source"];
+$("basics").innerHTML = fieldsHtml(fields.filter(([k]) => quick.includes(k)));
+$("advanced").innerHTML = fieldsHtml(
+  fields.filter(([k]) => !quick.includes(k)),
+);
+const form = config.elements;
+form.name.required = false;
+function setupSummary() {
+  const copy = form.strategy.value === "Copy public fills";
+  form.source.parentElement.hidden = !copy;
+  form.source.disabled = !copy;
+  if (!copy) form.source.setCustomValidity("");
+  form.name.placeholder =
+    form.market.value.split("-")[0] + " · " + form.strategy.value;
+  const description = copy
+    ? "Watch the selected wallet for new public fills."
+    : form.strategy.value === "Cross-venue lead"
+      ? "Compare Arcus prices with Binance and Bybit."
+      : "Watch for directional moves on the reference venues.";
+  $("summary").textContent =
+    description +
+    " Paper allocation " +
+    usd(Number(form.allocation.value)) +
+    " · order cap " +
+    usd(Math.min(Number(form.size.value), Number(form.allocation.value))) +
+    " · drawdown limit " +
+    form.drawdown.value +
+    "%.";
+}
+config.addEventListener("input", setupSummary);
+config.addEventListener("reset", () => queueMicrotask(setupSummary));
+config.addEventListener(
+  "invalid",
+  (e) => {
+    if ($("advanced").contains(e.target)) $("fine").open = true;
+  },
+  true,
+);
+setupSummary();
 let session = null,
   store = null,
   agents = [],
@@ -355,11 +396,13 @@ function stop(id) {
   runners.get(id)?.();
   runners.delete(id);
 }
-function resetAgents() {
+function resetAgents(keepForm = false) {
   for (const id of [...runners.keys()]) stop(id);
   agents = [];
   edit = null;
-  config.reset();
+  if (!keepForm) config.reset();
+  $("saveStatus").textContent = "";
+  $("connectHint").hidden = false;
   store = null;
   session = null;
   generation++;
@@ -545,11 +588,16 @@ config.onsubmit = (e) => {
   e.preventDefault();
   if (!store) return;
   const a = Object.fromEntries(new FormData(config));
-  if (!/^0x[a-f\d]{40}$/i.test(a.source)) {
+  a.source ??= watched;
+  if (
+    a.strategy === "Copy public fills" &&
+    !/^0x[a-f\d]{40}$/i.test(a.source)
+  ) {
     config.elements.source.setCustomValidity("Enter a valid EVM address.");
     config.reportValidity();
     return;
   }
+  a.name = a.name.trim() || form.name.placeholder;
   a.slot =
     edit || BigInt("0x" + crypto.randomUUID().replaceAll("-", "")).toString();
   stop(a.slot);
@@ -558,12 +606,15 @@ config.onsubmit = (e) => {
   list();
   edit = null;
   config.reset();
+  $("fine").open = false;
+  $("saveStatus").textContent =
+    a.name + " saved. Choose Observe below to watch live signals.";
 };
 config.elements.source.oninput = () =>
   config.elements.source.setCustomValidity("");
 let owner;
 window.addEventListener("ownerchange", async ({ detail }) => {
-  resetAgents();
+  resetAgents(!owner);
   owner = detail;
   if (!detail) return;
   store = "perpwake.agents.v1." + detail.address.toLowerCase();
@@ -574,6 +625,7 @@ window.addEventListener("ownerchange", async ({ detail }) => {
   } catch {}
   config.querySelector("button").disabled = false;
   list();
+  $("connectHint").hidden = true;
   $("bank").hidden = false;
   if (BigInt(detail.chain) !== 11155111n) {
     $("vaultInfo").textContent =
@@ -683,6 +735,7 @@ $("agents").onclick = (e) => {
   if (action === "Edit") {
     edit = a.slot;
     for (const [key] of fields) config.elements[key].value = a[key];
+    setupSummary();
     config.scrollIntoView();
     return;
   }
