@@ -21,3 +21,7 @@ For future work in this repository, consult this list when the deliverable match
 ## Public frontend release
 
 The overview, research desk and operator tools share an original PerpWake mark, interference artwork and type system. Hallmark and Taste informed the editorial hierarchy. UI/UX Pro Max informed the responsive layouts and data tables. Jakub’s accessibility guide informed focus states, the wallet-optional flow and keyboard access to evidence. Diagram Design and Archify informed the observe, test and reproduce sequence. Frontend Slides informed the separation of each step into a legible section; the motion study in Scroll World informed the still wave illustration. The Stitch dashboard guide informed consistent states across the data views, and the Cloner checklist informed viewport comparisons against the team’s prior reader. The assets are original apart from DM Sans and Instrument Serif, distributed with their SIL Open Font Licenses in the reader assets folder. No upstream application code or third-party site design was copied.
+
+## Pixel motion
+
+The team's UX Pilot Lightwave export supplied the three-pixel grid and ordered-dither treatment. Cristian Javier’s *dither waves* supplied the reference for sweeping a highlight across a card during a state change. PerpWake draws its own ribbons in cobalt and teal. The hero, recorded order replay and editable strategy summary share the renderer. Reduced-motion mode renders the settled frame. [Inspora](https://www.inspora.design/) · [UX Pilot Pixel Art UI](https://uxpilot.ai/labs/pixel-art-ui)

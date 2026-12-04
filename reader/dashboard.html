@@ -115,7 +115,10 @@
         </p>
         <form id="config">
           <div class="fields" id="basics"></div>
-          <div id="summary" class="plan-summary"></div>
+          <div class="plan-summary">
+            <div class="plan-heading"><strong id="planMarket"></strong><span id="planStrategy"></span><canvas id="planWake" class="pixel-wake" aria-hidden="true"></canvas></div>
+            <p id="summary"></p>
+          </div>
           <details id="fine"><summary>Adjust risk and execution settings</summary><div class="fields" id="advanced"></div></details>
           <button type="submit">Save agent</button><a href="#vault" id="connectHint">Connect your wallet to save →</a>
           <output id="saveStatus" role="status"></output>

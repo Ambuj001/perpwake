@@ -485,3 +485,70 @@ thead th,
   font: 500 17px var(--mono);
   margin-top: 4px;
 }
+
+/* The wake is painted separately from controls, quotes and replay text. */
+.pixel-wake {
+  --wake-deep: #2359c4;
+  --wake-mid: #27889a;
+  --wake-tip: #7fbec7;
+  display: block;
+  pointer-events: none;
+}
+:root[data-theme="dark"] .pixel-wake {
+  --wake-deep: #7499ed;
+  --wake-mid: #54b7c0;
+  --wake-tip: #a5e2dd;
+}
+.wake-art {
+  position: relative;
+  isolation: isolate;
+}
+.hero-wake {
+  position: absolute;
+  bottom: 0;
+  inset-inline: 0;
+  width: 100%;
+  height: 22%;
+  opacity: .65;
+  mask-image: linear-gradient(90deg, #0009, #000 34%, #0007);
+}
+.walk-reading {
+  display: flow-root;
+  overflow: hidden;
+}
+.replay-wake {
+  width: 100%;
+  height: clamp(48px, 6vw, 72px);
+  margin-bottom: 8px;
+}
+.plan-summary {
+  margin-block: 16px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.plan-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.plan-heading strong {
+  font: 600 14px var(--mono);
+}
+.plan-heading span {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 24px;
+  padding: 4px 10px;
+  color: var(--ink);
+  font-size: 13px;
+}
+.plan-heading canvas {
+  width: clamp(64px, 14vw, 160px);
+  height: 35px;
+  margin-left: auto;
+}
+.desk .plan-summary p {
+  margin: 10px 0 0;
+  color: var(--muted);
+}

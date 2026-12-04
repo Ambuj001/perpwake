@@ -1,3 +1,4 @@
+import { pixelWake } from "./assets/pixel-wake.js";
 import { offerEmail } from "./wallet.js";
 import { bank } from "./safe-bank.js";
 const $ = (id) => document.getElementById(id),
@@ -353,7 +354,16 @@ $("advanced").innerHTML = fieldsHtml(
 );
 const form = config.elements;
 form.name.required = false;
+const previewWake = pixelWake($("planWake"));
+let previewKey;
 function setupSummary() {
+  const key = form.strategy.value + "/" + form.market.value;
+  if (key !== previewKey) {
+    previewKey = key;
+    $("planMarket").textContent = form.market.value;
+    $("planStrategy").textContent = form.strategy.value;
+    previewWake(form.strategy.selectedIndex);
+  }
   const copy = form.strategy.value === "Copy public fills";
   form.source.parentElement.hidden = !copy;
   form.source.disabled = !copy;

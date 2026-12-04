@@ -1,4 +1,7 @@
+import { pixelWake } from "./pixel-wake.js";
 const byId = (id) => document.getElementById(id);
+pixelWake(byId("heroWake"));
+const replayWake = pixelWake(byId("orderWake"));
 const play = byId("playWalk");
 try {
   const response = await fetch("./assets/ant-shadow-result.json");
@@ -38,6 +41,7 @@ try {
   }
   function show(index) {
     active = index;
+    replayWake(index);
     byId("reading").textContent = rows[index][1];
     byId("explain").textContent = rows[index][2];
     for (const [i, b] of [...byId("stages").children].entries())
