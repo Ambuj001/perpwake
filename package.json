@@ -18,7 +18,8 @@
     "agent:watch": "node src/watch.js",
     "agent:recheck": "node src/agent-session.js recheck",
     "agent:prepare-anchor": "node src/sponsors/hcs.js",
-    "agent:prepare-refill": "node src/sponsors/refill.js"
+    "agent:prepare-refill": "node src/sponsors/refill.js",
+    "agent:decide-refill": "node src/treasury-agent.js"
   },
   "dependencies": {
     "@hiero-ledger/sdk": "2.91.0",

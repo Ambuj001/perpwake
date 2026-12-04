@@ -65,7 +65,8 @@ export async function prepareRefill(payer, { client = hederaReader(), read = rea
     .setTransactionId(TransactionId.generate(AccountId.fromString(payer))).setNodeAccountIds([AccountId.fromString('0.0.3')])
     .setTransactionValidDuration(60).setMaxTransactionFee(Hbar.fromTinybars(String(budget.maxFee))).freeze();
   return { status: 'UNSIGNED', network: 'testnet', payer, recipient: treasury.address, contractId: contract.id,
-    decision, block, inputAtomic: String(input), gasLimit: Number(gasLimit), estimatedGasTinybar: String(gasTinybar),
+    decision, block, reserveBeforeTinybar: treasury.nativeTinybar, reviewByMs: Number(tx.transactionId.validStart.seconds.toString()) * 1000 + 60000,
+    inputAtomic: String(input), gasLimit: Number(gasLimit), estimatedGasTinybar: String(gasTinybar),
     maxTransactionFeeTinybar: String(budget.maxFee), transactionId: tx.transactionId.toString(),
     bytesBase64: Buffer.from(tx.toBytes()).toString('base64') };
 }

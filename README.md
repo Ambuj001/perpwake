@@ -30,6 +30,8 @@ npm run --silent agent:recheck -- "$SESSION/capture.ndjson" "$SESSION/report.jso
 npm run --silent agent:prepare-refill
 ```
 
+A second command, `npm run agent:decide-refill`, asks a configured model to accept or decline the exact simulated refill. It supplies only numeric treasury economics and the asset type. The output binds its choice to the candidate and releases the unsigned draft for owner review only after a valid acceptance. Set `PERPWAKE_MODEL_BASE_URL` and `PERPWAKE_MODEL`; an authenticated endpoint may also require `PERPWAKE_MODEL_API_KEY`. Model inference runs only for an eligible candidate. [Decision code](src/treasury-agent.js) · [Model setup and controls](docs/sponsor-agent.md#bounded-ai-decision)
+
 For report discovery, run `npm run agent:discover -- <name.eth>`. For publication, `npm run agent:prepare-anchor -- <report.json> <testnet-topic-id>` builds an unsigned HCS message for a funded operator and a topic without custom fees. After posting, `npm run agent:verify -- <report.json> <topic-id> <sequence> <expected-payer-id>` checks the public receipt. `agent:run -- <capture>` can enrich an older recording with current observations. Its report marks the applied sponsor policy as null.
 
 | Sponsor | Integration in the running agent |
