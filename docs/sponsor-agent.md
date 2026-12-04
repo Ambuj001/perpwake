@@ -57,10 +57,12 @@ Two 20-second cycles starting at 02:00:59 and 02:01:29 IST on December 4 receive
 
 | Owner | Next deliverable | Evidence to keep |
 | --- | --- | --- |
-| Ambuj · Web3 | Connect the dedicated testnet account. Run the bounded model on an eligible refill. Integrate the local signer and reconcile the settled receipt. Publish one approved report on HCS and resolve the owner’s ENS name to its public endpoint. | Model input, selected action, deterministic policy check, transaction ID, Mirror Node receipt, actual balance deltas and fees, report digest, ENS lookup before and after an endpoint change. |
+| Ambuj · Web3 | Connect the dedicated testnet account. Run the bounded model on an eligible refill. Use the implemented local signer and verify the team’s first settled receipt. Publish one approved report on HCS and resolve the owner’s ENS name to its public endpoint. | Model input, selected action, deterministic policy check, transaction ID, Mirror Node receipt, actual balance deltas and fees, report digest, ENS lookup before and after an endpoint change. |
 | Data collection · automated watcher | Collect and verify real sessions across markets. Ambuj selects the windows. | Raw capture, preflight, journal, session report and audit with both policies. |
 | Saad · independent QA | Reproduce an exported session offline, test altered evidence, and check real Hedera receipts. | Matching packet and journal hashes, accepted or rejected receipts and recorded reasons. |
 
-Deterministic preflight and bounded model selection are implemented. The Hedera Smartest DeFi Agent track still needs evidence of a real model’s decision and the resulting settled DeFi action. ENS needs the team's registered name and deployed demonstration. Uniswap's onchain integration is running and its feedback form remains pending. [Event prize criteria](https://ethglobal.com/events/agenticmarkets/prizes) · [Event audit](event-audit.md)
+Deterministic preflight and bounded model selection are implemented. The Hedera Smartest DeFi Agent track still needs evidence of a real model’s decision and the resulting settled DeFi action. The hosted report reader is deployed. ENS still needs the team's registered name, endpoint records and a successful public read. Uniswap's onchain integration is running and its feedback form remains pending. [Event prize criteria](https://ethglobal.com/events/agenticmarkets/prizes) · [Event audit](event-audit.md)
 
 [Live operating evidence and verification commands](evidence/live-operation.md)
+
+[Owner requirements and hosted reader operations](operator-setup.md)

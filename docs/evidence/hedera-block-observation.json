@@ -1,0 +1,52 @@
+{
+  "receipt": {
+    "network": "hedera-testnet",
+    "attribution": "PUBLIC_NETWORK_CALL",
+    "transactionId": "0.0.11689387-1796356222-810699818",
+    "consensusTimestamp": "1796356262.178439105",
+    "contractId": "0.0.1414040",
+    "result": "SUCCESS",
+    "chargedFeeTinybar": "75600000",
+    "caller": "0x0000000000000000000000000000000000b25dab",
+    "blockNumber": 43904956,
+    "blockHash": "0xa064fd8bd08815f008d3daf84fcddc10d0a3519771236e9925c44ade1491e579f54eb8eca6f4c5dfc53d3a9c08f0de9d",
+    "nativeRecordNetTinybar": {
+      "0.0.802": "75600000",
+      "0.0.15057": "66345300",
+      "0.0.11717257": "-141945300"
+    },
+    "gasUsed": 196907,
+    "scheduled": true,
+    "hash": "0x6d880681950f2c77e044a57998b95360aff634fa785f51738eab4e2e00490fcf",
+    "source": "https://testnet.mirrornode.hedera.com/api/v1/contracts/0.0.1414040/results/1796356262.178439105"
+  },
+  "balances": {
+    "status": "BLOCK_BALANCES_READ",
+    "scope": "RPC_BALANCES_AT_BLOCK_TAGS",
+    "network": "hedera-testnet",
+    "caller": "0x0000000000000000000000000000000000b25dab",
+    "accountId": "0.0.11689387",
+    "accountEvmAddress": "0xa257430df15558890bfb09956bc78bc3a5131ce6",
+    "blockNumber": 43904956,
+    "blockHash": "0xa064fd8bd08815f008d3daf84fcddc10d0a3519771236e9925c44ade1491e579f54eb8eca6f4c5dfc53d3a9c08f0de9d",
+    "relayHash": "0xa064fd8bd08815f008d3daf84fcddc10d0a3519771236e9925c44ade1491e579",
+    "previousBlockHash": "0xa348d8093c0cac42be2f6a5f5a22d8b32336ea4f832d9c6cd22b10dbbdc98e84",
+    "changes": {
+      "nativeTinybar": {
+        "before": "393847566",
+        "after": "393847566",
+        "change": "0"
+      },
+      "wrappedTinybar": {
+        "before": "0",
+        "after": "0",
+        "change": "0"
+      },
+      "sauceAtomic": {
+        "before": "0",
+        "after": "0",
+        "change": "0"
+      }
+    }
+  }
+}

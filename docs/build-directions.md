@@ -45,4 +45,6 @@ The team selected Hedera, Uniswap and ENS. The working policy, field results and
 
 The owner requested the next engineering stage use authentic operating data. The team moved data collection into the watcher and assigned independent verification to Saad.
 
+The owner requested continued implementation with an ordered list of inputs to supply. The next release adds an audited report reader, local transaction authorization and reconciliation. Requirements are tracked in [operator setup](operator-setup.md).
+
 Preserve further project prompts, specs and decisions as they are used. Each contributor should confirm the final inventory of event development materials before submission. [Event and AI attribution review](event-audit.md)
