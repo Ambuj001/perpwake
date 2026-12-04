@@ -1,0 +1,395 @@
+{
+  "report": {
+    "schema": "perpwake.agent-session/1",
+    "generatedAtMs": 1796362964645,
+    "replay": {
+      "schema": "perpwake.session/2",
+      "kind": "recorded",
+      "firstMs": 1796362875159,
+      "lastMs": 1796362964594,
+      "rows": 243541,
+      "inputSha256": "8fc003a7fb61da4a4b1ccfd6e74dd65fb00f49b0ad9abdd64134151466877d26",
+      "journalSha256": "72b766efac45378d46ff3c63ba76c49cf4abea0425c02ebbd3b82a700e4661b2"
+    },
+    "appliedPolicy": {
+      "evidenceHash": "dded328e256905cab25ff4038487dd3dfb944d3d99fa06e67c627fee719ddb04",
+      "markets": {
+        "BTC-USD": {
+          "allow": false,
+          "depth": "WITHIN_10_BPS",
+          "reason": "ACCOUNT_REQUIRED",
+          "validUntilMs": 1796362979000
+        },
+        "DOGE-USD": {
+          "allow": false,
+          "depth": "DEPTH_WARNING",
+          "reason": "ACCOUNT_REQUIRED",
+          "validUntilMs": 1796362985000
+        },
+        "ETH-USD": {
+          "allow": false,
+          "depth": "WITHIN_10_BPS",
+          "reason": "ACCOUNT_REQUIRED",
+          "validUntilMs": 1796362979000
+        },
+        "NVDA-USD": {
+          "allow": false,
+          "depth": "WITHIN_10_BPS",
+          "reason": "ACCOUNT_REQUIRED",
+          "validUntilMs": 1796362985000
+        },
+        "SOL-USD": {
+          "allow": false,
+          "depth": "DEPTH_WARNING",
+          "reason": "ACCOUNT_REQUIRED",
+          "validUntilMs": 1796362985000
+        },
+        "XRP-USD": {
+          "allow": false,
+          "depth": "DEPTH_WARNING",
+          "reason": "ACCOUNT_REQUIRED",
+          "validUntilMs": 1796362985000
+        }
+      },
+      "observedAtMs": 1796362874579,
+      "schema": "perpwake.supervisor/1"
+    },
+    "markets": {
+      "NVDA-USD": {
+        "paper": {
+          "proposed": 0,
+          "entryFills": 0,
+          "closedTrips": 0,
+          "openQty": 0,
+          "netFlatUsd": 0,
+          "feesPaidUsd": 0,
+          "reasons": {
+            "SUPERVISOR_HOLD": 894
+          }
+        },
+        "liquidityAssessment": "WITHIN_10_BPS"
+      },
+      "ETH-USD": {
+        "paper": {
+          "proposed": 0,
+          "entryFills": 0,
+          "closedTrips": 0,
+          "openQty": 0,
+          "netFlatUsd": 0,
+          "feesPaidUsd": 0,
+          "reasons": {
+            "SUPERVISOR_HOLD": 894
+          }
+        },
+        "liquidityAssessment": "WITHIN_10_BPS"
+      },
+      "BTC-USD": {
+        "paper": {
+          "proposed": 0,
+          "entryFills": 0,
+          "closedTrips": 0,
+          "openQty": 0,
+          "netFlatUsd": 0,
+          "feesPaidUsd": 0,
+          "reasons": {
+            "SUPERVISOR_HOLD": 894
+          }
+        },
+        "liquidityAssessment": "WITHIN_10_BPS"
+      },
+      "SOL-USD": {
+        "paper": {
+          "proposed": 0,
+          "entryFills": 0,
+          "closedTrips": 0,
+          "openQty": 0,
+          "netFlatUsd": 0,
+          "feesPaidUsd": 0,
+          "reasons": {
+            "SUPERVISOR_HOLD": 894
+          }
+        },
+        "liquidityAssessment": "DEPTH_WARNING"
+      },
+      "XRP-USD": {
+        "paper": {
+          "proposed": 0,
+          "entryFills": 0,
+          "closedTrips": 0,
+          "openQty": 0,
+          "netFlatUsd": 0,
+          "feesPaidUsd": 0,
+          "reasons": {
+            "SUPERVISOR_HOLD": 894
+          }
+        },
+        "liquidityAssessment": "DEPTH_WARNING"
+      },
+      "DOGE-USD": {
+        "paper": {
+          "proposed": 0,
+          "entryFills": 0,
+          "closedTrips": 0,
+          "openQty": 0,
+          "netFlatUsd": 0,
+          "feesPaidUsd": 0,
+          "reasons": {
+            "SUPERVISOR_HOLD": 894
+          }
+        },
+        "liquidityAssessment": "DEPTH_WARNING"
+      }
+    },
+    "hedera": {
+      "status": "ok",
+      "block": {
+        "chainId": 296,
+        "number": "43908193",
+        "hash": "0x51d9007bdebd6ee247972df620e0b49f7028680830ec7bf848ded68c101b20a5",
+        "timeMs": 1796362865000
+      },
+      "pool": "0x37814eDc1ae88cf27c0C346648721FB04e7E0AE7",
+      "quoter": "0x00000000000000000000000000000000001535b2",
+      "route": "test SAUCE → WHBAR",
+      "feePpm": 3000,
+      "probe": {
+        "sauceAtomic": "1000000",
+        "wrappedTinybar": "2061409"
+      },
+      "treasury": {
+        "status": "unconfigured",
+        "reason": "ACCOUNT_REQUIRED"
+      }
+    },
+    "treasury": {
+      "action": "HOLD",
+      "reason": "ACCOUNT_REQUIRED",
+      "publishBudgetReady": false
+    },
+    "uniswap": {
+      "NVDA-USD": {
+        "status": "ok",
+        "block": {
+          "chainId": 4663,
+          "number": "129586090",
+          "hash": "0x02d7e120ac38b61351a3e3c004c8ff9bad3419f8c58707cb0dcbb04bcb19d6f9",
+          "timeMs": 1796362871000
+        },
+        "pool": "0xd4EB21209C4D6093f80B5b84f5C45cc093EA14a3",
+        "quoter": "0x33e885eD0Ec9bF04EcfB19341582aADCb4c8A9E7",
+        "feePpm": 500,
+        "base": {
+          "symbol": "Robinhood NVDA token",
+          "address": "0xd0601ce157db5bdc3162bbac2a2c8af5320d9eec",
+          "decimals": 18
+        },
+        "quote": {
+          "symbol": "USDG",
+          "address": "0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+          "decimals": 6
+        },
+        "sizes": [
+          {
+            "inAtomic": "1000000000000000000",
+            "outAtomic": "143436873"
+          },
+          {
+            "inAtomic": "10000000000000000000",
+            "outAtomic": "1433794001"
+          }
+        ],
+        "impactBps": 5,
+        "assessment": "WITHIN_10_BPS"
+      },
+      "ETH-USD": {
+        "status": "ok",
+        "block": {
+          "chainId": 1,
+          "number": "26554765",
+          "hash": "0x2f6c4019d17d8205e8db62161762154d1589626df087a586e587849606c9b7d1",
+          "timeMs": 1796362859000
+        },
+        "pool": "0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640",
+        "quoter": "0x61fFE014bA17989E743c5F6cB21bF9697530B21e",
+        "feePpm": 500,
+        "base": {
+          "symbol": "WETH",
+          "address": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "decimals": 18
+        },
+        "quote": {
+          "symbol": "USDC",
+          "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "decimals": 6
+        },
+        "sizes": [
+          {
+            "inAtomic": "100000000000000000",
+            "outAtomic": "156517393"
+          },
+          {
+            "inAtomic": "1000000000000000000",
+            "outAtomic": "1565127998"
+          }
+        ],
+        "impactBps": 1,
+        "assessment": "WITHIN_10_BPS"
+      },
+      "BTC-USD": {
+        "status": "ok",
+        "block": {
+          "chainId": 1,
+          "number": "26554765",
+          "hash": "0x2f6c4019d17d8205e8db62161762154d1589626df087a586e587849606c9b7d1",
+          "timeMs": 1796362859000
+        },
+        "pool": "0x99ac8cA7087fA4A2A1FB6357269965A2014ABc35",
+        "quoter": "0x61fFE014bA17989E743c5F6cB21bF9697530B21e",
+        "feePpm": 3000,
+        "base": {
+          "symbol": "WBTC",
+          "address": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "decimals": 8
+        },
+        "quote": {
+          "symbol": "USDC",
+          "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "decimals": 6
+        },
+        "sizes": [
+          {
+            "inAtomic": "200000",
+            "outAtomic": "103153075"
+          },
+          {
+            "inAtomic": "2000000",
+            "outAtomic": "1031460576"
+          }
+        ],
+        "impactBps": 1,
+        "assessment": "WITHIN_10_BPS"
+      },
+      "SOL-USD": {
+        "status": "ok",
+        "block": {
+          "chainId": 56,
+          "number": "137326714",
+          "hash": "0xe0484207d71b460a80fc050c5e98fedaa00bb642d4ccb891bc975b358b632d8c",
+          "timeMs": 1796362871000
+        },
+        "pool": "0x515e94dC736b9d8B7d28ECf1CeCe0abA3d75dA97",
+        "quoter": "0x78D78E420Da98ad378D7799bE8f4AF69033EB077",
+        "feePpm": 10000,
+        "base": {
+          "symbol": "Binance-Peg SOL",
+          "address": "0x570A5D26f7765Ecb712C0924E4De545B89fD43dF",
+          "decimals": 18
+        },
+        "quote": {
+          "symbol": "Binance-Peg USDT",
+          "address": "0x55d398326f99059fF775485246999027B3197955",
+          "decimals": 18
+        },
+        "sizes": [
+          {
+            "inAtomic": "1000000000000000000",
+            "outAtomic": "64092594435056172374"
+          },
+          {
+            "inAtomic": "10000000000000000000",
+            "outAtomic": "350653897211052768045"
+          }
+        ],
+        "impactBps": 4529,
+        "assessment": "DEPTH_WARNING"
+      },
+      "XRP-USD": {
+        "status": "ok",
+        "block": {
+          "chainId": 56,
+          "number": "137326714",
+          "hash": "0xe0484207d71b460a80fc050c5e98fedaa00bb642d4ccb891bc975b358b632d8c",
+          "timeMs": 1796362871000
+        },
+        "pool": "0x0aDaF134Ae0c4583b3A38fc3168A83e33162651E",
+        "quoter": "0x78D78E420Da98ad378D7799bE8f4AF69033EB077",
+        "feePpm": 3000,
+        "base": {
+          "symbol": "Binance-Peg XRP",
+          "address": "0x1D2F0da169ceB9fC7B3144628dB156f3F6c60dBE",
+          "decimals": 18
+        },
+        "quote": {
+          "symbol": "Binance-Peg USDT",
+          "address": "0x55d398326f99059fF775485246999027B3197955",
+          "decimals": 18
+        },
+        "sizes": [
+          {
+            "inAtomic": "50000000000000000000",
+            "outAtomic": "41980335798045889384"
+          },
+          {
+            "inAtomic": "500000000000000000000",
+            "outAtomic": "419363662853745165362"
+          }
+        ],
+        "impactBps": 11,
+        "assessment": "DEPTH_WARNING"
+      },
+      "DOGE-USD": {
+        "status": "ok",
+        "block": {
+          "chainId": 56,
+          "number": "137326714",
+          "hash": "0xe0484207d71b460a80fc050c5e98fedaa00bb642d4ccb891bc975b358b632d8c",
+          "timeMs": 1796362871000
+        },
+        "pool": "0x023b6298e2f9aE728B324757599F2A36e002a55A",
+        "quoter": "0x78D78E420Da98ad378D7799bE8f4AF69033EB077",
+        "feePpm": 10000,
+        "base": {
+          "symbol": "Binance-Peg DOGE",
+          "address": "0xbA2aE424d960c26247Dd6c32edC70B295c744C43",
+          "decimals": 8
+        },
+        "quote": {
+          "symbol": "Binance-Peg USDT",
+          "address": "0x55d398326f99059fF775485246999027B3197955",
+          "decimals": 18
+        },
+        "sizes": [
+          {
+            "inAtomic": "50000000000",
+            "outAtomic": "27044643274539489747"
+          },
+          {
+            "inAtomic": "500000000000",
+            "outAtomic": "152388530748375754825"
+          }
+        ],
+        "impactBps": 4366,
+        "assessment": "DEPTH_WARNING"
+      }
+    },
+    "ens": {
+      "status": "ok",
+      "block": {
+        "chainId": 11155111,
+        "number": "12267661",
+        "hash": "0x5343a9cfecd144a91e9ec1caf7dbf184e1200d075698114ebfdd26e3df2b9a3c",
+        "timeMs": 1796362860000
+      },
+      "resolver": "0xeeeeeeee14d718c2b47d9923deab1335e144eeee",
+      "discovery": "NAME_REQUIRED"
+    },
+    "anchor": {
+      "status": "LOCAL_ONLY",
+      "publicationDecision": "HOLD"
+    }
+  },
+  "commitment": {
+    "schema": "perpwake.hcs/1",
+    "sha256": "836f2c82db152cc8d30e6d5e645e3a1a4219225222dbdcb77617688ccccf461f"
+  }
+}

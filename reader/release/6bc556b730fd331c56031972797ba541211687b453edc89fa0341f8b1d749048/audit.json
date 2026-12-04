@@ -1,0 +1,357 @@
+{
+  "schema": "perpwake.live-audit/1",
+  "status": "JOURNAL_REPRODUCED",
+  "execution": "PAPER",
+  "firstMs": 1796360789239,
+  "lastMs": 1796360878692,
+  "packets": 321137,
+  "preflightAtMs": 1796360788684,
+  "reportSha256": "6bc556b730fd331c56031972797ba541211687b453edc89fa0341f8b1d749048",
+  "inputSha256": "f35239bf5ab1b5a018eaaa5676da0efd1f117bb4712acd9a3ba6552c095a3177",
+  "liveJournalSha256": "d25bae6af66dd073b9eae4c96281f8bfbed63bd6cfb37be77ca075605d223a08",
+  "quality": {
+    "NVDA-USD": {
+      "allThreeFreshTicks": 496,
+      "validPackets": {
+        "Arcus": 2700,
+        "Binance": 8100,
+        "Bybit": 1222
+      }
+    },
+    "ETH-USD": {
+      "allThreeFreshTicks": 760,
+      "validPackets": {
+        "Arcus": 3579,
+        "Binance": 101728,
+        "Bybit": 4627
+      }
+    },
+    "BTC-USD": {
+      "allThreeFreshTicks": 783,
+      "validPackets": {
+        "Arcus": 5450,
+        "Binance": 126265,
+        "Bybit": 5575
+      }
+    },
+    "SOL-USD": {
+      "allThreeFreshTicks": 748,
+      "validPackets": {
+        "Arcus": 4572,
+        "Binance": 21721,
+        "Bybit": 2334
+      }
+    },
+    "XRP-USD": {
+      "allThreeFreshTicks": 421,
+      "validPackets": {
+        "Arcus": 1022,
+        "Binance": 18965,
+        "Bybit": 2089
+      }
+    },
+    "DOGE-USD": {
+      "allThreeFreshTicks": 268,
+      "validPackets": {
+        "Arcus": 427,
+        "Binance": 9160,
+        "Bybit": 1599
+      }
+    }
+  },
+  "sponsored": {
+    "NVDA-USD": {
+      "ticks": 894,
+      "quotes": {
+        "Arcus": 2700,
+        "Binance": 8100,
+        "Bybit": 1222
+      },
+      "unavailableTicks": {
+        "Arcus": 332,
+        "Binance": 59,
+        "Bybit": 136
+      },
+      "reasons": {
+        "SUPERVISOR_HOLD": 894
+      },
+      "proposed": 0,
+      "entryFills": 0,
+      "closedTrips": 0,
+      "openQty": 0,
+      "pendingAtEnd": false,
+      "feesPaidUsd": 0,
+      "netFlatUsd": 0
+    },
+    "ETH-USD": {
+      "ticks": 894,
+      "quotes": {
+        "Arcus": 3579,
+        "Binance": 101728,
+        "Bybit": 4627
+      },
+      "unavailableTicks": {
+        "Arcus": 132,
+        "Binance": 1,
+        "Bybit": 4
+      },
+      "reasons": {
+        "SUPERVISOR_HOLD": 894
+      },
+      "proposed": 0,
+      "entryFills": 0,
+      "closedTrips": 0,
+      "openQty": 0,
+      "pendingAtEnd": false,
+      "feesPaidUsd": 0,
+      "netFlatUsd": 0
+    },
+    "BTC-USD": {
+      "ticks": 894,
+      "quotes": {
+        "Arcus": 5450,
+        "Binance": 126265,
+        "Bybit": 5575
+      },
+      "unavailableTicks": {
+        "Arcus": 109,
+        "Binance": 1,
+        "Bybit": 4
+      },
+      "reasons": {
+        "SUPERVISOR_HOLD": 894
+      },
+      "proposed": 0,
+      "entryFills": 0,
+      "closedTrips": 0,
+      "openQty": 0,
+      "pendingAtEnd": false,
+      "feesPaidUsd": 0,
+      "netFlatUsd": 0
+    },
+    "SOL-USD": {
+      "ticks": 894,
+      "quotes": {
+        "Arcus": 4572,
+        "Binance": 21721,
+        "Bybit": 2334
+      },
+      "unavailableTicks": {
+        "Arcus": 133,
+        "Binance": 4,
+        "Bybit": 28
+      },
+      "reasons": {
+        "SUPERVISOR_HOLD": 894
+      },
+      "proposed": 0,
+      "entryFills": 0,
+      "closedTrips": 0,
+      "openQty": 0,
+      "pendingAtEnd": false,
+      "feesPaidUsd": 0,
+      "netFlatUsd": 0
+    },
+    "XRP-USD": {
+      "ticks": 894,
+      "quotes": {
+        "Arcus": 1022,
+        "Binance": 18965,
+        "Bybit": 2089
+      },
+      "unavailableTicks": {
+        "Arcus": 457,
+        "Binance": 16,
+        "Bybit": 48
+      },
+      "reasons": {
+        "SUPERVISOR_HOLD": 894
+      },
+      "proposed": 0,
+      "entryFills": 0,
+      "closedTrips": 0,
+      "openQty": 0,
+      "pendingAtEnd": false,
+      "feesPaidUsd": 0,
+      "netFlatUsd": 0
+    },
+    "DOGE-USD": {
+      "ticks": 894,
+      "quotes": {
+        "Arcus": 427,
+        "Binance": 9160,
+        "Bybit": 1599
+      },
+      "unavailableTicks": {
+        "Arcus": 600,
+        "Binance": 36,
+        "Bybit": 105
+      },
+      "reasons": {
+        "SUPERVISOR_HOLD": 894
+      },
+      "proposed": 0,
+      "entryFills": 0,
+      "closedTrips": 0,
+      "openQty": 0,
+      "pendingAtEnd": false,
+      "feesPaidUsd": 0,
+      "netFlatUsd": 0
+    }
+  },
+  "control": {
+    "journalSha256": "ee7e1e16c72c824c07382098506d1404090b2ea8f0f0ec8e815b18386b3970fa",
+    "markets": {
+      "NVDA-USD": {
+        "ticks": 894,
+        "quotes": {
+          "Arcus": 2700,
+          "Binance": 8100,
+          "Bybit": 1222
+        },
+        "unavailableTicks": {
+          "Arcus": 332,
+          "Binance": 59,
+          "Bybit": 136
+        },
+        "reasons": {
+          "MISSING_OR_STALE_BOOK": 398,
+          "BASIS_WARMUP": 67,
+          "EDGE_BELOW_COSTS": 429
+        },
+        "proposed": 0,
+        "entryFills": 0,
+        "closedTrips": 0,
+        "openQty": 0,
+        "pendingAtEnd": false,
+        "feesPaidUsd": 0,
+        "netFlatUsd": 0
+      },
+      "ETH-USD": {
+        "ticks": 894,
+        "quotes": {
+          "Arcus": 3579,
+          "Binance": 101728,
+          "Bybit": 4627
+        },
+        "unavailableTicks": {
+          "Arcus": 132,
+          "Binance": 1,
+          "Bybit": 4
+        },
+        "reasons": {
+          "MISSING_OR_STALE_BOOK": 134,
+          "BASIS_WARMUP": 84,
+          "EDGE_BELOW_COSTS": 676
+        },
+        "proposed": 0,
+        "entryFills": 0,
+        "closedTrips": 0,
+        "openQty": 0,
+        "pendingAtEnd": false,
+        "feesPaidUsd": 0,
+        "netFlatUsd": 0
+      },
+      "BTC-USD": {
+        "ticks": 894,
+        "quotes": {
+          "Arcus": 5450,
+          "Binance": 126265,
+          "Bybit": 5575
+        },
+        "unavailableTicks": {
+          "Arcus": 109,
+          "Binance": 1,
+          "Bybit": 4
+        },
+        "reasons": {
+          "MISSING_OR_STALE_BOOK": 111,
+          "BASIS_WARMUP": 89,
+          "EDGE_BELOW_COSTS": 694
+        },
+        "proposed": 0,
+        "entryFills": 0,
+        "closedTrips": 0,
+        "openQty": 0,
+        "pendingAtEnd": false,
+        "feesPaidUsd": 0,
+        "netFlatUsd": 0
+      },
+      "SOL-USD": {
+        "ticks": 894,
+        "quotes": {
+          "Arcus": 4572,
+          "Binance": 21721,
+          "Bybit": 2334
+        },
+        "unavailableTicks": {
+          "Arcus": 133,
+          "Binance": 4,
+          "Bybit": 28
+        },
+        "reasons": {
+          "MISSING_OR_STALE_BOOK": 146,
+          "BASIS_WARMUP": 77,
+          "EDGE_BELOW_COSTS": 671
+        },
+        "proposed": 0,
+        "entryFills": 0,
+        "closedTrips": 0,
+        "openQty": 0,
+        "pendingAtEnd": false,
+        "feesPaidUsd": 0,
+        "netFlatUsd": 0
+      },
+      "XRP-USD": {
+        "ticks": 894,
+        "quotes": {
+          "Arcus": 1022,
+          "Binance": 18965,
+          "Bybit": 2089
+        },
+        "unavailableTicks": {
+          "Arcus": 457,
+          "Binance": 16,
+          "Bybit": 48
+        },
+        "reasons": {
+          "MISSING_OR_STALE_BOOK": 473,
+          "BASIS_WARMUP": 55,
+          "EDGE_BELOW_COSTS": 366
+        },
+        "proposed": 0,
+        "entryFills": 0,
+        "closedTrips": 0,
+        "openQty": 0,
+        "pendingAtEnd": false,
+        "feesPaidUsd": 0,
+        "netFlatUsd": 0
+      },
+      "DOGE-USD": {
+        "ticks": 894,
+        "quotes": {
+          "Arcus": 427,
+          "Binance": 9160,
+          "Bybit": 1599
+        },
+        "unavailableTicks": {
+          "Arcus": 600,
+          "Binance": 36,
+          "Bybit": 105
+        },
+        "reasons": {
+          "MISSING_OR_STALE_BOOK": 626,
+          "BASIS_WARMUP": 57,
+          "EDGE_BELOW_COSTS": 211
+        },
+        "proposed": 0,
+        "entryFills": 0,
+        "closedTrips": 0,
+        "openQty": 0,
+        "pendingAtEnd": false,
+        "feesPaidUsd": 0,
+        "netFlatUsd": 0
+      }
+    }
+  }
+}

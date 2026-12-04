@@ -1,0 +1,33 @@
+{
+  "schema": "perpwake.reader/1",
+  "sessions": [
+    {
+      "id": "e7f78ccf5948c8ff619b442dcefc349877634600406d84d1520432b48a4153a3",
+      "firstMs": 1796390946229,
+      "lastMs": 1796390960651,
+      "reportFileSha256": "4813432dc3b8fb240a2c0728bb67744f3921e2be64c4d6bb6ff67a7aad1b3f24",
+      "auditFileSha256": "59a471e39243d4e40ad169843fd735517eb5e0f75324379d75d53925e01d2d17"
+    },
+    {
+      "id": "836f2c82db152cc8d30e6d5e645e3a1a4219225222dbdcb77617688ccccf461f",
+      "firstMs": 1796362875159,
+      "lastMs": 1796362964594,
+      "reportFileSha256": "141f19e0ebbb5fcbea9d2a5fd6bfc5041bb0ae98d17d1c6efb1ebc27ba661dba",
+      "auditFileSha256": "a411c6659544e5d6b5d5a48406cfcaab46cf90cc1b64f5a103c966d0d6dd39d0"
+    },
+    {
+      "id": "e6f352eea754b659dfa929d22021c64e498699e16395306c238fe6f54225cc18",
+      "firstMs": 1796360883279,
+      "lastMs": 1796360972744,
+      "reportFileSha256": "48dadad6d734dee18ece14c345ad7202198a8b700550cdf5bae6bc653122436d",
+      "auditFileSha256": "8ceafd925534fc3b7b7c0ec377d904ee2c319388cf719fa43872db7b345291ca"
+    },
+    {
+      "id": "6bc556b730fd331c56031972797ba541211687b453edc89fa0341f8b1d749048",
+      "firstMs": 1796360789239,
+      "lastMs": 1796360878692,
+      "reportFileSha256": "765602f846ac77dc83574edba95e378eee5d5473f7e9bf8d38685250619a8677",
+      "auditFileSha256": "f0d6d2fe847a23455c9d1361106651f64df42a17ca95586fc4417ac1a632ef95"
+    }
+  ]
+}

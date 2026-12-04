@@ -1,0 +1,37 @@
+import { cp, copyFile, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
+import { renderPage } from "./render-reader.js";
+
+const assets = fileURLToPath(new URL("../reader/", import.meta.url));
+
+export async function writeFrontend(output, recordings) {
+  recordings.sort(
+    (a, b) =>
+      b.audit.firstMs - a.audit.firstMs ||
+      a.audit.reportSha256.localeCompare(b.audit.reportSha256),
+  );
+  for (const page of ["index.html", "sessions.html", "operators.html"]) {
+    const template = await readFile(join(assets, page), "utf8");
+    await writeFile(join(output, page), renderPage(template, page, recordings));
+  }
+  await cp(join(assets, "assets"), join(output, "assets"), { recursive: true });
+  await copyFile(join(assets, "reader.css"), join(output, "reader.css"));
+  await build({
+    entryPoints: ["reader.js", "operators.js"].map((name) =>
+      join(assets, name),
+    ),
+    outdir: output,
+    bundle: true,
+    platform: "browser",
+    target: "es2022",
+    format: "esm",
+    minify: true,
+    legalComments: "eof",
+    define: {
+      "process.env.SEPOLIA_RPC_URL": "undefined",
+      "process.env.NODE_ENV": '"production"',
+    },
+  });
+}

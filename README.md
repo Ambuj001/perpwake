@@ -86,3 +86,5 @@ The [independent QA record](docs/evidence/independent-qa.md) covers replay integ
 
 
 The [overview and recording archive](https://perpwake.vercel.app/) lead into the [research desk](https://perpwake.vercel.app/sessions.html). Select a market to inspect control decisions and both onchain spot quotes. The [operator tools](https://perpwake.vercel.app/operators.html) provide Sepolia ENS discovery and optional browser-wallet connection. Existing root URLs with a session digest continue to open the matching report.
+
+Vercel runs `npm run build` and serves `dist/`. The build checks the indexed report and audit hashes in `reader/release/`. To publish a new set of recordings, first run `npm run reader:export -- <new-directory> <session-directory> [...]` against the raw sessions. Use the resulting `data/` contents as the next release snapshot. Git builds and raw-session exports share the same page renderer.

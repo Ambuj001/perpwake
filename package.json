@@ -8,6 +8,7 @@
     "node": ">=22"
   },
   "scripts": {
+    "build": "node src/build-site.js",
     "demo": "node src/replay.js examples/nvda.json",
     "test": "node --test",
     "record": "node src/record.js",
