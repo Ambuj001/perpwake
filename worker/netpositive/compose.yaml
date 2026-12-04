@@ -1,0 +1,23 @@
+name: perpwake-shadow
+services:
+  worker:
+    build:
+      context: ../..
+      dockerfile: worker/Dockerfile
+    restart: unless-stopped
+    init: true
+    environment:
+      SHADOW_DB: /data/shadow.sqlite
+      SHADOW_OWNERS: "0x4e61883b3455730f9e5ea7396a1792e8c6104b43"
+      SHADOW_BUDGET_USD: "10000"
+    ports:
+      - "127.0.0.1:8788:8080"
+    volumes:
+      - ledger:/data
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "2"
+volumes:
+  ledger:
+    name: perpwake-shadow-ledger
