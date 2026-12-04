@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head>{{head}}<title>Research desk · PerpWake</title><script type="module" src="./reader.js"></script></head><body>{{nav}}
+<main id="main" class="wrap workspace">
+<a class="back" href="./#archive">← Recording archive</a>
+<section class="heading"><div><h1>Research <em>desk.</em></h1><p>Inspect a recorded session and replay its evidence.</p></div><div class="chooser"><label for="session">Recording · UTC</label><select id="session" disabled></select></div></section>
+<p role="status" id="status">Loading session evidence…</p>
+<div id="report" hidden><div class="stats" id="stats"></div>
+<div class="research-grid"><div class="primary-column"><section class="surface"><h2>Market coverage</h2><p>Share of decision ticks with three fresh books, and the change in Uniswap depth at ten times the probe size.</p>
+<div class="tablewrap" tabindex="0" role="region" aria-label="Market coverage table"><table><thead><tr><th scope="col">Market</th><th scope="col">Fresh books</th><th scope="col">Depth loss</th><th scope="col">Paper entries</th><th scope="col">Control entries</th></tr></thead><tbody id="markets"></tbody></table></div>
+</section><section class="surface decision"><h2>Operating decision</h2><p id="treasury"></p><p id="control"></p></section></div>
+<section class="surface market-detail" aria-labelledby="detailHeading"><h2 id="detailHeading" tabindex="-1">Market evidence</h2><label for="market">Inspect market</label><select id="market"></select><h3 class="subheading">Control decision ticks</h3><div id="distribution"></div><dl id="marketEvidence" aria-live="polite"></dl></section></div>
+<details id="evidence"><summary>Evidence and downloads</summary><dl id="proof"></dl><div class="actions"><a id="rawReport">Report JSON ↗</a><a id="rawAudit">Audit JSON ↗</a><a id="permalink">Link to this session ↗</a></div></details></div></main>{{footer}}</body></html>

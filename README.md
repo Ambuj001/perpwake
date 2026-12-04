@@ -83,3 +83,6 @@ The hosted reader includes four audited recordings. The owner CLI can authorize 
 The original team software is MIT-licensed. Third-party market data, partner APIs and linked design guides retain their respective terms.
 
 The [independent QA record](docs/evidence/independent-qa.md) covers replay integrity, risk controls, anonymous access and sponsor receipts. The public Vercel reader supports wallet-free report access and optional EIP-6963 browser-wallet selection. Connection reads the address and chain. Native Hedera operations use the separate owner signing workflow. In the exported reader, choose **Inspect market** to see both spot quote amounts, the source block and the count of decisions held for stale data or costs.
+
+
+The [overview and recording archive](https://perpwake.vercel.app/) lead into the [research desk](https://perpwake.vercel.app/sessions.html). Select a market to inspect control decisions and both onchain spot quotes. The [operator tools](https://perpwake.vercel.app/operators.html) provide Sepolia ENS discovery and optional browser-wallet connection. Existing root URLs with a session digest continue to open the matching report.

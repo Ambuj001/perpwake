@@ -7,6 +7,7 @@ let unsubscribe = () => {};
 
 function offer(name, provider) {
   if (typeof provider?.request !== 'function' || wallets.includes(provider)) return;
+  if (!wallets.length) list.replaceChildren();
   list.add(new Option(String(name).slice(0, 80), String(wallets.length)));
   wallets.push(provider);
   if (wallets.length === 1) {

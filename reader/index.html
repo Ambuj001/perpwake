@@ -1,24 +1,23 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#102e2a"><meta name="description" content="Review PerpWake's recorded exchange data, paper decisions, onchain references and reproducible session evidence.">
-<title>Market sessions · PerpWake</title><link rel="stylesheet" href="./reader.css"><script type="module" src="./reader.js"></script></head>
-<body><a class="skip" href="#main">Skip to report</a>
-<header><div class="wrap nav"><strong class="brand">PerpWake</strong><nav aria-label="Project"><a href="https://github.com/Ambuj001/perpwake">Source code</a></nav></div></header>
-<main id="main" class="wrap"><section class="heading"><div><p class="kicker">Execution research</p><h1>Market sessions</h1></div>
-<div class="chooser"><label for="session">Recording</label><select id="session" disabled></select></div></section>
-<p role="status" id="status">Loading session evidence…</p>
-<div id="report" hidden><div class="stats" id="stats"></div>
-<section><h2>Market coverage</h2><p>Freshness is the share of decision ticks when all three exchange books met the timing limits. Spot depth compares two sell sizes on Uniswap.</p>
-<div class="tablewrap" tabindex="0" role="region" aria-label="Market coverage table"><table><thead><tr><th scope="col">Market</th><th scope="col">Three fresh books</th><th scope="col">Spot depth loss¹</th><th scope="col">Paper entries</th><th scope="col">Control entries</th></tr></thead><tbody id="markets"></tbody></table></div>
-<p class="note">¹ Additional loss in average quoted price at ten times the smaller size, rounded up to whole basis points.</p></section>
-<section class="panel"><h2>Operating decision</h2><p id="treasury"></p><p id="control"></p></section>
-<section class="panel" aria-labelledby="detailHeading"><h2 id="detailHeading">Market evidence</h2>
-<label for="market">Inspect market</label><select id="market"></select>
-<dl id="marketEvidence" aria-live="polite"></dl></section>
-<details><summary>Evidence and downloads</summary><dl id="proof"></dl><div class="actions"><a id="rawReport">Report JSON</a><a id="rawAudit">Audit JSON</a><a id="permalink">Link to this session</a></div></details></div>
-<section class="discovery"><h2>Find an operator through ENS</h2><p>Look up the report address published by a Sepolia ENS name.</p>
-<form id="lookup"><label for="name">ENS name</label><div class="search"><input id="name" type="text" placeholder="name.eth" required autocapitalize="none" spellcheck="false"><button>Resolve name</button></div></form>
-<p id="lookupStatus" role="status"></p></section>
-<section class="panel"><h2>Wallet connection</h2><p>Connect an Ethereum-compatible browser wallet to check its public address and current network. Reading reports requires no wallet.</p>
-<label for="wallet">Available wallets</label><select id="wallet"></select> <button id="connectWallet" type="button" disabled>Connect wallet</button>
-<p id="walletStatus" role="status">Open this page in a wallet-enabled browser to connect.</p></section></main></body></html>
+<html lang="en"><head>{{head}}<title>PerpWake — Perpetual market research</title>
+<meta name="description" content="Replay public market data from Arcus, Binance and Bybit. Inspect the decisions, trading costs and evidence behind every recording.">
+<meta property="og:type" content="website"><meta property="og:title" content="PerpWake — Perpetual markets in replay"><meta property="og:description" content="Explore audited market recordings, execution decisions and onchain references."><meta property="og:image" content="https://perpwake.vercel.app/assets/share.png"><meta property="og:image:alt" content="PerpWake’s violet wake artwork and research wordmark"><meta name="twitter:card" content="summary_large_image">
+<script>if(new URLSearchParams(location.search).has('session')) location.replace('./sessions.html'+location.search+location.hash);</script>
+</head><body>{{nav}}
+<main id="main">
+<section class="wrap hero">
+<div class="intro"><h1>Perpetual markets<br><em>in replay.</em></h1>
+<p>Follow a price move from Binance and Bybit to Arcus. See how much edge survives latency, liquidity and fees.</p>
+<div class="actions"><a class="button primary" href="#archive">Explore recordings <span aria-hidden="true">↓</span></a><a class="text-link" href="#method">Our methodology <span aria-hidden="true">↗</span></a></div>
+</div>
+<a class="hero-plate" href="./sessions.html" aria-label="Open the latest recording"><img class="wake" src="./assets/wake.svg" alt="" fetchpriority="high"><div class="plate-foot"><div><span class="plate-label">Latest recording</span><strong>{{latestDate}}</strong></div><span class="plate-arrow" aria-hidden="true">↗</span></div></a>
+</section>
+<section aria-label="Archive totals" class="wrap metrics">{{metrics}}</section>
+<section id="archive" class="wrap archive"><div class="section-heading"><div><h2>Recording archive</h2><p>Open a session to inspect its markets, decisions and source files.</p></div><span class="pill"><b aria-hidden="true"></b> Paper execution</span></div>
+<div class="archive-grid">{{recordings}}</div></section>
+<section id="method" class="method"><div class="wrap"><h2>How a session works</h2><div class="method-grid">
+<article><span class="method-symbol" aria-hidden="true">≋</span><h3>Observe the books</h3><p>Public order books from Arcus, Binance and Bybit arrive on independent clocks. The recorder preserves the packets and their arrival order.</p></article>
+<article><span class="method-symbol" aria-hidden="true">⌁</span><h3>Test the edge</h3><p>The agent checks freshness, basis, available size and costs. Hedera reserve checks and Uniswap depth quotes can hold a paper entry.</p></article>
+<article><span class="method-symbol" aria-hidden="true">≡</span><h3>Reproduce the decision</h3><p>A second pass rebuilds the decision journal. Open the report and audit to inspect the results and compare their SHA-256 digests.</p></article>
+</div><a class="method-link" href="./sessions.html#evidence">Inspect session evidence <span aria-hidden="true">→</span></a></div></section>
+</main>{{footer}}</body></html>

@@ -1,6 +1,4 @@
-import './wallet.js';
 import { canonical } from '../src/canonical.js';
-import { discover } from '../src/sponsors/ens.js';
 
 const el = id => document.getElementById(id);
 const integer = new Intl.NumberFormat('en');
@@ -22,10 +20,34 @@ function showMarket(report, audit, market) {
   const reference = report.uniswap[market];
   details.replaceChildren();
   const add = (label, value) => details.append(element('dt', label), element('dd', value));
+  for (const button of el('markets').querySelectorAll('button[data-market]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.market === market));
+  }
+  const distribution = el('distribution');
+  distribution.replaceChildren();
+  const reasons = [
+    ['Missing or stale', control.reasons.MISSING_OR_STALE_BOOK ?? 0, 'stale'],
+    ['Basis warm-up', control.reasons.BASIS_WARMUP ?? 0, 'warm'],
+    ['Below costs', control.reasons.EDGE_BELOW_COSTS ?? 0, 'cost'],
+  ];
+  const other = control.ticks - reasons.reduce((total, [, value]) => total + value, 0);
+  if (other > 0) reasons.push(['Other ticks', other, 'other']);
+  const chart = element('div','');
+  chart.className = 'distribution-bar';
+  chart.setAttribute('aria-hidden','true');
+  const legend = document.createElement('ul');
+  for (const [label, value, tone] of reasons) {
+    const segment = element('i','');
+    segment.className = tone;
+    segment.style.width = (control.ticks ? value * 100 / control.ticks : 0) + '%';
+    chart.append(segment);
+    const item = document.createElement('li');
+    const key = element('i',''); key.className = tone;
+    item.append(key, element('span',label), element('strong',integer.format(value)));
+    legend.append(item);
+  }
+  distribution.append(chart,legend);
   add('Paper execution', integer.format(paper.entryFills) + ' entry fills · ' + paper.openQty + ' units open at close');
-  add('Control decisions', integer.format(control.reasons.MISSING_OR_STALE_BOOK ?? 0) + ' missing or stale · ' +
-    integer.format(control.reasons.BASIS_WARMUP ?? 0) + ' warming up · ' +
-    integer.format(control.reasons.EDGE_BELOW_COSTS ?? 0) + ' below costs');
   if (reference.status !== 'ok') {
     add('Uniswap spot quotes', 'Unavailable in this recording');
     return;
@@ -79,7 +101,16 @@ async function show(id) {
     for (const market of Object.keys(audit.sponsored).sort()) {
       const { ticks, entryFills } = audit.sponsored[market], q = audit.quality[market], reference = report.uniswap[market];
       const fresh = ticks ? q.allThreeFreshTicks * 100 / ticks : null;
-      const row = document.createElement('tr'), name = element('th',market); name.scope='row';
+      const row = document.createElement('tr'), name = element('th',''); name.scope='row';
+      const inspect = element('button',market);
+      inspect.type = 'button'; inspect.dataset.market = market;
+      inspect.setAttribute('aria-controls','marketEvidence');
+      inspect.addEventListener('click', () => {
+        el('market').value = market;
+        showMarket(report, audit, market);
+        el('detailHeading').focus();
+      });
+      name.append(inspect);
       const coverage = element('td', fresh === null ? 'Unavailable' : fresh.toFixed(1)+'%');
       if (fresh !== null) {
         const bar = element('span',''); bar.className='bar'; bar.setAttribute('aria-hidden','true');
@@ -97,6 +128,7 @@ async function show(id) {
     marketSelect.onchange = () => showMarket(report, audit, marketSelect.value);
     showMarket(report, audit, marketSelect.value);
     el('treasury').textContent = t.reason==='ACCOUNT_REQUIRED' ? 'New paper entries were held because the Hedera testnet operating account was unset.'
+       : t.reason==='NATIVE_RESERVE_SUFFICIENT' ? 'The Hedera account held enough HBAR to cover its operating reserve. The agent kept the reserve in place.'
       : 'Hedera reserve decision: '+t.action+(t.reason?' · '+t.reason:'')+'.';
     const below = Object.values(audit.control.markets).reduce((n,v)=>n+(v.reasons.EDGE_BELOW_COSTS??0),0);
     el('control').textContent = 'With sponsor checks disabled, '+integer.format(below)+' evaluations fell below modeled trading costs. The control proposed '+integer.format(count(audit.control.markets,'proposed'))+' entries.';
@@ -107,24 +139,13 @@ async function show(id) {
     el('rawReport').href=base+'report.json'; el('rawAudit').href=base+'audit.json';
     const url = new URL(location.href); url.searchParams.set('session',id); el('permalink').href=url.href;
     history.replaceState(null,'',url); el('session').value=id; el('report').hidden=false;
+    if (location.hash === '#evidence') el('evidence').open = true;
     el('status').textContent='Recorded '+utc(audit.firstMs)+' · Paper execution · Report and audit hashes checked';
   } catch {
     if (version === sequence) el('status').textContent='This session could not be verified. Select another recording or reload to retry.';
   }
 }
 el('session').addEventListener('change', e=>show(e.target.value));
-el('lookup').addEventListener('submit', async event=>{
-  event.preventDefault();
-  const button=event.currentTarget.querySelector('button'), status=el('lookupStatus');
-  button.disabled=true; status.textContent='Reading Sepolia ENS records…';
-  try {
-    const record=await discover(el('name').value.trim());
-    if (record.discovery!=='RESOLVED') { status.textContent='This name returned no HTTPS report endpoint.'; return; }
-    const link=element('a',record.endpoint);link.href=record.endpoint;link.rel='noreferrer';
-    status.replaceChildren(document.createTextNode('Endpoint for '+record.name+' at block '+record.block.number+' · '),link);
-  } catch { status.textContent='Lookup failed. Check the name and try again.'; }
-  finally { button.disabled=false; }
-});
 try {
   const manifest=JSON.parse(textDecoder.decode(await getBytes('./data/sessions.json')));
   if (manifest.schema!=='perpwake.reader/1' || !Array.isArray(manifest.sessions) || !manifest.sessions.length ||

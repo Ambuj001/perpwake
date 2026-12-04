@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto';
-import { copyFile, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { cp, copyFile, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { verifySavedAudit } from './live-audit.js';
+
+import { renderPage } from './render-reader.js';
 
 const assets = fileURLToPath(new URL('../reader/', import.meta.url));
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -19,12 +21,14 @@ export async function exportReader(output, dirs) {
     await mkdir(data);
     const sessions = [];
     const inputs = new Set();
+    const recordings = [];
     for (const dir of dirs) {
       const reportBytes = await readFile(join(dir, 'report.json'));
       const envelope = JSON.parse(reportBytes);
       const audit = await verifySavedAudit(dir, envelope);
       if (inputs.has(audit.inputSha256)) throw new Error('Duplicate raw capture');
       inputs.add(audit.inputSha256);
+      recordings.push({audit});
       const id = audit.reportSha256;
       const destination = join(data, id);
       await mkdir(destination);
@@ -36,8 +40,14 @@ export async function exportReader(output, dirs) {
     }
     sessions.sort((a,b) => b.firstMs - a.firstMs || a.id.localeCompare(b.id));
     await writeFile(join(data, 'sessions.json'), JSON.stringify({ schema: 'perpwake.reader/1', sessions }, null, 2) + '\n');
-    for (const name of ['index.html','reader.css']) await copyFile(join(assets, name), join(temp,name));
-    await build({ entryPoints: [join(assets,'reader.js')], outfile: join(temp,'reader.js'), bundle: true,
+    recordings.sort((a,b)=>b.audit.firstMs-a.audit.firstMs || a.audit.reportSha256.localeCompare(b.audit.reportSha256));
+    for (const page of ['index.html','sessions.html','operators.html']) {
+      const template = await readFile(join(assets,page),'utf8');
+      await writeFile(join(temp,page),renderPage(template,page,recordings));
+    }
+    await cp(join(assets,'assets'),join(temp,'assets'),{recursive:true});
+    await copyFile(join(assets,'reader.css'),join(temp,'reader.css'));
+    await build({ entryPoints: ['reader.js','operators.js'].map(name=>join(assets,name)), outdir: temp, bundle: true,
       platform: 'browser', target: 'es2022', format: 'esm', minify: true, legalComments: 'eof',
       define: { 'process.env.SEPOLIA_RPC_URL': 'undefined', 'process.env.NODE_ENV': '"production"' } });
     // All files exist before a new release becomes visible.
