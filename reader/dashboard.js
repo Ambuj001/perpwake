@@ -310,6 +310,7 @@ const fields = [
   ],
   ["drawdown", "Maximum drawdown · %", "number", 5, 0.01, 100],
   ["loss", "Daily loss ceiling · USD", "number", 25, 0.01, 1000000],
+  ["allocation", "Shadow allocation · USD", "number", 250, 1, 10000000],
   ["size", "Order cap · USD", "number", 50, 0.01, 1000000],
   ["lev", "Leverage ceiling", "number", 1, 1, 100],
   ["order", "Order policy", ["Post only", "Limit IOC"]],
@@ -392,6 +393,9 @@ function list() {
         '%</p><div class="controls">' +
         [
           "Edit",
+          "Start worker",
+          "Worker status",
+          "Pause worker",
           "Observe",
           "Pause",
           "Agent Safe",
@@ -625,6 +629,57 @@ $("agents").onclick = (e) => {
   const row = e.target.closest("article"),
     a = agents.find((x) => x.slot === row.dataset.slot);
   if (!a) return;
+  if (["Start worker", "Worker status", "Pause worker"].includes(action)) {
+    const result = row.querySelector(".decision");
+    (async () => {
+      try {
+        const { last, ...config } = a;
+        config.allocation ??= 250;
+        const command = {
+          domain: "perpwake.vercel.app/shadow",
+          owner: owner.address,
+          slot: a.slot,
+          time: Date.now(),
+          nonce: crypto.randomUUID(),
+          action: {
+            "Start worker": "start",
+            "Worker status": "status",
+            "Pause worker": "pause",
+          }[action],
+          config,
+        };
+        const message = JSON.stringify(command),
+          hex =
+            "0x" +
+            Array.from(new TextEncoder().encode(message), (v) =>
+              v.toString(16).padStart(2, "0"),
+            ).join("");
+        const signature = await owner.provider.request({
+          method: "personal_sign",
+          params: [hex, owner.address],
+        });
+        const r = await fetch("/api/shadow", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message, signature }),
+        });
+        const j = await r.json();
+        if (!r.ok) throw Error(j.error);
+        result.textContent = j.state
+          ? "Shadow worker · " +
+            (j.state.halt || "running") +
+            " · settled balance " +
+            usd(j.state.cash) +
+            " · " +
+            j.state.events +
+            " events"
+          : "No worker for this configuration.";
+      } catch (e) {
+        result.textContent = e.message;
+      }
+    })();
+    return;
+  }
   if (action === "Edit") {
     edit = a.slot;
     for (const [key] of fields) config.elements[key].value = a[key];
