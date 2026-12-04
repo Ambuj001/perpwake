@@ -1,6 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const pages = {
-  market: "Market terminal",
+  live: "Live market",
+  market: "Market replay",
   signals: "Opportunities",
   probability: "Probability lab",
   orders: "Orders & fills",
@@ -542,10 +543,100 @@ function calculatePair() {
     " · Net $" +
     fmt(gross - fees - h, 3);
 }
+let liveStream,
+  liveTimer,
+  liveRows = [],
+  livePacket,
+  liveGeneration = 0;
+function stopLive() {
+  liveGeneration++;
+  liveStream?.close();
+  liveStream = null;
+  clearInterval(liveTimer);
+  liveTimer = null;
+  livePacket = null;
+  liveRows = [];
+}
+function liveFrame() {
+  const now = Date.now(),
+    row = [Math.floor(now / 1000)],
+    snapshot = livePacket;
+  const connected = liveStream?.readyState === EventSource.OPEN;
+  const recent = snapshot && now - snapshot.arrived < 3000 && connected;
+  const rows = venues.map((v) => {
+    const q = recent ? snapshot.books[v] : null;
+    // Use relay clock for venue age and monotonic local elapsed time for transit since receipt.
+    const age = q
+      ? Math.max(0, snapshot.time - q.receivedAtMs + now - snapshot.arrived)
+      : null;
+    const eventAge = q
+      ? snapshot.time - q.eventUs / 1000 + now - snapshot.arrived
+      : null;
+    const valid = q && age < 3000 && eventAge >= -500 && eventAge < 3000;
+    row.push(valid ? [q.bid, q.ask, q.bidSize, q.askSize] : null);
+    return [
+      v,
+      valid
+        ? "Receiving"
+        : q
+          ? "Stale"
+          : recent
+            ? snapshot.status[v] || "Waiting"
+            : "Waiting",
+      valid ? fmt(q.bid, 6) : "—",
+      valid ? fmt(q.bidSize, 4) : "—",
+      valid ? fmt(q.ask, 6) : "—",
+      valid ? fmt(q.askSize, 4) : "—",
+      age == null ? "—" : fmt(age, 0) + " ms",
+    ];
+  });
+  if (liveRows.at(-1)?.[0] === row[0]) liveRows.pop();
+  liveRows.push(row);
+  if (liveRows.length > 120) liveRows.shift();
+  $("notice").textContent = connected
+    ? "Public exchange feeds · read-only · " + symbol()
+    : "Connecting to public market relay…";
+  $("screen").innerHTML =
+    panel(
+      "Live best bids and offers",
+      table(
+        ["Venue", "Feed", "Bid", "Bid size", "Ask", "Ask size", "Receive age"],
+        rows,
+      ),
+    ) +
+    panel(
+      "Midpoint · last two minutes",
+      "<p>Arcus (violet) · Binance (green) · Bybit (amber). Quotes older than three seconds leave a gap.</p>" +
+        (liveRows.some((r) => r.slice(1).some(Boolean))
+          ? plot(liveRows)
+          : "<p>Waiting for a fresh quote.</p>"),
+    );
+}
+function startLive() {
+  stopLive();
+  const gen = liveGeneration;
+  liveStream = new EventSource(
+    "/api/books?market=" + encodeURIComponent(symbol()),
+  );
+  liveStream.onmessage = (e) => {
+    if (gen !== liveGeneration) return;
+    try {
+      const pkt = JSON.parse(e.data);
+      if (pkt.market === symbol()) livePacket = { ...pkt, arrived: Date.now() };
+    } catch {
+      livePacket = null;
+    }
+  };
+  liveStream.onerror = () => {
+    livePacket = null;
+  };
+  liveFrame();
+  liveTimer = setInterval(liveFrame, 500);
+}
 function draw() {
   const page = Object.hasOwn(pages, location.hash.slice(1))
     ? location.hash.slice(1)
-    : "market";
+    : "live";
   $("title").textContent = pages[page];
   $("tabs").innerHTML = Object.entries(pages)
     .map(
@@ -559,7 +650,12 @@ function draw() {
         "</a>",
     )
     .join("");
-  $("symbol").parentElement.hidden = page !== "market";
+  $("symbol").parentElement.hidden = !["live", "market"].includes(page);
+  if (page === "live") {
+    startLive();
+    return;
+  }
+  stopLive();
   $("notice").textContent =
     page === "market"
       ? "Recorded exchange books · 04 Dec 2026 · 1-second snapshots"

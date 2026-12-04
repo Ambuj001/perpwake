@@ -13,14 +13,19 @@ export const markets = Object.freeze({
 });
 export const captureHeader = { schema: 'perpwake.capture/2', markets: Object.keys(markets) };
 export const venues = ['Arcus', 'Binance', 'Bybit'];
-const bySymbol = new Map(Object.entries(markets).map(([market, spec]) => [spec.symbol, market]));
+export const terminalSymbols = Object.freeze({
+  'AMD-USD':'AMDUSDT', 'ANT-USD':'ANTUSDT', 'NEAR-USD':'NEARUSDT',
+  'RKLB-USD':'RKLBUSDT', 'SKHY-USD':'SKHYUSDT',
+});
+const bySymbol = new Map([...Object.entries(markets).map(([market, spec]) => [spec.symbol, market]),
+  ...Object.entries(terminalSymbols).map(([market,symbol])=>[symbol,market])]);
 
 function decimal(value) {
   if (typeof value === 'number') return value;
   return typeof value === 'string' && /^\d+(\.\d+)?$/.test(value) ? Number(value) : NaN;
 }
 
-export function normalize({ v: venue, recv: receivedAtMs, msg }) {
+export function normalize({ v: venue, recv: receivedAtMs, msg }, {terminal = false} = {}) {
   if (!venues.includes(venue) || !msg || !Number.isSafeInteger(receivedAtMs) || receivedAtMs < 0) {
     throw new Error('Invalid recorder envelope');
   }
@@ -57,7 +62,7 @@ export function normalize({ v: venue, recv: receivedAtMs, msg }) {
     [bid, bidSize] = c.b?.[0] ?? [];
     [ask, askSize] = c.a?.[0] ?? [];
   }
-  if (!Object.hasOwn(markets, market)) throw new Error('Unmapped instrument');
+  if (!Object.hasOwn(markets, market) && !(terminal && Object.hasOwn(terminalSymbols, market))) throw new Error('Unmapped instrument');
   if (!Number.isSafeInteger(sequence) || sequence < 0 || !Number.isSafeInteger(eventUs) || eventUs < 0) {
     throw new Error('Invalid venue time or update ID');
   }
