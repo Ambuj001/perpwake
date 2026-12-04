@@ -5,13 +5,13 @@
 <style>text{font-family:Arial,Helvetica,sans-serif;fill:#142c31}.title{font-size:30px;font-weight:bold}.sub{font-size:15px;fill:#435960}.tier{font-size:13px;font-weight:bold;letter-spacing:1.1px}.label{font-size:17px;font-weight:bold}.body{font-size:14px;fill:#334950}.box{fill:#fff;stroke:#b0bdbb;stroke-width:1.3}.focus{fill:#fff0e8;stroke:#c36a48;stroke-width:1.5}.flow{fill:none;stroke:#46595e;stroke-width:1.6;marker-end:url(#tip)}</style>
 <rect width="1080" height="580" rx="12" fill="#faf9f4"/>
 <text x="36" y="52" class="title">PerpWake system architecture</text>
-<text x="36" y="83" class="sub">Read the partner evidence first, then replay market data using only evidence available at each decision.</text>
+<text x="36" y="83" class="sub">Read partner evidence first, evaluate prices as packets arrive, then independently replay the live journal.</text>
 <rect x="26" y="112" width="1028" height="177" rx="10" fill="#f1f5ef" stroke="#80958a"/>
 <text x="48" y="142" class="tier">IMPLEMENTED  /  PUBLIC MARKET DATA AND LOCAL PAPER EXECUTION</text>
 <path class="flow" d="M263 212H294"/><path class="flow" d="M512 212H543"/><path class="flow" d="M761 212H792"/>
 <rect class="box" x="48" y="166" width="215" height="94" rx="7"/><rect class="box" x="297" y="166" width="215" height="94" rx="7"/><rect class="focus" x="546" y="166" width="215" height="94" rx="7"/><rect class="box" x="795" y="166" width="237" height="94" rx="7"/>
 <text x="62" y="195" class="label">Three public feeds</text><text x="62" y="221" class="body">Arcus execution book</text><text x="62" y="243" class="body">Binance + Bybit references</text>
-<text x="311" y="195" class="label">Capture and replay</text><text x="311" y="221" class="body">Raw packets, two clocks</text><text x="311" y="243" class="body">Strict arrival order</text>
+<text x="311" y="195" class="label">Capture and journal</text><text x="311" y="221" class="body">Raw packets, two clocks</text><text x="311" y="243" class="body">Strict arrival order</text>
 <text x="560" y="195" class="label">Decision policy</text><text x="560" y="221" class="body">Prior basis, costs and size</text><text x="560" y="243" class="body">Sponsor checks and expiry</text>
 <text x="809" y="195" class="label">Paper ledger</text><text x="809" y="221" class="body">Delayed fills and open risk</text><text x="809" y="243" class="body">Journal and session hashes</text>
 <rect x="26" y="318" width="1028" height="186" rx="10" fill="#f3f3f1" stroke="#839197" stroke-dasharray="6 5"/>

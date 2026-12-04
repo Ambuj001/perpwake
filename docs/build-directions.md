@@ -43,4 +43,6 @@ This is a record of the product direction used for the event build. The quoted e
 
 The team selected Hedera, Uniswap and ENS. The working policy, field results and remaining owner-dependent steps are in the [partner integration walkthrough](sponsor-agent.md).
 
+The owner requested the next engineering stage use authentic operating data. The team moved data collection into the watcher and assigned independent verification to Saad.
+
 Preserve further project prompts, specs and decisions as they are used. Each contributor should confirm the final inventory of event development materials before submission. [Event and AI attribution review](event-audit.md)

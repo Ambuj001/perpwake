@@ -12,13 +12,13 @@
 <path class="flow" d="M251 228V248H460V270"/><path class="flow" d="M709 228V248H500V270"/>
 <rect x="40" y="277" width="880" height="108" rx="10" fill="#deeee5" stroke="#6c9a87"/>
 <text x="61" y="313" class="label">Would a long or short still pay after costs?</text>
-<text x="61" y="342" class="body">Replay Binance and Bybit reference prices against the Arcus book in arrival order.</text>
+<text x="61" y="342" class="body">Check Binance and Bybit reference prices against the Arcus book as packets arrive.</text>
 <text x="61" y="366" class="body">Check fresh quotes, spread, size, fees and the two sponsor checks before a paper entry.</text>
 <path class="flow" d="M480 385V412"/>
 <rect class="box" x="40" y="418" width="880" height="76" rx="10"/>
 <text x="61" y="451" class="label">Record the decision and the result</text><text x="61" y="477" class="body">The report shows paper fills or a reason to wait, remaining exposure, costs and a verifiable digest.</text>
 <path class="flow" d="M480 494V521"/>
 <rect class="future" x="40" y="527" width="880" height="103" rx="10"/>
-<text x="61" y="560" class="label">Publish and discover the evidence</text><text x="61" y="588" class="body">Hedera records the digest. ENS points readers to the current report.</text><text x="61" y="613" class="sub">Next demonstration · operator-signed receipt and registered team name</text>
-<text x="40" y="662" class="sub">Implemented today · public feeds, partner checks, paper replay, report verification and unsigned testnet drafts</text>
+<text x="61" y="560" class="label">Publish and discover the evidence</text><text x="61" y="588" class="body">Hedera records the digest. ENS points readers to the current report.</text><text x="61" y="613" class="sub">Pending · operator-signed receipt and registered team name</text>
+<text x="40" y="662" class="sub">Implemented today · live decisions, independent replay, public receipt checks and unsigned testnet drafts</text>
 </svg>

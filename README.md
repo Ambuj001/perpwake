@@ -1,6 +1,6 @@
 # PerpWake
 
-PerpWake measures whether a price move on Binance or Bybit could support a one-sided trade on Arcus after latency, spread, available size and fees. The foundation records public data and replays it through a deterministic paper account for five cryptocurrencies (**BTC, ETH, SOL, XRP and DOGE**) and the separate **NVDA** equity-linked perpetual.
+PerpWake measures whether a price move on Binance or Bybit could support a one-sided trade on Arcus after latency, spread, available size and fees. The agent evaluates incoming public quotes, immediately journals its paper decisions, and independently reproduces the journal from the saved packets for five cryptocurrencies (**BTC, ETH, SOL, XRP and DOGE**) and the separate **NVDA** equity-linked perpetual.
 
 [How the three sponsors work](docs/sponsor-agent.md) · [End-product diagram](docs/end-product.svg) · [Architecture and research](HACKATHON-PRD.md) · [ETHGlobal audit and AI attribution](docs/event-audit.md) · [Design references](docs/design-references.md) · [MIT license](LICENSE)
 
@@ -11,28 +11,30 @@ Use **Node.js 22 or newer** and npm. Public reads and offline paper replay requi
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
 npm test
-node examples/make-capture.js | node src/capture-replay.js --synthetic -
 ```
 
-The example invents a reference-price shock and an executable exit to exercise the ledger. The report labels it synthetic. For the original four standalone frame decisions, run `npm run --silent demo`. That older format accepts an externally supplied position per frame and has optional Bybit confirmation. The market-session replay requires all three venues for a new entry.
-
-## Run the sponsor-integrated paper agent
+## Observe live markets
 
 ```sh
-npm run --silent agent:watch -- captures/sponsored 20 2
+npm run --silent agent:watch -- captures/sponsored 90 2
 ```
 
-Each cycle saves the sponsor observations before recording 18 market feeds, then applies them during chronological paper replay. The last output line for each cycle names the folder with its capture and report. A public Hedera testnet account ID in `HEDERA_ACCOUNT_ID` enables the reserve check. With no account the agent records prices and holds new entries. A configured `ENS_NAME` enables report discovery. Both can be supplied through environment variables. Offline replay without sponsor checks remains available below.
+Each cycle saves its sponsor checks, opens 18 public books and appends decisions to `journal.ndjson.partial` as packets arrive. Each 100 ms decision uses only earlier packets. A quiet connection can delay journal writes until the next packet. New entries need the dedicated Hedera testnet reserve and usable reference depth. Closing an existing paper position still follows the exit policy. Missing accounts, feeds and quotes appear as explicit outcomes.
+
+The agent saves a completed `audit.json` after replaying the same bytes, matching the live journal and full report, checking all 18 books and calculating a second result with the sponsor checks disabled. A disconnected capture retains partial files. Each bounded session starts flat. The watcher stops between cycles if its sponsored account has an unresolved paper position or order.
 
 ```sh
-# Set SESSION to the folder printed by agent:watch.
-npm run --silent agent:recheck -- "$SESSION/capture.ndjson" "$SESSION/report.json"
-npm run --silent agent:prepare-refill
+# Set SESSION to the directory printed by the watcher.
+npm run --silent agent:audit -- "$SESSION"
 ```
+
+Saad can run this offline on a copied session directory. Keep the raw capture, journal, preflight, report and audit together. The audit includes the number of ticks with three fresh books, individual feed gaps, entry proposals, fills, open exposure, modeled fees and the control results. These hashes detect altered local artifacts. The venue feeds do not sign the recordings. [Verified session evidence](docs/evidence/live-operation.md)
+
+`HEDERA_ACCOUNT_ID` enables the team reserve check and `ENS_NAME` enables name discovery. Both are public identifiers. A funded account is required for an eligible refill. To prepare one locally, run `npm run agent:prepare-refill`.
 
 A second command, `npm run agent:decide-refill`, asks a configured model to accept or decline the exact simulated refill. It supplies only numeric treasury economics and the asset type. The output binds its choice to the candidate and releases the unsigned draft for owner review only after a valid acceptance. Set `PERPWAKE_MODEL_BASE_URL` and `PERPWAKE_MODEL`; an authenticated endpoint may also require `PERPWAKE_MODEL_API_KEY`. Model inference runs only for an eligible candidate. [Decision code](src/treasury-agent.js) · [Model setup and controls](docs/sponsor-agent.md#bounded-ai-decision)
 
-For report discovery, run `npm run agent:discover -- <name.eth>`. For publication, `npm run agent:prepare-anchor -- <report.json> <testnet-topic-id>` builds an unsigned HCS message for a funded operator and a topic without custom fees. After posting, `npm run agent:verify -- <report.json> <topic-id> <sequence> <expected-payer-id>` checks the public receipt. `agent:run -- <capture>` can enrich an older recording with current observations. Its report marks the applied sponsor policy as null.
+For report discovery, run `npm run agent:discover -- <name.eth>`. For publication, `npm run agent:prepare-anchor -- <report.json> <testnet-topic-id>` rechecks the adjacent capture, journal, preflight and audit, then builds an unsigned HCS message for a funded operator and a topic without custom fees. After posting, `npm run agent:verify -- <report.json> <topic-id> <sequence> <expected-payer-id>` checks the public receipt. `agent:run -- <capture>` can enrich an older recording with current observations. Its report is marked retrospective and held from publication.
 
 | Sponsor | Integration in the running agent |
 | --- | --- |
@@ -74,6 +76,8 @@ Headerless first-generation captures replay under the original NVDA/ETH settings
 | [Paper ledger](src/paper-session.js) | Prior basis, delayed fills, inventory and P&L |
 | [Foundation tests](test/capture.test.js) | Clock ties, stale feeds, profitable and losing synthetic examples, partial fills and open risk |
 
-The testnet transaction commands produce unsigned drafts. Team-account simulation, signing, settlement, public ENS records and a deployed demo remain outstanding. Arcus execution is paper-only.
+To inspect a settled Hedera testnet call to the supported SaucerSwap router or WHBAR helper, run `npm run agent:receipt -- <consensus-timestamp>`. Add the original model-approved decision file as the second argument and set `HEDERA_ACCOUNT_ID` to match the successful native call to the team’s exact prepared transaction. Without a decision file the verifier reports a public network call. It checks two Mirror Node records and returns the charged network fee. [Receipt verifier](src/sponsors/receipt.js)
+
+The testnet transaction preparation commands produce unsigned drafts. Team-account simulation, signing, settlement, public ENS records and a deployed public report reader remain outstanding. Arcus execution is paper-only.
 
 The original team software is MIT-licensed. Third-party market data, partner APIs and linked design guides retain their respective terms.
