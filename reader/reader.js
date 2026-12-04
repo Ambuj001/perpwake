@@ -1,3 +1,4 @@
+import './wallet.js';
 import { canonical } from '../src/canonical.js';
 import { discover } from '../src/sponsors/ens.js';
 

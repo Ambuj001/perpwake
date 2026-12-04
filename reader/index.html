@@ -18,4 +18,7 @@
 <details><summary>Evidence and downloads</summary><dl id="proof"></dl><div class="actions"><a id="rawReport">Report JSON</a><a id="rawAudit">Audit JSON</a><a id="permalink">Link to this session</a></div></details></div>
 <section class="discovery"><h2>Find an operator through ENS</h2><p>Look up the report address published by a Sepolia ENS name.</p>
 <form id="lookup"><label for="name">ENS name</label><div class="search"><input id="name" type="text" placeholder="name.eth" required autocapitalize="none" spellcheck="false"><button>Resolve name</button></div></form>
-<p id="lookupStatus" role="status"></p></section></main></body></html>
+<p id="lookupStatus" role="status"></p></section>
+<section class="panel"><h2>Wallet connection</h2><p>Connect an Ethereum-compatible browser wallet to check its public address and current network. Reading reports requires no wallet.</p>
+<label for="wallet">Available wallets</label><select id="wallet"></select> <button id="connectWallet" type="button" disabled>Connect wallet</button>
+<p id="walletStatus" role="status">Open this page in a wallet-enabled browser to connect.</p></section></main></body></html>

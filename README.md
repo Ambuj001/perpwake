@@ -2,7 +2,7 @@
 
 PerpWake measures whether a price move on Binance or Bybit could support a one-sided trade on Arcus after latency, spread, available size and fees. The agent evaluates incoming public quotes, immediately journals its paper decisions, and independently reproduces the journal from the saved packets for five cryptocurrencies (**BTC, ETH, SOL, XRP and DOGE**) and the separate **NVDA** equity-linked perpetual.
 
-[Owner setup and requirements](docs/operator-setup.md) · [Hosted session reader](https://perpwake-market-sessions.ambuj-tiwari-3298.chatgpt.site) · [How the three sponsors work](docs/sponsor-agent.md) · [End-product diagram](docs/end-product.svg) · [Architecture and research](HACKATHON-PRD.md) · [ETHGlobal audit and AI attribution](docs/event-audit.md) · [Design references](docs/design-references.md) · [MIT license](LICENSE)
+[Owner setup and requirements](docs/operator-setup.md) · [Hosted session reader](https://perpwake.vercel.app) · [How the three sponsors work](docs/sponsor-agent.md) · [End-product diagram](docs/end-product.svg) · [Architecture and research](HACKATHON-PRD.md) · [ETHGlobal audit and AI attribution](docs/event-audit.md) · [Design references](docs/design-references.md) · [MIT license](LICENSE)
 
 ## Run from a clean checkout
 
@@ -78,8 +78,8 @@ Headerless first-generation captures replay under the original NVDA/ETH settings
 
 To inspect a settled Hedera testnet call to the supported SaucerSwap router or WHBAR helper, run `npm run agent:receipt -- <consensus-timestamp>`. Add the original model-approved decision file as the second argument and set `HEDERA_ACCOUNT_ID` to match the successful native call to the team’s exact prepared transaction. Without a decision file the verifier reports a public network call. It checks two Mirror Node records and returns the charged network fee. [Receipt verifier](src/sponsors/receipt.js)
 
-The hosted reader includes three actual recorded sessions. The owner CLI can authorize an eligible transaction, sign locally, persist the intent, submit on testnet and reconcile its receipt. A funded team-account settlement, real model acceptance and a team ENS endpoint remain unverified. Arcus execution is paper-only. [Setup, commands and operating limits](docs/operator-setup.md)
+The hosted reader includes four audited recordings. The owner CLI can authorize an eligible transaction, sign locally, persist the intent, submit on testnet and reconcile its receipt. A funded team-account settlement, real model acceptance and a team ENS endpoint remain unverified. Arcus execution is paper-only. [Setup, commands and operating limits](docs/operator-setup.md)
 
 The original team software is MIT-licensed. Third-party market data, partner APIs and linked design guides retain their respective terms.
 
-The [independent QA record](docs/evidence/independent-qa.md) covers replay integrity, risk controls, anonymous access and sponsor receipts. The hosted link requires sign-in. In the exported reader, choose **Inspect market** to see both spot quote amounts, the source block and the count of decisions held for stale data or costs.
+The [independent QA record](docs/evidence/independent-qa.md) covers replay integrity, risk controls, anonymous access and sponsor receipts. The public Vercel reader supports wallet-free report access and optional EIP-6963 browser-wallet selection. Connection reads the address and chain. Native Hedera operations use the separate owner signing workflow. In the exported reader, choose **Inspect market** to see both spot quote amounts, the source block and the count of decisions held for stale data or costs.
