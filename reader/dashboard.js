@@ -1,3 +1,4 @@
+import { fillTape } from "./assets/fill-tape.js";
 import { pixelWake } from "./assets/pixel-wake.js";
 import { offerEmail } from "./wallet.js";
 import { bank } from "./safe-bank.js";
@@ -6,6 +7,7 @@ const $ = (id) => document.getElementById(id),
     n != null && Number.isFinite(Number(n))
       ? Number(n).toLocaleString("en-US", { maximumFractionDigits: d })
       : "—";
+pixelWake($("workspaceWake"));
 const esc = (v) =>
   String(v ?? "—").replace(
     /[&<>"']/g,
@@ -58,6 +60,7 @@ async function explorerRefresh() {
 let watched = $("address").value,
   data,
   request = 0;
+let updateFills = fillTape($("activity"));
 function render() {
   const a = data?.account,
     p = data?.portfolio,
@@ -94,19 +97,6 @@ function render() {
         : "—",
     ],
   ]);
-  $("activity").innerHTML = table(
-    ["Time UTC", "Market", "Side", "Qty", "Price", "Role"],
-    fills
-      .slice(0, 40)
-      .map((f) => [
-        new Date(f.createdAt / 1000).toISOString().slice(11, 19),
-        f.marketDisplayName,
-        f.side,
-        num(f.size, 6),
-        num(f.price, 5),
-        f.role,
-      ]),
-  );
   $("badges").textContent = explorer
     ? "ArcusScan summary · " +
       new Date(explorer.checked).toLocaleTimeString() +
@@ -248,6 +238,7 @@ async function refresh() {
     const next = await r.json();
     if (id !== request) return;
     data = next;
+    updateFills(next.fills?.fills);
     render();
     $("sync").textContent =
       "Public Arcus data · checked " +
@@ -266,6 +257,8 @@ async function refresh() {
 $("tracker").onsubmit = (e) => {
   e.preventDefault();
   watched = $("address").value;
+  updateFills = fillTape($("activity"));
+  $("activity").textContent = "Loading fills…";
   data = null;
   explorer = null;
   render();
@@ -466,6 +459,13 @@ function list() {
     )
     .join("");
 }
+function signalState(node, state) {
+  if (!node || node.dataset.state === state) return;
+  node.dataset.state = state;
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    node.animate([{ borderInlineStartColor: "var(--arc)", backgroundColor: "var(--pale)" },
+      { borderInlineStartColor: "transparent", backgroundColor: "transparent" }], 850);
+}
 function observe(a) {
   stop(a.slot);
   const node = () =>
@@ -473,7 +473,11 @@ function observe(a) {
   let last = 0;
   function say(s) {
     a.last = s;
-    if (node()) node().textContent = s;
+    const target = node();
+    if (target) {
+      signalState(target, s.split(" · ")[0]);
+      if (target.textContent !== s) target.textContent = s;
+    }
   }
   if (a.strategy === "Copy public fills") {
     let active = true,
@@ -727,6 +731,7 @@ $("agents").onclick = (e) => {
         });
         const j = await r.json();
         if (!r.ok) throw Error(j.error);
+        signalState(result, j.state ? j.state.halt || "running" : "absent");
         result.textContent = j.state
           ? "Shadow worker · " +
             (j.state.halt || "running") +
@@ -755,6 +760,7 @@ $("agents").onclick = (e) => {
   }
   if (action === "Pause") {
     stop(a.slot);
+    signalState(row.querySelector(".decision"), "Paused");
     a.last = "Paused.";
     row.querySelector(".decision").textContent = a.last;
     return;

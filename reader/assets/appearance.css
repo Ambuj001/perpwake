@@ -552,3 +552,29 @@ thead th,
   margin: 10px 0 0;
   color: var(--muted);
 }
+
+.terminal .work, .terminal .console { background: var(--canvas); }
+.work .mast, .deskhead { padding-block: 16px 20px; border-bottom: 1px solid var(--line); }
+.terminal .panel, .terminal .tile, #agents article {
+  border: 1px solid var(--line); border-radius: 16px; background: var(--surface);
+  box-shadow: 0 3px 14px #16376908;
+}
+.work .panel, .desk .panel, #agents article { padding: clamp(16px, 2vw, 28px); }
+#agents .controls { justify-content: flex-start; gap: 8px; }
+#agents .decision { border-inline-start: 3px solid transparent; padding: 10px 12px; }
+.work table, .desk table { font-variant-numeric: tabular-nums; }
+#liveQuotes table { width: 100%; min-width: 640px; table-layout: fixed; }
+#liveQuotes td:nth-child(n+3), #liveQuotes th:nth-child(n+3) { text-align: right; }
+#liveQuotes td:nth-child(2) { white-space: normal; overflow-wrap: anywhere; }
+#activity, #walletTape { overflow: auto; }
+#activity td, #walletTape td { white-space: nowrap; }
+.new-fill td:first-child { box-shadow: inset 3px 0 var(--bin); }
+@media (prefers-reduced-motion: no-preference) {
+  .new-fill td { animation: fill-arrival 1.15s ease-out both; }
+  @keyframes fill-arrival { from { background-color: var(--pale); } to { background-color: transparent; } }
+}
+.workspace-wake { width: clamp(80px, 16vw, 185px); height: 46px; margin-inline-start: auto; }
+.desk-jumps { display: flex; flex-wrap: wrap; gap: 6px; margin: -8px 0 22px; }
+.desk-jumps a { padding: 7px 13px; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); color: var(--ink); font-size: 14px; }
+.desk-jumps a:hover, .desk-jumps a:focus-visible { background: var(--pale); }
+@media (max-width: 650px) { .workspace-wake { display: none; } }

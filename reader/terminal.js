@@ -1,4 +1,7 @@
+import { pixelWake } from "./assets/pixel-wake.js";
+import { fillTape } from "./assets/fill-tape.js";
 const $ = (id) => document.getElementById(id);
+pixelWake($("workspaceWake"));
 const pages = {
   live: "Live market",
   shadow: "ANT shadow result",
@@ -670,21 +673,18 @@ function liveFrame() {
   $("notice").textContent = connected
     ? "Public exchange feeds · read-only · " + symbol()
     : "Connecting to public market relay…";
-  $("screen").innerHTML =
-    panel(
-      "Live best bids and offers",
-      table(
-        ["Venue", "Feed", "Bid", "Bid size", "Ask", "Ask size", "Receive age"],
-        rows,
-      ),
-    ) +
-    panel(
-      "Midpoint · last two minutes",
-      "<p>Arcus (blue) · Binance (green) · Bybit (amber). Quotes older than three seconds leave a gap.</p>" +
-        (liveRows.some((r) => r.slice(1).some(Boolean))
-          ? plot(liveRows)
-          : "<p>Waiting for a fresh quote.</p>"),
-    );
+  if (!$("liveQuotes")) {
+    $("screen").innerHTML = panel("Live best bids and offers", '<div id="liveQuotes">' +
+      table(["Venue", "Feed", "Bid", "Bid size", "Ask", "Ask size", "Receive age"], venues.map(() => Array(7).fill("—"))) +
+      '</div>') + panel("Midpoint · last two minutes",
+      '<p>Arcus (blue) · Binance (green) · Bybit (amber). Quotes older than three seconds leave a gap.</p><div id="livePlot"></div>');
+  }
+  const cells = $("liveQuotes").querySelectorAll("tbody td");
+  rows.flat().forEach((v, i) => {
+    if (cells[i].textContent !== String(v)) cells[i].textContent = v;
+  });
+  $("livePlot").innerHTML = liveRows.some(r => r.slice(1).some(Boolean))
+    ? plot(liveRows) : "<p>Waiting for a fresh quote.</p>";
 }
 function startLive() {
   stopLive();
@@ -707,7 +707,31 @@ function startLive() {
   liveFrame();
   liveTimer = setInterval(liveFrame, 500);
 }
+let stopTape;
+function startWalletTape() {
+  const target = $("walletTape");
+  const update = fillTape(target);
+  const controller = new AbortController();
+  let timer;
+  async function read() {
+    try {
+      const r = await fetch("/api/account?address=0x00cb7b8d4b50061677c170b8c69a7ea2eb25aad1", {
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(9500)]), cache: "no-store"
+      });
+      if (!r.ok) throw Error();
+      const data = await r.json();
+      if (!controller.signal.aborted) update(data.fills?.fills);
+    } catch {
+      if (!controller.signal.aborted) update(null);
+    }
+    if (!controller.signal.aborted) timer = setTimeout(read, 12000);
+  }
+  read();
+  return () => { controller.abort(); clearTimeout(timer); };
+}
 function draw() {
+  stopTape?.();
+  stopTape = null;
   const page = Object.hasOwn(pages, location.hash.slice(1))
     ? location.hash.slice(1)
     : "live";
@@ -756,7 +780,7 @@ function draw() {
       : page === "signals" || page === "probability"
         ? runView(page === "probability")
         : page === "orders"
-          ? journal()
+          ? panel("Tracked wallet · latest Arcus fills", '<p>0x00cb…aad1 · refreshed every 12 seconds</p><div class="history-list" id="walletTape">Loading fills…</div>') + journal()
           : page === "agents"
             ? arena()
             : page === "factors"
@@ -776,6 +800,7 @@ function draw() {
                     )
                   : settings(page === "risk") +
                     (page === "strategy" ? calculator() : "");
+  if ($("walletTape")) stopTape = startWalletTape();
   if ($("historyFilter"))
     $("historyFilter").oninput = (e) => {
       $("historyRows").innerHTML = historyRows(e.target.value);
