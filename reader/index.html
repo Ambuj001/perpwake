@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102e2a"><meta name="description" content="Review PerpWake's recorded exchange data, paper decisions, onchain references and reproducible session evidence.">
+<title>Market sessions · PerpWake</title><link rel="stylesheet" href="./reader.css"><script type="module" src="./reader.js"></script></head>
+<body><a class="skip" href="#main">Skip to report</a>
+<header><div class="wrap nav"><strong class="brand">PerpWake</strong><nav aria-label="Project"><a href="https://github.com/Ambuj001/perpwake">Source code</a></nav></div></header>
+<main id="main" class="wrap"><section class="heading"><div><p class="kicker">Execution research</p><h1>Market sessions</h1></div>
+<div class="chooser"><label for="session">Recording</label><select id="session" disabled></select></div></section>
+<p role="status" id="status">Loading session evidence…</p>
+<div id="report" hidden><div class="stats" id="stats"></div>
+<section><h2>Market coverage</h2><p>Freshness is the share of decision ticks when all three exchange books met the timing limits. Spot depth compares two sell sizes on Uniswap.</p>
+<div class="tablewrap" tabindex="0" role="region" aria-label="Market coverage table"><table><thead><tr><th scope="col">Market</th><th scope="col">Three fresh books</th><th scope="col">Spot depth loss¹</th><th scope="col">Paper entries</th><th scope="col">Control entries</th></tr></thead><tbody id="markets"></tbody></table></div>
+<p class="note">¹ Additional loss in average quoted price at ten times the smaller size, rounded up to whole basis points.</p></section>
+<section class="panel"><h2>Operating decision</h2><p id="treasury"></p><p id="control"></p></section>
+<details><summary>Evidence and downloads</summary><dl id="proof"></dl><div class="actions"><a id="rawReport">Report JSON</a><a id="rawAudit">Audit JSON</a><a id="permalink">Link to this session</a></div></details></div>
+<section class="discovery"><h2>Find an operator through ENS</h2><p>Look up the report address published by a Sepolia ENS name.</p>
+<form id="lookup"><label for="name">ENS name</label><div class="search"><input id="name" type="text" placeholder="name.eth" required autocapitalize="none" spellcheck="false"><button>Resolve name</button></div></form>
+<p id="lookupStatus" role="status"></p></section></main></body></html>

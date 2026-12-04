@@ -1,5 +1,5 @@
 import { ContractExecuteTransaction, Transaction } from '@hiero-ledger/sdk';
-import { bytesToHex, decodeFunctionData, decodeFunctionResult } from 'viem';
+import { bytesToHex, decodeFunctionData, decodeFunctionResult, numberToHex } from 'viem';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { accountIdPattern, mirror, swapPath, budget } from './hedera.js';
@@ -15,6 +15,15 @@ async function readJson(url) {
   const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
   if (!response.ok) throw new Error('MIRROR_LOOKUP_FAILED');
   return response.json();
+}
+
+// The fee on a scheduled contract call may be debited from a different account than its EVM sender.
+function nativeRecordTransfers(transfers) {
+  if (!Array.isArray(transfers)) return null;
+  if (!transfers.every(t=>accountIdPattern.test(t.account) && Number.isSafeInteger(t.amount))) return null;
+  const net = new Map();
+  for (const t of transfers) net.set(t.account,(net.get(t.account)??0n)+BigInt(t.amount));
+  return Object.fromEntries([...net].map(([id,amount])=>[id,String(amount)]));
 }
 
 export async function inspectReceipt(timestamp, { decision, payer, read = readJson } = {}) {
@@ -35,6 +44,7 @@ export async function inspectReceipt(timestamp, { decision, payer, read = readJs
       !Number.isSafeInteger(tx.charged_tx_fee) || tx.charged_tx_fee < 0) throw new Error('INCONSISTENT_MIRROR_RECEIPT');
   const outcome = { network: 'hedera-testnet', attribution: 'PUBLIC_NETWORK_CALL', transactionId: tx.transaction_id,
     consensusTimestamp: timestamp, contractId: tx.entity_id, result: tx.result, chargedFeeTinybar: String(tx.charged_tx_fee),
+    caller: result.from, blockNumber:result.block_number, blockHash:result.block_hash, nativeRecordNetTinybar: nativeRecordTransfers(tx.transfers),
     gasUsed: result.gas_used, scheduled: tx.scheduled, hash: result.hash,
     source: mirror + '/contracts/' + tx.entity_id + '/results/' + timestamp };
   if (decision === undefined) return outcome;
@@ -47,8 +57,9 @@ export async function inspectReceipt(timestamp, { decision, payer, read = readJs
   const start = sdk.transactionId.validStart;
   const mirrorId = payer + '-' + start.seconds.toString() + '-' + start.nanos.toString().padStart(9, '0');
   const data = bytesToHex(sdk.functionParameters);
+  const payerLongZero=numberToHex(BigInt(payer.split('.')[2]),{size:20});
   if (tx.scheduled !== false || tx.transaction_id !== mirrorId || sdk.transactionId.toString() !== draft.transactionId ||
-      sdk.contractId.toString() !== tx.entity_id || tx.entity_id !== draft.contractId || !sameAddress(result.from, draft.recipient) ||
+      sdk.contractId.toString() !== tx.entity_id || tx.entity_id !== draft.contractId || (!sameAddress(result.from, draft.recipient) && !sameAddress(result.from, payerLongZero)) ||
       result.function_parameters !== data || result.amount !== 0 || sdk.payableAmount.toTinybars().toString() !== '0' ||
       sdk.gas.toString() !== String(result.gas_limit) || BigInt(sdk.maxTransactionFee.toTinybars().toString()) !== budget.maxFee) {
     throw new Error('SETTLED_CALL_DIFFERS_FROM_CANDIDATE');
@@ -66,7 +77,7 @@ export async function inspectReceipt(timestamp, { decision, payer, read = readJs
     const args = swap.args[0];
     if (swap.functionName !== 'exactInput' || args.path !== swapPath || !sameAddress(args.recipient, result.to) ||
         String(args.amountIn) !== draft.inputAtomic || args.amountIn <= 0n || args.amountIn > budget.maxSauce ||
-        unwrap.functionName !== 'unwrapWHBAR' || !sameAddress(unwrap.args[1], result.from) ||
+        unwrap.functionName !== 'unwrapWHBAR' || !sameAddress(unwrap.args[1], draft.recipient) ||
         unwrap.args[0] !== args.amountOutMinimum || args.amountOutMinimum <= 0n) throw new Error('UNEXPECTED_SWAP');
     const parts = decodeFunctionResult({ abi: refillAbi, functionName: 'multicall', data: result.call_result });
     if (parts.length !== 2) throw new Error('UNEXPECTED_SWAP_RESULT');
