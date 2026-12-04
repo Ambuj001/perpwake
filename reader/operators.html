@@ -2,6 +2,6 @@
 <html lang="en"><head>{{head}}<title>Operator tools · PerpWake</title><script type="module" src="./operators.js"></script></head><body>{{nav}}
 <main class="wrap workspace" id="main"><a class="back" href="./">← Overview</a><div class="heading"><div><h1>Operator <em>tools.</em></h1><p>Discover an operator’s report or inspect your wallet connection.</p></div></div>
 <div class="tool-grid"><section class="surface"><h2>ENS directory</h2><p>Look up the HTTPS report endpoint published by a Sepolia ENS name.</p>
-<form id="lookup"><label for="name">Sepolia ENS name</label><input id="name" type="text" placeholder="name.eth" required autocapitalize="none" spellcheck="false"><button class="primary">Resolve name →</button></form>
+<form id="lookup"><label for="name">Sepolia ENS name</label><input id="name" type="text" placeholder="name.eth" required autocapitalize="none" spellcheck="false"><button class="primary" disabled>Resolve name →</button></form>
 <p id="lookupStatus" role="status"></p></section>
 <section class="surface"><h2>Wallet connection</h2><p>Check your public address and network with an Ethereum-compatible browser wallet. Reports open without a wallet.</p><label for="wallet">Available wallets</label><select id="wallet"><option disabled selected value="">Waiting for a wallet</option></select><button class="primary" id="connectWallet" type="button" disabled>Connect wallet →</button><p id="walletStatus" role="status">Open in a wallet-enabled browser to connect.</p></section></div></main>{{footer}}</body></html>

@@ -38,3 +38,5 @@ el("lookup").addEventListener("submit", async (event) => {
     button.disabled = false;
   }
 });
+
+el("lookup").querySelector("button").disabled = false;
