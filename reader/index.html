@@ -12,6 +12,9 @@
 <div class="tablewrap" tabindex="0" role="region" aria-label="Market coverage table"><table><thead><tr><th scope="col">Market</th><th scope="col">Three fresh books</th><th scope="col">Spot depth loss¹</th><th scope="col">Paper entries</th><th scope="col">Control entries</th></tr></thead><tbody id="markets"></tbody></table></div>
 <p class="note">¹ Additional loss in average quoted price at ten times the smaller size, rounded up to whole basis points.</p></section>
 <section class="panel"><h2>Operating decision</h2><p id="treasury"></p><p id="control"></p></section>
+<section class="panel" aria-labelledby="detailHeading"><h2 id="detailHeading">Market evidence</h2>
+<label for="market">Inspect market</label><select id="market"></select>
+<dl id="marketEvidence" aria-live="polite"></dl></section>
 <details><summary>Evidence and downloads</summary><dl id="proof"></dl><div class="actions"><a id="rawReport">Report JSON</a><a id="rawAudit">Audit JSON</a><a id="permalink">Link to this session</a></div></details></div>
 <section class="discovery"><h2>Find an operator through ENS</h2><p>Look up the report address published by a Sepolia ENS name.</p>
 <form id="lookup"><label for="name">ENS name</label><div class="search"><input id="name" type="text" placeholder="name.eth" required autocapitalize="none" spellcheck="false"><button>Resolve name</button></div></form>

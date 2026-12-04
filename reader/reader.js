@@ -9,6 +9,33 @@ const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
 const count = (rows, field) => Object.values(rows).reduce((n, m) => n + m[field], 0);
 function element(tag, value) { const item = document.createElement(tag); item.textContent = value; return item; }
+function tokenAmount(atomic, decimals) {
+  const digits = atomic.padStart(decimals + 1, '0');
+  if (!decimals) return digits;
+  const fraction = digits.slice(-decimals).replace(/0+$/, '');
+  return digits.slice(0, -decimals) + (fraction ? '.' + fraction : '');
+}
+function showMarket(report, audit, market) {
+  const details = el('marketEvidence');
+  const paper = audit.sponsored[market], control = audit.control.markets[market];
+  const reference = report.uniswap[market];
+  details.replaceChildren();
+  const add = (label, value) => details.append(element('dt', label), element('dd', value));
+  add('Paper execution', integer.format(paper.entryFills) + ' entry fills · ' + paper.openQty + ' units open at close');
+  add('Control decisions', integer.format(control.reasons.MISSING_OR_STALE_BOOK ?? 0) + ' missing or stale · ' +
+    integer.format(control.reasons.BASIS_WARMUP ?? 0) + ' warming up · ' +
+    integer.format(control.reasons.EDGE_BELOW_COSTS ?? 0) + ' below costs');
+  if (reference.status !== 'ok') {
+    add('Uniswap spot quotes', 'Unavailable in this recording');
+    return;
+  }
+  for (const [i, quote] of reference.sizes.entries()) {
+    add('Spot quote ' + (i + 1), tokenAmount(quote.inAtomic, reference.base.decimals) + ' ' + reference.base.symbol +
+      ' → ' + tokenAmount(quote.outAtomic, reference.quote.decimals) + ' ' + reference.quote.symbol);
+  }
+  add('Additional depth loss', reference.impactBps + ' bp at the larger size (rounded up)');
+  add('Quote source', 'Uniswap v3 · chain ' + reference.block.chainId + ' · block ' + reference.block.number);
+}
 async function digest(bytes) {
   const hash = await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(hash), x => x.toString(16).padStart(2, '0')).join('');
@@ -62,6 +89,12 @@ async function show(id) {
       tbody.append(row);
     }
     const t = report.treasury;
+    const marketSelect = el('market'), previous = marketSelect.value;
+    const names = Object.keys(audit.sponsored).sort();
+    marketSelect.replaceChildren(...names.map(name => element('option', name)));
+    marketSelect.value = names.includes(previous) ? previous : names[0];
+    marketSelect.onchange = () => showMarket(report, audit, marketSelect.value);
+    showMarket(report, audit, marketSelect.value);
     el('treasury').textContent = t.reason==='ACCOUNT_REQUIRED' ? 'New paper entries were held because the Hedera testnet operating account was unset.'
       : 'Hedera reserve decision: '+t.action+(t.reason?' · '+t.reason:'')+'.';
     const below = Object.values(audit.control.markets).reduce((n,v)=>n+(v.reasons.EDGE_BELOW_COSTS??0),0);

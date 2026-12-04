@@ -81,3 +81,5 @@ To inspect a settled Hedera testnet call to the supported SaucerSwap router or W
 The hosted reader includes three actual recorded sessions. The owner CLI can authorize an eligible transaction, sign locally, persist the intent, submit on testnet and reconcile its receipt. A funded team-account settlement, real model acceptance and a team ENS endpoint remain unverified. Arcus execution is paper-only. [Setup, commands and operating limits](docs/operator-setup.md)
 
 The original team software is MIT-licensed. Third-party market data, partner APIs and linked design guides retain their respective terms.
+
+The [independent QA record](docs/evidence/independent-qa.md) covers replay integrity, risk controls, anonymous access and sponsor receipts. The hosted link requires sign-in. In the exported reader, choose **Inspect market** to see both spot quote amounts, the source block and the count of decisions held for stale data or costs.
