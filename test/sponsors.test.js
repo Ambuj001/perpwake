@@ -85,7 +85,7 @@ test('HCS verification binds the exact report, topic, payer, sequence and receip
 });
 
 test('SDK draft has the exact tiny report payload and capped transaction fee; no signer is required', async () => {
-  const captured = await replay();
+  const captured = await replay(sessionPolicy(evidence,time));
   const envelope = await buildReport({...captured,kind:'recorded'},{evidence,clock:()=>time});
   const opts = {topic,payer,observation:funded,now:time};
   const draft=unsignedAnchor(envelope,opts);

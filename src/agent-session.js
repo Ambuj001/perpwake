@@ -38,8 +38,9 @@ export async function buildReport(replay, options = {}) {
     replay: { schema: replay.schema, kind: replay.kind, firstMs: replay.firstMs, lastMs: replay.lastMs,
       rows: replay.rows, inputSha256: replay.inputSha256, journalSha256: replay.journalSha256 },
     appliedPolicy: replay.gate ?? null, markets, hedera: network, treasury, uniswap: liquidity, ens: identity,
-    anchor: { status: 'LOCAL_ONLY', publicationDecision: treasury.publishBudgetReady && replay.kind === 'recorded'
+    anchor: { status: 'LOCAL_ONLY', publicationDecision: !options.retrospective && treasury.publishBudgetReady && replay.kind === 'recorded'
       ? 'READY_FOR_OPERATOR_REVIEW' : 'HOLD' } };
+  if (options.retrospective) report.mode = 'RETROSPECTIVE';
   return { report, commitment: commitment(report) };
 }
 
@@ -67,7 +68,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     const [cmd, ...args] = process.argv.slice(2);
     let result;
     if (cmd === 'run' && args.length === 1) {
-      result = await sessionFromFile(args[0], { accountId: process.env.HEDERA_ACCOUNT_ID, ensName: process.env.ENS_NAME });
+      result = await sessionFromFile(args[0], { accountId: process.env.HEDERA_ACCOUNT_ID, ensName: process.env.ENS_NAME, retrospective: true });
     } else if (cmd === 'recheck' && args.length === 2) {
       const envelope = JSON.parse(await readFile(args[1], 'utf8'));
       const { report } = envelope;
@@ -79,7 +80,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
         if (sha256(gate) !== sha256(computed)) throw new Error('POLICY_MISMATCH');
       }
       const replay = await replayCapture(createReadStream(args[0]), { kind: report.replay.kind, gate });
-      const rebuilt = await buildReport(replay, { evidence, clock: () => report.generatedAtMs });
+      const rebuilt = await buildReport(replay, { evidence, clock: () => report.generatedAtMs, retrospective: report.mode === 'RETROSPECTIVE' });
       if (rebuilt.commitment.sha256 !== envelope.commitment.sha256) throw new Error('REPLAY_MISMATCH');
       result = { status: 'REPRODUCED', inputSha256: replay.inputSha256, journalSha256: replay.journalSha256 };
     } else if (cmd === 'discover' && args.length === 1) {

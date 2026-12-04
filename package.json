@@ -19,7 +19,9 @@
     "agent:recheck": "node src/agent-session.js recheck",
     "agent:prepare-anchor": "node src/sponsors/hcs.js",
     "agent:prepare-refill": "node src/sponsors/refill.js",
-    "agent:decide-refill": "node src/treasury-agent.js"
+    "agent:decide-refill": "node src/treasury-agent.js",
+    "agent:audit": "node src/live-audit.js",
+    "agent:receipt": "node src/sponsors/receipt.js"
   },
   "dependencies": {
     "@hiero-ledger/sdk": "2.91.0",

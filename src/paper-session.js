@@ -18,7 +18,8 @@ const midpoint = q => (q.bid + q.ask) / 2;
 const increment = (map, key) => { map[key] = (map[key] ?? 0) + 1; };
 
 export class PaperSession {
-  constructor(market, config, record, gate) {
+  constructor(market, config, record, gate, onTickQuality) {
+    this.onTickQuality = onTickQuality;
     this.gate = gate;
     this.market = market;
     this.config = config;
@@ -110,6 +111,7 @@ export class PaperSession {
     const unavailable = venues.filter(v => !fresh(this.books[v], atMs, c));
     for (const venue of unavailable) this.stats.unavailableTicks[venue]++;
     const allFresh = unavailable.length === 0;
+    this.onTickQuality?.(this.market, allFresh);
     this.basis = this.basis.filter(s => atMs - s.atMs <= c.maxBasisAgeMs);
     this.stats.ticks++;
     let result;

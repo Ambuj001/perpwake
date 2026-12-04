@@ -8,16 +8,74 @@ import { pathToFileURL } from 'node:url';
 import { captureHeader, legacyMarkets, markets, normalize, venues } from './market-data.js';
 import { PaperSession, sessionDigest, settings } from './paper-session.js';
 
-export async function replayCapture(stream, { kind = 'recorded', onReceipt, gate } = {}) {
+// A live packet and its archived copy go through the same event-clock state machine.
+export function captureSession({ kind = 'recorded', onReceipt, gate, onQuote, onTickQuality } = {}) {
   if (!['recorded', 'synthetic'].includes(kind)) throw new Error('Invalid data kind');
-  const input = createHash('sha256');
   const digest = sessionDigest();
-  let header;
-  function record(value) { digest.add(value); onReceipt?.(value); }
-  let sessions = [];
   const lookup = new Map();
   const controls = new Set();
-  let firstMs, lastMs, nextTick, rows = 0, lineNumber = 0;
+  let header, firstMs, lastMs, nextTick, rows = 0;
+  function record(value) { digest.add(value); onReceipt?.(value); }
+
+  function accept(packet, normalizedQuote) {
+    if (!header) {
+      const declared = packet?.schema !== undefined;
+      if (declared && (packet.schema !== captureHeader.schema ||
+          JSON.stringify(packet.markets) !== JSON.stringify(captureHeader.markets))) {
+        throw new Error('Unsupported capture header or instrument list');
+      }
+      const registry = declared ? markets : legacyMarkets;
+      header = { schema: declared ? 'perpwake.session/2' : 'perpwake.session/1',
+        kind, settings, markets: registry, venueOrder: venues };
+      if (gate) header.gate = canonical(gate);
+      record(header);
+      for (const market of Object.keys(registry)) lookup.set(market, new PaperSession(market, settings, record, gate, onTickQuality));
+      if (declared) return;
+    }
+    const quote = normalizedQuote ?? normalize(packet);
+    const { recv } = packet;
+    if (lastMs !== undefined && (recv < lastMs || recv - lastMs > 60000)) {
+      throw new Error('Receipt clock reversed or capture interrupted; split the session');
+    }
+    if (firstMs === undefined) {
+      firstMs = recv;
+      nextTick = Math.ceil(recv / settings.gridMs) * settings.gridMs;
+    }
+    // Process each due tick before applying the packet that advanced the clock.
+    while (nextTick <= recv) {
+      for (const session of lookup.values()) session.tick(nextTick);
+      nextTick += settings.gridMs;
+    }
+    rows++;
+    lastMs = recv;
+    if (quote.control) {
+      if (controls.has(quote.venue) || (quote.control === 'connected' && [...lookup.values()].some(s => s.books.Arcus))) {
+        throw new Error('Repeated connection boundary; split the session');
+      }
+      controls.add(quote.venue);
+    } else {
+      const session = lookup.get(quote.market);
+      if (!session) throw new Error('Market outside declared capture profile');
+      if (packet.msg.type === 'subscribed' && session.books[quote.venue]) {
+        throw new Error('Repeated Arcus snapshot; split the session');
+      }
+      session.update(quote);
+      onQuote?.(quote);
+    }
+  }
+
+  function finish(inputSha256) {
+    const sessions = [...lookup.values()];
+    if (rows === 0 || !sessions.some(s => venues.some(v => s.stats.quotes[v]))) throw new Error('Capture contains no market quotes');
+    return { ...header, rows, firstMs, lastMs, inputSha256, journalSha256: digest.finish(),
+      results: Object.fromEntries(sessions.map(s => [s.market, s.report()])) };
+  }
+  return { accept, finish };
+}
+
+export async function replayCapture(stream, options = {}) {
+  const session = captureSession(options);
+  const input = createHash('sha256');
   async function* bytes() {
     for await (const chunk of stream) {
       input.update(chunk);
@@ -25,63 +83,15 @@ export async function replayCapture(stream, { kind = 'recorded', onReceipt, gate
     }
   }
   const reader = createInterface({ input: Readable.from(bytes()), crlfDelay: Infinity });
+  let lineNumber = 0;
   try {
     for await (const line of reader) {
       lineNumber++;
-      try {
-        const packet = JSON.parse(line);
-        if (lineNumber === 1) {
-          const declared = packet?.schema !== undefined;
-          if (declared && (packet.schema !== captureHeader.schema ||
-              JSON.stringify(packet.markets) !== JSON.stringify(captureHeader.markets))) {
-            throw new Error('Unsupported capture header or instrument list');
-          }
-          const registry = declared ? markets : legacyMarkets;
-          header = { schema: declared ? 'perpwake.session/2' : 'perpwake.session/1',
-            kind, settings, markets: registry, venueOrder: venues };
-          if (gate) header.gate = canonical(gate);
-          record(header);
-          sessions = Object.keys(registry).map(m => new PaperSession(m, settings, record, gate));
-          for (const session of sessions) lookup.set(session.market, session);
-          if (declared) continue;
-        }
-        rows++;
-        const quote = normalize(packet);
-        const { recv } = packet;
-        if (lastMs !== undefined && (recv < lastMs || recv - lastMs > 60000)) {
-          throw new Error('Receipt clock reversed or capture interrupted; split the session');
-        }
-        if (firstMs === undefined) {
-          firstMs = recv;
-          nextTick = Math.ceil(recv / settings.gridMs) * settings.gridMs;
-        }
-        // Equal-millisecond packets cannot establish order relative to a timer firing in that millisecond.
-        while (nextTick <= recv) {
-          for (const s of sessions) s.tick(nextTick);
-          nextTick += settings.gridMs;
-        }
-        lastMs = recv;
-        if (quote.control) {
-          if (controls.has(quote.venue) || (quote.control === 'connected' && sessions.some(s => s.books.Arcus))) {
-            throw new Error('Repeated connection boundary; split the session');
-          }
-          controls.add(quote.venue);
-        } else {
-          const session = lookup.get(quote.market);
-          if (!session) throw new Error('Market outside declared capture profile');
-          if (packet.msg.type === 'subscribed' && session.books[quote.venue]) {
-            throw new Error('Repeated Arcus snapshot; split the session');
-          }
-          session.update(quote);
-        }
-      } catch (error) {
-        throw new Error('Packet at line ' + lineNumber + ': ' + error.message, { cause: error });
-      }
+      try { session.accept(JSON.parse(line)); }
+      catch (error) { throw new Error('Packet at line ' + lineNumber + ': ' + error.message, { cause: error }); }
     }
   } finally { reader.close(); }
-  if (rows === 0 || !sessions.some(s => venues.some(v => s.stats.quotes[v]))) throw new Error('Capture contains no market quotes');
-  return { ...header, rows, firstMs, lastMs, inputSha256: input.digest('hex'), journalSha256: digest.finish(),
-    results: Object.fromEntries(sessions.map(s => [s.market, s.report()])) };
+  return session.finish(input.digest('hex'));
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
