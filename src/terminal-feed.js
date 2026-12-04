@@ -1,4 +1,4 @@
-import { normalize, terminalSymbols } from "./market-data.js";
+import { bybitSymbol, normalize, terminalSymbols } from "./market-data.js";
 
 export function openMarket(market, onBook, onStatus) {
   if (!Object.hasOwn(terminalSymbols, market))
@@ -19,7 +19,7 @@ export function openMarket(market, onBook, onStatus) {
     [
       "Bybit",
       "wss://stream.bybit.com/v5/public/linear",
-      { op: "subscribe", args: ["orderbook.1." + symbol] },
+      { op: "subscribe", args: ["orderbook.1." + bybitSymbol(market)] },
     ],
   ];
   let stopped = false;

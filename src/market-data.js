@@ -17,6 +17,7 @@ export const terminalSymbols = Object.freeze({
   'AMD-USD':'AMDUSDT', 'ANT-USD':'ANTUSDT', 'NEAR-USD':'NEARUSDT',
   'RKLB-USD':'RKLBUSDT', 'SKHY-USD':'SKHYUSDT',
 });
+export const bybitSymbol = market => market === "AMD-USD" ? "AMDSTOCKUSDT" : terminalSymbols[market];
 const bySymbol = new Map([...Object.entries(markets).map(([market, spec]) => [spec.symbol, market]),
   ...Object.entries(terminalSymbols).map(([market,symbol])=>[symbol,market])]);
 
@@ -56,7 +57,8 @@ export function normalize({ v: venue, recv: receivedAtMs, msg }, {terminal = fal
     if (msg.type !== 'snapshot' || msg.topic !== 'orderbook.1.' + c?.s) {
       throw new Error('Expected a Bybit level-one snapshot');
     }
-    market = bySymbol.get(c.s);
+    market = terminal && c.s === 'AMDSTOCKUSDT' ? 'AMD-USD' : bySymbol.get(c.s);
+    if (terminal && market === 'AMD-USD' && c.s !== bybitSymbol(market)) throw new Error('Unexpected AMD contract');
     eventUs = Number.isSafeInteger(msg.cts) ? msg.cts * 1000 : NaN;
     sequence = c.u;
     [bid, bidSize] = c.b?.[0] ?? [];
