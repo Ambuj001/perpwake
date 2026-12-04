@@ -147,7 +147,7 @@ function render() {
       usd(vals.at(-1)) +
       " · " +
       esc(new Date(items.at(-1)[0] / 1000).toUTCString()) +
-      '</p><svg viewBox="0 0 540 160" preserveAspectRatio="none" role="img" aria-label="Account history"><polyline fill="none" stroke="#c6aaff" stroke-width="2" points="' +
+      '</p><svg viewBox="0 0 540 160" preserveAspectRatio="none" role="img" aria-label="Account history"><polyline fill="none" stroke="var(--arc)" stroke-width="2" points="' +
       vals
         .map((v, i) =>
           [

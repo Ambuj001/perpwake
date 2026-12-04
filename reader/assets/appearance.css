@@ -1,0 +1,352 @@
+:root {
+  color-scheme: light;
+  --paper: #fff;
+  --ink: #101b31;
+  --muted: #4c5d73;
+  --line: #d8e1ed;
+  --violet: #214ed0;
+  --pale: #ecf2ff;
+  --canvas: #f5f8fc;
+  --surface: #fff;
+  --action: #214ed0;
+  --on-action: #fff;
+  --arc: #2359d9;
+  --bin: #08705c;
+  --by: #995814;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #101722;
+  --ink: #f0f4fc;
+  --muted: #b0bed1;
+  --line: #344258;
+  --violet: #9ebaff;
+  --pale: #23344e;
+  --canvas: #0c131d;
+  --surface: #182230;
+  --action: #a7beff;
+  --on-action: #102452;
+  --arc: #9db6ff;
+  --bin: #6bd9b4;
+  --by: #f2ba77;
+}
+body,
+body.terminal {
+  color: var(--ink);
+  background: var(--paper);
+  color-scheme: inherit;
+}
+header,
+.terminal header,
+footer,
+.terminal footer {
+  background: var(--paper);
+  border-color: var(--line);
+}
+.nav {
+  gap: clamp(16px, 3vw, 48px);
+}
+.nav nav {
+  gap: clamp(14px, 2vw, 28px);
+}
+.nav nav a,
+.terminal .nav nav a,
+.terminal .foot > span {
+  color: var(--muted);
+}
+.terminal .nav nav a[aria-current],
+.terminal footer .brand {
+  color: var(--ink);
+}
+#appearance {
+  margin-left: auto;
+  min-height: 38px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  border-radius: 30px;
+  padding: 7px 14px;
+  white-space: nowrap;
+}
+.hero {
+  grid-template-columns: 1fr 1.08fr;
+  padding-block: clamp(32px, 5vw, 72px);
+  gap: clamp(25px, 4vw, 65px);
+}
+.intro h1 {
+  font-weight: 600;
+  font-size: clamp(52px, 6vw, 96px);
+  letter-spacing: -0.075em;
+}
+.intro h1 em {
+  color: var(--violet);
+}
+.intro p {
+  max-width: 39ch;
+}
+.primary,
+.work button,
+.console button {
+  background: var(--action);
+  color: var(--on-action);
+  border: 0;
+  border-radius: 999px;
+}
+.primary:hover,
+.work button:hover,
+.console button:hover {
+  background: var(--action);
+  filter: brightness(0.94);
+}
+button:disabled {
+  opacity: 0.55;
+}
+.wake-art {
+  margin: 0;
+  border-radius: 24px;
+  overflow: hidden;
+  background: #dbebfa;
+}
+.wake-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.metrics {
+  padding-block: 24px;
+}
+.study {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  gap: clamp(28px, 7vw, 110px);
+  align-items: center;
+  padding-top: clamp(36px, 5vw, 76px);
+}
+.study p {
+  max-width: 42ch;
+  margin: 16px 0 20px;
+}
+.study .text-link {
+  color: var(--violet);
+}
+.marketplate {
+  background: var(--canvas);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: none;
+  padding: clamp(18px, 2.5vw, 32px);
+}
+.previewhead small,
+.previewfoot {
+  color: var(--muted);
+}
+.previewfoot {
+  border-color: var(--line);
+}
+.previewfoot b {
+  color: var(--violet);
+}
+.marketplate strong {
+  font-size: clamp(26px, 3vw, 45px);
+  margin: 10px 0;
+}
+.marketplate svg {
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 24%,
+    var(--line) 25%
+  );
+}
+.marketplate polyline:nth-child(1) {
+  stroke: var(--arc);
+}
+.marketplate polyline:nth-child(2) {
+  stroke: var(--bin);
+}
+.marketplate polyline:nth-child(3) {
+  stroke: var(--by);
+}
+.workspaces a,
+.surface,
+details,
+.panel,
+.tile {
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.workspaces a {
+  padding: 24px;
+}
+.workspaces p {
+  margin-top: 10px;
+}
+.workspaces h3 {
+  font-weight: 600;
+}
+.method,
+.decision {
+  background: var(--pale);
+  color: var(--ink);
+}
+.method p,
+.desk p,
+.work p,
+.work time,
+.tile span,
+.desk label,
+.desk #notice,
+.work label {
+  color: var(--muted);
+}
+.method article,
+.work article {
+  border-color: var(--line);
+}
+.method-symbol,
+.method-link,
+.mast small,
+.deskhead small,
+.console aside strong,
+.work a,
+.panel small,
+.desk output,
+.surface th button {
+  color: var(--violet);
+}
+.terminal,
+.desk,
+.work {
+  color: var(--ink);
+}
+body.terminal {
+  background: var(--canvas);
+}
+.console aside {
+  background: var(--surface);
+  border-color: var(--line);
+}
+.console aside a {
+  color: var(--muted);
+}
+.console aside a[aria-current] {
+  background: var(--pale);
+  color: var(--violet);
+  font-weight: 600;
+}
+input,
+select,
+.work input,
+.work select,
+.console input,
+.console select {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 8px;
+}
+.controls input[type="range"] {
+  accent-color: var(--arc);
+}
+.desk table,
+.work table {
+  color: var(--ink);
+}
+thead th,
+.desk th,
+.work th {
+  background: var(--canvas);
+  color: var(--muted);
+}
+.desk th,
+.desk td,
+.work th,
+.work td {
+  border-color: var(--line);
+}
+.chartkey {
+  color: var(--muted);
+}
+.tile strong {
+  font-variant-numeric: tabular-nums;
+}
+.work h1,
+.desk h1 {
+  font-weight: 600;
+}
+.panel h2,
+.work h2 {
+  font-weight: 600;
+}
+.history-list th {
+  background: var(--surface);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wake-art img {
+    animation: arrival 900ms ease-out both;
+  }
+  .intro {
+    animation: intro 550ms ease-out both;
+  }
+  .workspaces a {
+    transition:
+      transform 0.18s ease,
+      background 0.18s ease;
+  }
+  .workspaces a:hover {
+    transform: translateY(-3px);
+  }
+  @keyframes arrival {
+    from {
+      transform: scale(1.045);
+      opacity: 0.4;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+  @keyframes intro {
+    from {
+      transform: translateY(8px);
+      opacity: 0.3;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+}
+@media (max-width: 800px) {
+  .nav {
+    flex-wrap: wrap;
+    min-height: auto;
+    padding-top: 10px;
+    gap: 6px;
+  }
+  .nav nav {
+    order: 3;
+    width: 100%;
+    min-height: 44px;
+    overflow-x: auto;
+    white-space: nowrap;
+    gap: 18px;
+  }
+  .hero,
+  .study {
+    grid-template-columns: 1fr;
+  }
+  .wake-art {
+    max-height: 370px;
+  }
+  .wake-art img {
+    max-height: 370px;
+    object-fit: cover;
+  }
+  .workspaces a {
+    padding: 18px;
+  }
+}

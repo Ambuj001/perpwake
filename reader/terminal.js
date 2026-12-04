@@ -14,7 +14,7 @@ const pages = {
   risk: "Risk controls",
 };
 const venues = ["Arcus", "Binance", "Bybit"],
-  colors = ["#c4a6ff", "#64d9ba", "#e3ad66"];
+  colors = ["var(--arc)", "var(--bin)", "var(--by)"];
 const utc = (t) => new Date(t).toISOString().slice(11, 23);
 const fmt = (n, d = 3) =>
   Number.isFinite(n)
@@ -62,11 +62,11 @@ function plot(rows) {
   for (let i = 0; i < 5; i++) {
     let h = 20 + i * 45;
     svg +=
-      '<path stroke="#393844" d="M0 ' +
+      '<path stroke="var(--line)" d="M0 ' +
       h +
       'H815"/><text x="826" y="' +
       (h + 4) +
-      '" fill="#afabba" font-size="12">' +
+      '" fill="var(--muted)" font-size="12">' +
       fmt(hi - (i * range) / 4, 4) +
       "</text>";
   }
@@ -680,7 +680,7 @@ function liveFrame() {
     ) +
     panel(
       "Midpoint · last two minutes",
-      "<p>Arcus (violet) · Binance (green) · Bybit (amber). Quotes older than three seconds leave a gap.</p>" +
+      "<p>Arcus (blue) · Binance (green) · Bybit (amber). Quotes older than three seconds leave a gap.</p>" +
         (liveRows.some((r) => r.slice(1).some(Boolean))
           ? plot(liveRows)
           : "<p>Waiting for a fresh quote.</p>"),

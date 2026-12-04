@@ -17,7 +17,7 @@ const navItems = [
   ["operators.html", "./operators.html", "Operator tools"],
 ];
 const head =
-  '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f8f8f4"><link rel="icon" href="./assets/favicon.svg" type="image/svg+xml"><link rel="preload" href="./assets/dm.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="./reader.css">';
+  '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f8f8f4"><link rel="icon" href="./assets/favicon.svg" type="image/svg+xml"><link rel="preload" href="./assets/dm.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="./reader.css"><script src="./assets/theme.js"></script>';
 const footer =
   '<footer><div class="wrap foot">' +
   brand +
@@ -43,9 +43,7 @@ export function renderPage(template, filename, recordings) {
     brand +
     '<nav aria-label="Primary">' +
     nav +
-    '</nav><a class="source" href="' +
-    source +
-    '">GitHub <span aria-hidden="true">↗</span></a></div></header>';
+    '</nav><button type="button" id="appearance" aria-label="Dark mode" aria-pressed="false">☼ Light</button></div></header>';
   const latest = recordings[0];
   const markets = new Set(
     recordings.flatMap((r) => Object.keys(r.audit.sponsored)),
@@ -119,5 +117,5 @@ export function renderPage(template, filename, recordings) {
     metrics,
     recordings: archive,
   };
-  return template.replace(/{{(\w+)}}/g, (_, key) => fields[key]);
+  return template.replace("</head>", '<link rel="stylesheet" href="./assets/appearance.css"></head>').replace(/{{(\w+)}}/g, (_, key) => fields[key]);
 }
