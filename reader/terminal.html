@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    {{head}}
+    <title>Trading terminal · PerpWake</title>
+    <link rel="stylesheet" href="./assets/terminal.css" />
+    <script type="module" src="./terminal.js"></script>
+  </head>
+  <body class="terminal">
+    {{nav}}
+    <main id="main" class="console">
+      <aside>
+        <strong>Workspace</strong>
+        <nav id="tabs" aria-label="Trading workspace"></nav>
+      </aside>
+      <section class="desk">
+        <div class="deskhead">
+          <div>
+            <small>PERPWAKE / EXECUTION RESEARCH</small>
+            <h1 id="title">Market terminal</h1>
+          </div>
+          <label>Instrument<select id="symbol"></select></label>
+        </div>
+        <p id="notice" role="status">Loading recorded books…</p>
+        <div id="screen"></div>
+      </section>
+    </main>
+    {{footer}}
+  </body>
+</html>

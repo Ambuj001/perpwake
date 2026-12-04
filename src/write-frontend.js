@@ -12,14 +12,19 @@ export async function writeFrontend(output, recordings) {
       b.audit.firstMs - a.audit.firstMs ||
       a.audit.reportSha256.localeCompare(b.audit.reportSha256),
   );
-  for (const page of ["index.html", "sessions.html", "operators.html"]) {
+  for (const page of [
+    "index.html",
+    "terminal.html",
+    "sessions.html",
+    "operators.html",
+  ]) {
     const template = await readFile(join(assets, page), "utf8");
     await writeFile(join(output, page), renderPage(template, page, recordings));
   }
   await cp(join(assets, "assets"), join(output, "assets"), { recursive: true });
   await copyFile(join(assets, "reader.css"), join(output, "reader.css"));
   await build({
-    entryPoints: ["reader.js", "operators.js"].map((name) =>
+    entryPoints: ["terminal.js", "reader.js", "operators.js"].map((name) =>
       join(assets, name),
     ),
     outdir: output,
