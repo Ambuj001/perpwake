@@ -1,6 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const pages = {
   live: "Live market",
+  shadow: "ANT shadow result",
   market: "Market replay",
   signals: "Opportunities",
   probability: "Probability lab",
@@ -543,6 +544,79 @@ function calculatePair() {
     " · Net $" +
     fmt(gross - fees - h, 3);
 }
+async function showShadow() {
+  const target = $("screen");
+  target.textContent = "Opening the latest audited run…";
+  try {
+    const response = await fetch("./assets/ant-shadow-result.json", {
+      cache: "no-cache",
+    });
+    if (!response.ok) throw Error();
+    const r = await response.json();
+    if (location.hash !== "#shadow") return;
+    const net = r.netBp;
+    target.innerHTML =
+      tiles([
+        ["Signals", r.signals],
+        ["Virtual orders posted", r.posted],
+        ["Tape-qualified fills", r.qualifiedFills],
+        [
+          "Mean net / priced exit",
+          net ? fmt(net.mean, 2) + " bp" : "Unestimated",
+        ],
+      ]) +
+      panel(
+        "Prospective ANT shadow session",
+        table(
+          ["Run details", "Observation"],
+          [
+            ["Start · UTC", new Date(r.start).toISOString()],
+            ["Duration", (r.end - r.start) / 1000 + " seconds"],
+            ["Public tape", r.tapeTrades + " trades"],
+            [
+              "Wallet maker fills matched",
+              r.matchedWalletMakerFills + " / " + r.tapeWalletMakerFills,
+            ],
+            [
+              "Same-side wallet fills during a virtual order",
+              r.walletSameSideInWindow,
+            ],
+            ["Priced shadow exits", net?.n || 0],
+            ["Base entry / exit fee", r.makerBp + " / " + r.takerBp + " bp"],
+            [
+              "Decision to virtual post · median",
+              r.decisionToVirtualPostMs
+                ? fmt(r.decisionToVirtualPostMs.median) + " ms"
+                : "—",
+            ],
+          ],
+        ) +
+          "<p>One unit, post-only, 100 ms resting window. A trade through the limit or sufficient executed size at the limit qualifies a simulated fill. Exits use the executable side after two seconds plus 100 ms. Account-specific fees, real queue position and order acknowledgments are unknown.</p>",
+      ) +
+      panel(
+        "Virtual order journal",
+        table(
+          ["Decision UTC", "Post UTC", "Side", "Limit", "Outcome", "Net bp"],
+          r.orders.map((o) => [
+            utc(o.decision),
+            utc(o.arrival),
+            o.side,
+            fmt(o.px, 5),
+            o.filled
+              ? "Proxy fill"
+              : o.touched
+                ? "Touched, insufficient volume"
+                : "Expired",
+            fmt(o.netBp, 2),
+          ]),
+        ) +
+          '<p><a href="./assets/ant-shadow-result.json">Open machine-readable audit</a></p>',
+      );
+  } catch {
+    if (location.hash === "#shadow")
+      target.textContent = "The completed run could not be loaded.";
+  }
+}
 let liveStream,
   liveTimer,
   liveRows = [],
@@ -656,6 +730,12 @@ function draw() {
     return;
   }
   stopLive();
+  if (page === "shadow") {
+    $("notice").textContent =
+      "Completed forward observation · read-only shadow account";
+    showShadow();
+    return;
+  }
   $("notice").textContent =
     page === "market"
       ? "Recorded exchange books · 04 Dec 2026 · 1-second snapshots"

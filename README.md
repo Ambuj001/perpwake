@@ -88,3 +88,27 @@ The [independent QA record](docs/evidence/independent-qa.md) covers replay integ
 The [overview and recording archive](https://perpwake.vercel.app/) lead into the [research desk](https://perpwake.vercel.app/sessions.html). Select a market to inspect control decisions and both onchain spot quotes. The [operator tools](https://perpwake.vercel.app/operators.html) provide Sepolia ENS discovery and optional browser-wallet connection. Existing root URLs with a session digest continue to open the matching report.
 
 Vercel runs `npm run build` and serves `dist/`. The build checks the indexed report and audit hashes in `reader/release/`. To publish a new set of recordings, first run `npm run reader:export -- <new-directory> <session-directory> [...]` against the raw sessions. Use the resulting `data/` contents as the next release snapshot. Git builds and raw-session exports share the same page renderer.
+
+### Live markets and ANT shadow research
+
+The terminal’s Live market view opens a read-only server-sent event stream at
+`/api/books?market=ANT-USD`. The relay subscribes to each exchange’s public
+WebSocket and streams half-second display snapshots. It closes idle upstream
+connections when a viewer leaves and renews bounded connections automatically.
+Arcus quotes USD perpetuals and the two reference venues quote USDT perpetuals. The display relay is separate
+from the event-level research agent.
+
+Run a prospective session with Node 22+ and audit it with Python 3:
+
+```sh
+node src/ant-shadow.js /tmp/ant-session.ndjson 360
+python3 src/audit-ant-shadow.py /tmp/ant-session.ndjson
+```
+
+Use a new journal path for each session. The runner records three exchange books,
+public wallet fills, decision inputs and timestamped virtual order placements.
+It reserves the full possible holding period after a post to avoid overlapping
+simulated positions. The auditor reconciles those placements with the Arcus trade
+tape and writes sibling tape and result JSON files. Every run is bounded by the
+requested duration. The public terminal links to the latest published completed
+audit. Neither the recorder nor the relay requires a wallet key.
