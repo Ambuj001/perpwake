@@ -37,4 +37,10 @@ This is a record of the product direction used for the event build. The quoted e
 >
 > After all these checks, draw the simplest diagram and show it to me: how our end product will be working after all the development that we will do
 
+**Sponsor integration brief**
+
+> zIs Hedra a crucial part in our project? We are told it should be a very crucial part, and it should be utilized frequently, so make sure it's utilized very extensively. It's similar for all the sponsors. We have to use them very fruitfully along with our goal. Let's plan everything accordingly, and let's move to the next step in making our agent.
+
+The team selected Hedera, Uniswap and ENS. The working policy, field results and remaining owner-dependent steps are in the [partner integration walkthrough](sponsor-agent.md).
+
 Preserve further project prompts, specs and decisions as they are used. Each contributor should confirm the final inventory of event development materials before submission. [Event and AI attribution review](event-audit.md)

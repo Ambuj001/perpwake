@@ -1,26 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="580" viewBox="0 0 1080 580" role="img" aria-labelledby="title desc">
 <title id="title">PerpWake system architecture</title>
-<desc id="desc">The working path captures public Arcus, Binance and Bybit books, checks their quality and costs, then records simulated execution. A planned separate path quotes a Hedera treasury transaction, applies signer limits, settles it on testnet and publishes evidence discoverable through ENS. Uniswap supplies a size-specific comparison in the report.</desc>
+<desc id="desc">Public price feeds pass through a sponsor policy and paper ledger. Hedera reserve and Uniswap depth checks apply before entries. The report supports onchain publication and name-based discovery once configured by the operator.</desc>
 <defs><marker id="tip" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#46595e"/></marker></defs>
 <style>text{font-family:Arial,Helvetica,sans-serif;fill:#142c31}.title{font-size:30px;font-weight:bold}.sub{font-size:15px;fill:#435960}.tier{font-size:13px;font-weight:bold;letter-spacing:1.1px}.label{font-size:17px;font-weight:bold}.body{font-size:14px;fill:#334950}.box{fill:#fff;stroke:#b0bdbb;stroke-width:1.3}.focus{fill:#fff0e8;stroke:#c36a48;stroke-width:1.5}.flow{fill:none;stroke:#46595e;stroke-width:1.6;marker-end:url(#tip)}</style>
 <rect width="1080" height="580" rx="12" fill="#faf9f4"/>
 <text x="36" y="52" class="title">PerpWake system architecture</text>
-<text x="36" y="83" class="sub">One path measures an execution hypothesis. A separate path will produce a verifiable testnet action.</text>
+<text x="36" y="83" class="sub">Read the partner evidence first, then replay market data using only evidence available at each decision.</text>
 <rect x="26" y="112" width="1028" height="177" rx="10" fill="#f1f5ef" stroke="#80958a"/>
 <text x="48" y="142" class="tier">IMPLEMENTED  /  PUBLIC MARKET DATA AND LOCAL PAPER EXECUTION</text>
 <path class="flow" d="M263 212H294"/><path class="flow" d="M512 212H543"/><path class="flow" d="M761 212H792"/>
 <rect class="box" x="48" y="166" width="215" height="94" rx="7"/><rect class="box" x="297" y="166" width="215" height="94" rx="7"/><rect class="focus" x="546" y="166" width="215" height="94" rx="7"/><rect class="box" x="795" y="166" width="237" height="94" rx="7"/>
 <text x="62" y="195" class="label">Three public feeds</text><text x="62" y="221" class="body">Arcus execution book</text><text x="62" y="243" class="body">Binance + Bybit references</text>
 <text x="311" y="195" class="label">Capture and replay</text><text x="311" y="221" class="body">Raw packets, two clocks</text><text x="311" y="243" class="body">Strict arrival order</text>
-<text x="560" y="195" class="label">Decision policy</text><text x="560" y="221" class="body">Prior basis, fees and depth</text><text x="560" y="243" class="body">Propose or skip</text>
+<text x="560" y="195" class="label">Decision policy</text><text x="560" y="221" class="body">Prior basis, costs and size</text><text x="560" y="243" class="body">Sponsor checks and expiry</text>
 <text x="809" y="195" class="label">Paper ledger</text><text x="809" y="221" class="body">Delayed fills and open risk</text><text x="809" y="243" class="body">Journal and session hashes</text>
 <rect x="26" y="318" width="1028" height="186" rx="10" fill="#f3f3f1" stroke="#839197" stroke-dasharray="6 5"/>
-<text x="48" y="350" class="tier">PLANNED  /  AMBUJ’S BOUNDED TESTNET TREASURY AND PUBLIC REPORT</text>
-<path class="flow" d="M263 421H294"/><path class="flow" d="M512 421H543"/><path class="flow" d="M761 421H792"/>
+<text x="48" y="350" class="tier">SPONSOR PATH  /  READS AND UNSIGNED PREPARATION IMPLEMENTED</text>
+<path class="flow" d="M263 421H294"/><path class="flow" d="M761 421H792"/>
 <rect class="box" x="48" y="375" width="215" height="94" rx="7"/><rect class="focus" x="297" y="375" width="215" height="94" rx="7"/><rect class="box" x="546" y="375" width="215" height="94" rx="7"/><rect class="box" x="795" y="375" width="237" height="94" rx="7"/>
-<text x="62" y="404" class="label">Treasury observation</text><text x="62" y="430" class="body">Balances, pool and fee</text><text x="62" y="452" class="body">Agent requests a quote</text>
-<text x="311" y="404" class="label">Signing policy</text><text x="311" y="430" class="body">Allowlist, cap, expiry</text><text x="311" y="452" class="body">Minimum output + budget</text>
-<text x="560" y="404" class="label">Hedera testnet</text><text x="560" y="430" class="body">SaucerSwap swap</text><text x="560" y="452" class="body">Mirror Node verification</text>
-<text x="809" y="404" class="label">Discoverable report</text><text x="809" y="430" class="body">ENSv2 resolves the service</text><text x="809" y="452" class="body">Report links tx and journal</text>
-<text x="36" y="544" class="sub">Uniswap will supply a size-specific onchain comparison for the report. Its stock-token quote has its own units and timestamp.</text>
+<text x="62" y="404" class="label">Hedera reserve</text><text x="62" y="430" class="body">Operating funds and pool</text><text x="62" y="452" class="body">Hold or size a native refill</text>
+<text x="311" y="404" class="label">Refill preparation</text><text x="311" y="430" class="body">Allowance, cap, simulation</text><text x="311" y="452" class="body">Output, fee and expiry</text>
+<text x="560" y="404" class="label">Report on Hedera</text><text x="560" y="430" class="body">Unsigned HCS digest</text><text x="560" y="452" class="body">Mirror Node receipt check</text>
+<text x="809" y="404" class="label">Discoverable report</text><text x="809" y="430" class="body">Sepolia ENS text records</text><text x="809" y="452" class="body">HTTPS report pointer</text>
+<text x="36" y="544" class="sub">Uniswap runs two quotes per market per cycle. Team-account settlement, onchain publication and a registered report name are pending.</text>
 </svg>

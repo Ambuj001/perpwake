@@ -31,7 +31,8 @@ Earlier and current implementations share the venue choice, public subscription 
 
 | Files | How they were produced |
 | --- | --- |
-| `src/decision.js`, `src/replay.js`, `src/record.js`, `src/market-data.js`, `src/capture-replay.js`, `src/paper-session.js` | Codex generated and revised implementation from the owner’s brief, venue documentation, research findings and observed packet formats. The runtime uses the Node standard library. |
+| `src/decision.js`, `src/replay.js`, `src/record.js`, `src/market-data.js`, `src/capture-replay.js`, `src/paper-session.js` | Codex generated and revised implementation from the owner’s brief, venue documentation, research findings and observed packet formats. The market capture and replay modules use the Node standard library. |
+| `src/sponsors/`, `src/agent-session.js`, `src/report-digest.js`, `src/session-policy.js`, `src/watch.js`, sponsor tests and lockfile | Codex implemented the event-window sponsor integrations with viem and the Hiero SDK, ran live public reads and verified the packet replays. Test fixtures cover the unsigned transaction paths. |
 | `examples/`, `test/`, `package.json`, `.gitignore` | Codex generated the fixtures, tests and package configuration. Invented prices serve only the explicitly synthetic scenario. |
 | `docs/evidence/` | The recorder observed real public venue packets. The Node replay computed the published aggregates and hashes. Codex ran and checked the results. |
 | README, PRD, build directions, readiness audit, FEEDBACK.md, design references and both SVGs | Codex assisted with research, writing and illustration. The team supplied the goals and requested scope. The architecture guides informed diagram layout. The designs are original to this repository. |
@@ -43,9 +44,9 @@ Earlier and current implementations share the venue choice, public subscription 
 
 | Selected target | Current state | Required before claiming the integration |
 | --- | --- | --- |
-| Hedera Smartest DeFi Agent | Paper decisions run locally. | Show an AI agent deciding and executing a genuine Hedera DeFi action on testnet or mainnet, with inspectable receipt, README and demo. An HCS entry alone would only show logging. The separate profitability prize requires independent customer revenue, an agent-paid input and a demonstrable ledger. |
-| Uniswap Foundation, Classic | MIT license and root FEEDBACK.md are present. | Implement the Uniswap quote in the working report, link exact code/contract locations from the README and submit the developer feedback form with the FEEDBACK.md link. |
-| ENSv2 | Name resolution and deployed report UI are pending. | Register a name on Sepolia or mainnet, demonstrate dynamic resolution that improves discovery, and provide a working public demo URL. |
+| Hedera Smartest DeFi Agent | Real testnet pool reads, reserve policy, simulated unsigned transaction preparation and HCS verification are implemented. The funded team account, AI action selection and settlement are pending. | Show an AI agent deciding and executing a genuine Hedera DeFi action on testnet or mainnet, with inspectable receipt, README and demo. An HCS entry alone would only show logging. The separate profitability prize requires independent customer revenue, an agent-paid input and a demonstrable ledger. |
+| Uniswap Foundation, Classic | MIT and FEEDBACK.md are present. The agent queried six pools at two sizes during both recorded sponsor sessions. | Submit the developer feedback form with the FEEDBACK.md link and show the gating decisions in the demo. |
+| ENSv2 | Sepolia resolver code was observed in both sessions. The discovery client and tests are implemented. The team name and deployed report UI are pending. | Register a name on Sepolia or mainnet, demonstrate dynamic resolution that improves discovery, and provide a working public demo URL. |
 
 Recheck the event guide and partner pages when preparing the submission. Update this record when an external step has evidence. Contribution assignments, paper P&L and planned network actions should be described with their actual status. [Official partner criteria](https://ethglobal.com/events/agenticmarkets/prizes)
 
