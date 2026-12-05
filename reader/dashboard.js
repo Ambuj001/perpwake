@@ -893,3 +893,6 @@ new MutationObserver(showWorkspace).observe($("main"),{attributes:true,attribute
 document.addEventListener("visibilitychange",syncMonitor);
 window.addEventListener("hashchange",showWorkspace);
 showWorkspace();
+
+import {setupHosted} from "./assets/hosted-profile.js";
+setupHosted(()=>owner,()=>agents.findLast(plan=>plan.studioId==="relay"));

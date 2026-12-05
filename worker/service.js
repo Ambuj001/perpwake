@@ -1,4 +1,5 @@
 import {runRelay,relayConfig} from "./relay.js";
+import {createHash} from "node:crypto";
 import https from "node:https";
 import {readFileSync} from "node:fs";
 import {verifyOwnerSession} from "../api/login.js";
@@ -42,7 +43,7 @@ async function start(id, c, s) {
     schedules ??= await fetch("https://api.arcus.xyz/v1/markets/feeSchedules",{signal:AbortSignal.timeout(8000)}).then(r=>r.json());
     runner=runMarket(c,s,schedules,persist);
   }
-  jobs.set(id, { s, stop: runner.stop });
+  jobs.set(id, { s, ...runner });
 }
 for (const r of db.prepare("SELECT * FROM agents").all()) {
   const s = JSON.parse(r.state);
@@ -85,11 +86,25 @@ const serve = async (req, res) => {
         !(await verifyMessage({ address: m.owner, message, signature }))
       )
         throw Error("Invalid owner command");
-      if(!["start","status","pause"].includes(m.action) || typeof m.nonce!=="string" || m.nonce.length>80)throw Error("Invalid command");
+      if(!["start","status","pause","model","checkpoint"].includes(m.action) || typeof m.nonce!=="string" || m.nonce.length>80)throw Error("Invalid command");
       if(m.config?.kind==="hosted-relay")m.config=relayConfig(m.config);
       db.prepare("INSERT INTO commands VALUES(?)").run(m.nonce);
       const id = m.owner.toLowerCase() + ":" + m.slot,
         old = jobs.get(id);
+      if(m.action==="model"){
+        if(m.config?.kind!=="hosted-relay" || (old && !old.attach))throw Error("Select hosted Relay.");
+        if(old)old.attach();
+        else m.action="startModel";
+      }
+      if(m.action==="checkpoint"){
+        if(!old?.attach)throw Error("Hosted Relay unavailable.");
+        const events=db.prepare("SELECT time,event,state FROM journal WHERE id=? ORDER BY rowid DESC LIMIT 32").all(id).reverse().map(row=>({time:row.time,event:row.event,model:JSON.parse(row.state).model?.review}));
+        const journal=JSON.stringify({schema:"perpwake.shadow.checkpoint.v1",owner:m.owner.toLowerCase(),slot:m.slot,network:"shadow",observedAt:old.s.observedAt,quotes:old.s.quotes,events,model:old.s.model,state:old.s.ledger});
+        const digest=createHash("sha256").update(journal).digest("hex");
+        old.s.checkpoint=digest;
+        db.prepare("UPDATE agents SET state=? WHERE id=?").run(JSON.stringify(old.s),id);
+        return res.end(JSON.stringify({journal,digest}));
+      }
       if (
         m.action === "start" &&
         old &&
@@ -97,7 +112,7 @@ const serve = async (req, res) => {
           db.prepare("SELECT config FROM agents WHERE id=?").get(id).config
       )
         throw Error("Create a new slot for changed settings");
-      if (m.action === "start" && !old) {
+      if (["start","startModel"].includes(m.action) && !old) {
         const relay=m.config.kind==="hosted-relay";
         if(relay && jobs.size >= 32)throw Error("Worker at capacity");
         if(!relay)validate(m.config);
@@ -120,8 +135,9 @@ const serve = async (req, res) => {
           JSON.stringify(m.config),
           JSON.stringify(s),
         );
-        try {await start(id,m.config,s);} catch(e){db.prepare("DELETE FROM agents WHERE id=?").run(id);throw e;}
+        try {await start(id,m.config,s);if(m.action==="startModel")jobs.get(id).attach();} catch(e){db.prepare("DELETE FROM agents WHERE id=?").run(id);throw e;}
       } else if (m.action === "pause" && old) {
+        old.detach?.();
         old.s.halt ??= "owner pause";
         old.s.pending = null;
         db.prepare("UPDATE agents SET state=? WHERE id=?").run(

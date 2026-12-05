@@ -432,8 +432,9 @@ export function initStudio({
       const digest=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,"0")).join("");
       const r=await fetch(mirror+"/topics/"+topicId+"/messages/"+seq,{signal:AbortSignal.timeout(8000)});
       if(!r.ok)throw Error(r.status===404?"Receipt not found.":"Mirror node unavailable.");
-      const m=await r.json(), expected=JSON.stringify({schema:"perpwake.execution.v1",sha256:digest});
-      if(m.topic_id!==topicId || String(m.sequence_number)!==seq || m.payer_account_id!==payerId || atob(m.message)!==expected)throw Error("Receipt does not match the journal and payer.");
+      const m=await r.json();
+      const payload=JSON.parse(atob(m.message));
+      if(m.topic_id!==topicId || String(m.sequence_number)!==seq || m.payer_account_id!==payerId || (!["perpwake.execution.v1","perpwake.shadow.checkpoint.v1"].includes(payload.schema) || payload.sha256!==digest))throw Error("Receipt does not match the journal and payer.");
       if(request===check)out.textContent="Journal matched · consensus timestamp "+m.consensus_timestamp;
     }catch(error){if(request===check)out.textContent=error.message;}
   };

@@ -150,3 +150,12 @@
 @media(max-width:800px){.agent-desk{grid-template-columns:minmax(0,1fr)}.work .desk-jumps a{flex:1;text-align:center}.work .desk-jumps span{display:none}.work .fields{grid-template-columns:minmax(0,1fr)}}
 #sendFunds form{display:grid;gap:.65rem;padding:.8rem 0}
 #sendFunds summary{cursor:pointer;font-weight:600}#transferReview,#transferReceipt{overflow-wrap:anywhere}
+#profileTabs{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:1rem}
+#profileTabs [aria-pressed=true]{background:#284dc7;color:white}
+#profile .profile-grid{grid-template-columns:minmax(260px,.85fr) minmax(0,1.15fr);align-items:start;gap:1rem}
+#profile .wallet-card{grid-column:1;grid-row:1/span 4;border-top:4px solid #5476ee;background:linear-gradient(145deg,var(--surface,Canvas) 60%,color-mix(in srgb,#567bed 14%,var(--surface,Canvas)))}
+#profile [data-profile]{grid-column:2;margin:0}
+#profile .wallet-balances{font-size:clamp(1.25rem,2vw,2rem);line-height:1.35;font-weight:650}
+#profile #profileAddress{overflow-wrap:anywhere}#profile pre{white-space:pre-wrap}
+@media(prefers-reduced-motion:no-preference){#profile [data-profile]:not([hidden]){animation:profile-in .22s ease-out}@keyframes profile-in{from{opacity:.3;transform:translateY(5px)}to{opacity:1;transform:none}}}
+@media(max-width:720px){#profile .profile-grid{grid-template-columns:minmax(0,1fr)}#profile .wallet-card,#profile [data-profile]{grid-column:1;grid-row:auto}#profile .wallet-card{order:-1}}
