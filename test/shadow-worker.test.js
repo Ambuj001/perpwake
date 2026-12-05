@@ -72,3 +72,29 @@ test("maker requires opposing tape strictly through resting limit", () => {
   );
   assert.equal(step(c, s, frame(13000)), "shadow exit");
 });
+
+test("harness mandate permits only the selected side and expires pending orders", () => {
+  const c = {
+    ...cfg,
+    mandate: { provider: "codex", posture: "long", until: 10110 },
+  };
+  const s = initial(c);
+  assert.equal(step(c, s, { ...frame(10000), side: "SELL" }), undefined);
+  assert.equal(step(c, s, { ...frame(10000), side: "BUY" }), "shadow intent");
+  assert.equal(step(c, s, frame(10111)), "mandate expired");
+  assert.equal(s.pending, null);
+  assert.equal(step(c, s, { ...frame(12000), side: "BUY" }), undefined);
+});
+test("hold blocks entries and allows existing positions to exit", () => {
+  const c = {
+    ...cfg,
+    mandate: { provider: "claude", posture: "hold", until: 30000 },
+  };
+  const s = initial(c);
+  assert.equal(step(c, s, { ...frame(10000), side: "BUY" }), undefined);
+  c.mandate.posture = "short";
+  assert.equal(step(c, s, { ...frame(10000), side: "SELL" }), "shadow intent");
+  assert.equal(step(c, s, frame(10100)), "shadow entry");
+  c.mandate.posture = "hold";
+  assert.equal(step(c, s, frame(13000)), "shadow exit");
+});

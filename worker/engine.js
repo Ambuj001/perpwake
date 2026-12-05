@@ -14,6 +14,13 @@ export function validate(c) {
     !["Long only", "Short only", "Long and short"].includes(c.direction)
   )
     throw Error("Unsupported configuration");
+  if (
+    c.mandate &&
+    (!["long", "short", "hold"].includes(c.mandate.posture) ||
+      !Number.isSafeInteger(c.mandate.until) ||
+      !["claude", "codex"].includes(c.mandate.provider))
+  )
+    throw Error("Invalid harness mandate");
   for (const [k, min, max] of [
     ["allocation", 1, 1e7],
     ["size", 1, 1e7],
@@ -87,6 +94,10 @@ export function step(c, s, { now, b, side, trade, maker, taker }) {
   if (p || s.halt) return;
   const o = s.pending;
   if (o) {
+    if (c.mandate && now >= c.mandate.until) {
+      s.pending = null;
+      return "mandate expired";
+    }
     if (now < o.arrival) return;
     if (!o.posted) {
       if (!ok || now > o.arrival + 250) {
@@ -139,6 +150,13 @@ export function step(c, s, { now, b, side, trade, maker, taker }) {
     s.pending = null;
     return "shadow entry";
   }
+  if (
+    c.mandate &&
+    (now >= c.mandate.until ||
+      c.mandate.posture === "hold" ||
+      (c.mandate.posture === "long" ? side !== "BUY" : side !== "SELL"))
+  )
+    return;
   if (!ok || !side || now - s.last < 1000 * c.cool || s.cash <= 0) return;
   if (
     (side === "BUY" && c.direction === "Short only") ||

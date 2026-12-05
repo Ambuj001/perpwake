@@ -1,3 +1,5 @@
+import { initStudio } from "./studio.js";
+import { profiles } from "./studio-profiles.js";
 import { fillTape } from "./assets/fill-tape.js";
 import { pixelWake } from "./assets/pixel-wake.js";
 import { offerEmail } from "./wallet.js";
@@ -275,6 +277,7 @@ async function refresh() {
 $("tracker").onsubmit = (e) => {
   e.preventDefault();
   watched = $("address").value;
+  studio.reset();
   updateFills = fillTape($("activity"));
   $("activity").textContent = "Loading fills…";
   data = null;
@@ -406,18 +409,22 @@ config.addEventListener(
   true,
 );
 setupSummary();
+let draftProfile, draftMandate;
 let session = null,
   store = null,
   agents = [],
   edit = null,
   locked = false,
   generation = 0;
+const workerStates = new Map();
 const runners = new Map();
 function stop(id) {
   runners.get(id)?.();
   runners.delete(id);
 }
 function resetAgents(keepForm = false) {
+  draftProfile = draftMandate = null;
+  $("mandateNotice").hidden = true;
   for (const id of [...runners.keys()]) stop(id);
   agents = [];
   edit = null;
@@ -427,6 +434,7 @@ function resetAgents(keepForm = false) {
   store = null;
   session = null;
   generation++;
+  workerStates.clear();
   $("agents").replaceChildren();
   $("bank").hidden = true;
   $("transaction").textContent = "";
@@ -453,8 +461,9 @@ function list() {
         " · order cap " +
         usd(a.size) +
         " · drawdown limit " +
-        esc(a.drawdown) +
-        '%</p><div class="controls">' +
+        esc(a.drawdown) + "%" + (a.mandate ? " · " + esc(a.mandate.provider) + " " + esc(a.mandate.posture) +
+          " through " + esc(new Date(a.mandate.until).toLocaleTimeString()) : "") +
+        '</p><div class="controls">' +
         [
           "Edit",
           "Start worker",
@@ -485,6 +494,11 @@ function signalState(node, state) {
       { borderInlineStartColor: "transparent", backgroundColor: "transparent" }], 850);
 }
 function observe(a) {
+  if (a.mandate) {
+    const result = $("agents").querySelector('[data-slot="' + a.slot + '"] .decision');
+    result.textContent = "Use Start worker for mandate-gated shadow execution.";
+    return;
+  }
   stop(a.slot);
   const node = () =>
     $("agents").querySelector('[data-slot="' + a.slot + '"] .decision');
@@ -629,6 +643,14 @@ config.onsubmit = (e) => {
     config.reportValidity();
     return;
   }
+  if (draftProfile && a.strategy === draftProfile.mode) a.studioId = draftProfile.id;
+  if (draftMandate) {
+    if (a.market !== draftMandate.market || a.strategy !== draftProfile?.mode || draftMandate.until <= Date.now()) {
+      $("saveStatus").textContent = "This mandate expired or its market or strategy changed. Review a new proposal.";
+      return;
+    }
+    a.mandate = draftMandate;
+  }
   a.name = a.name.trim() || form.name.placeholder;
   a.slot =
     edit || BigInt("0x" + crypto.randomUUID().replaceAll("-", "")).toString();
@@ -638,6 +660,9 @@ config.onsubmit = (e) => {
   list();
   edit = null;
   config.reset();
+  draftProfile = draftMandate = null;
+  $("mandateNotice").hidden = true;
+  studio.refresh();
   $("fine").open = false;
   $("saveStatus").textContent =
     a.name + " saved. Choose Observe below to watch live signals.";
@@ -645,9 +670,64 @@ config.onsubmit = (e) => {
 config.elements.source.oninput = () =>
   config.elements.source.setCustomValidity("");
 let owner;
+function newSlot() {
+  return BigInt("0x" + crypto.randomUUID().replaceAll("-", "")).toString();
+}
+function defaultPlan(p) {
+  const defaults = Object.fromEntries(fields.map(([k,,type,value]) => [k,
+    String(Array.isArray(type) ? type[0] : value ?? "")]));
+  return {...defaults, studioId:p.id,name:p.name,strategy:p.mode,source:watched};
+}
+const planFor = p => agents.findLast(a => a.studioId===p.id) || defaultPlan(p);
+function showDraft() {
+  $("mandateNotice").hidden=!draftMandate;
+  if(draftMandate) $("mandateNotice").textContent = "Review " + draftMandate.provider + " mandate · " +
+    draftMandate.posture + " · " + draftMandate.market + " · ends " + new Date(draftMandate.until).toLocaleTimeString() +
+    ". Save as a shadow slot, then sign Start worker to activate.";
+}
+function summarizeAccount(d) {
+  if(!d) return null;
+  return {checked:d.checked,equity:d.account?.equity,freeCollateral:d.account?.freeCollateral,netDeposits:d.account?.netDeposits,
+    positions:Object.values(d.account?.positions || {}).slice(0,32).map(p=>[p.marketDisplayName,p.side,p.size,p.markPx,p.unrealizedPnl]),
+    positionColumns:["market","side","size","mark","unrealizedPnl"],
+    lifetimeVolume:d.portfolio?.lifetimeVolume, fills:d.fills?.fills?.slice(0,24).map(f=>[f.createdAt,f.marketDisplayName,f.side,f.size,f.price,f.role,f.fee,f.closedPnl]),
+    fillColumns:["timeUs","market","side","size","price","role","fee","closedPnl"],
+    orders:d.orders?.orders?.slice(0,20).map(o=>[o.marketDisplayName,o.side,o.price,o.status,o.remainingSize]),
+    orderColumns:["market","side","price","status","remainingSize"]};
+}
+const studio = initStudio({
+  getOwner:()=>owner?.address?.toLowerCase(),getTracked:()=>watched,getPlan:planFor,
+  async getContext(signal) {
+    const address=owner?.address, chain=owner?.chain, tracked=watched;
+    const trackedAccount=summarizeAccount(data);
+    let ownerAccount=null;
+    if(address?.toLowerCase()===tracked.toLowerCase()) ownerAccount=trackedAccount;
+    else if(address) {
+      try {
+        const r=await fetch("/api/account?address="+encodeURIComponent(address),{signal:AbortSignal.any([signal,AbortSignal.timeout(4500)])});
+        if(r.ok) ownerAccount=summarizeAccount(await r.json());
+      } catch { /* Missing account data is explicit. */ }
+    }
+    return {tracked,trackedAccount,owner:address||null,ownerChain:chain||null,ownerAccount,
+      operatingSafe:session?$("vaultInfo").textContent:null,accountFeed:$("sync").textContent,
+      history:{metric:$("metric").value,range:$("range").value,summary:$("chart").textContent},
+      explorer:explorer?{checked:explorer.checked,stats:explorer.stats,tags:explorer.tags,
+        transfers:explorer.transfers?.slice(0,10).map(t=>[t.createdAt,t.type,t.amount,t.status])}:null,
+      workerStates:[...workerStates].map(([slot,value])=>({slot,...value}))};
+  },
+  configure(p, mandate) {
+    if(mandate && !owner){openWallet();return;}
+    const plan=planFor(p);
+    draftProfile=p;draftMandate=mandate || null;edit=mandate?null:plan.slot;
+    for (const [k] of fields) form[k].value=plan[k] ?? "";
+    if(mandate) {form.name.value=p.name+" · "+mandate.posture;form.market.value=mandate.market;}
+    showDraft();setupSummary();$("setup").scrollIntoView();form.strategy.focus({preventScroll:true});
+  }
+});
 window.addEventListener("ownerchange", async ({ detail }) => {
   resetAgents(!owner);
   owner = detail;
+  studio.reset();
   if (!detail) return;
   store = "perpwake.agents.v1." + detail.address.toLowerCase();
   try {
@@ -655,6 +735,13 @@ window.addEventListener("ownerchange", async ({ detail }) => {
       /^\d+$/.test(a.slot),
     );
   } catch {}
+  for (const profile of profiles) {
+    if (!agents.some(a => a.studioId === profile.id)) {
+      agents.push({...defaultPlan(profile), slot:newSlot()});
+    }
+  }
+  save();
+  studio.refresh();
   config.querySelector("button").disabled = false;
   list();
   $("connectHint").hidden = true;
@@ -749,6 +836,9 @@ $("agents").onclick = (e) => {
         });
         const j = await r.json();
         if (!r.ok) throw Error(j.error);
+        if (owner?.address !== command.owner || !agents.includes(a)) return;
+        workerStates.set(a.slot,{checked:Date.now(),state:j.state});
+        studio.refresh();
         signalState(result, j.state ? j.state.halt || "running" : "absent");
         result.textContent = j.state
           ? "Shadow worker · " +
@@ -766,6 +856,9 @@ $("agents").onclick = (e) => {
     return;
   }
   if (action === "Edit") {
+    draftProfile = profiles.find(p => p.id === a.studioId);
+    draftMandate = a.mandate;
+    showDraft();
     edit = a.slot;
     for (const [key] of fields) config.elements[key].value = a[key];
     setupSummary();

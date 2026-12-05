@@ -1,3 +1,4 @@
+import {studioLinks} from "../reader/studio-profiles.js";
 const source = "https://github.com/Ambuj001/perpwake";
 const numbers = new Intl.NumberFormat("en-US");
 const date = new Intl.DateTimeFormat("en-GB", {
@@ -116,6 +117,7 @@ export function renderPage(template, filename, recordings) {
       " · " +
       time(latest.audit.firstMs) +
       " UTC",
+    studioLinks: studioLinks(),
     metrics,
     recordings: archive,
   };

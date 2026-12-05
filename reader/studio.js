@@ -1,0 +1,509 @@
+import { profiles, drawPortrait } from "./studio-profiles.js";
+
+const $ = (id) => document.getElementById(id);
+const elem = (tag, text, cls) => {
+  const node = document.createElement(tag);
+  if (text != null) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+};
+const bridge = "http://127.0.0.1:18789";
+async function call(path, token, payload, signal) {
+  let response;
+  try {
+    response = await fetch(bridge + path, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token,
+      },
+      body: JSON.stringify(payload),
+      signal,
+    });
+  } catch (error) {
+    if (signal?.aborted) throw Error("Request ended. Retry when ready.");
+    throw Error(
+      "Connector unreachable. Start it on this device and allow local network access.",
+    );
+  }
+  const result = await response.json();
+  if (!response.ok)
+    throw Error(result.error || "Connector rejected the request.");
+  return result;
+}
+
+async function sampleBooks(market, signal) {
+  return new Promise((resolve) => {
+    if (signal.aborted) return resolve(null);
+    const stream = new EventSource(
+      "/api/books?market=" + encodeURIComponent(market),
+    );
+    let last = null;
+    const stop = () => {
+      clearTimeout(timer);
+      stream.close();
+      signal.removeEventListener("abort", stop);
+      resolve(last);
+    };
+    const timer = setTimeout(stop, 3200);
+    signal.addEventListener("abort", stop, { once: true });
+    stream.onmessage = (e) => {
+      try {
+        const pkt = JSON.parse(e.data);
+        if (pkt.market !== market) return;
+        last = {
+          sampledAt: pkt.time,
+          books: pkt.books,
+          feedStatus: pkt.status,
+        };
+        if (["Arcus", "Binance", "Bybit"].every((v) => pkt.books[v]?.valid))
+          stop();
+      } catch {
+        /* Wait for another packet. */
+      }
+    };
+  });
+}
+
+export function initStudio({
+  getOwner,
+  getTracked,
+  getPlan,
+  getContext,
+  configure,
+}) {
+  const initialProfile = new URLSearchParams(location.search).get("agent");
+  let selected = Math.max(
+      0,
+      profiles.findIndex((p) => p.id === initialProfile),
+    ),
+    token = "",
+    installed = [],
+    pane = "profile",
+    active,
+    pairing;
+  let localSession = null,
+    changing = false;
+  let pairText = "",
+    notice = "";
+  const key = () =>
+    [
+      "perpwake.studio.v1",
+      getOwner() || "guest",
+      getTracked().toLowerCase(),
+      profiles[selected].id,
+    ].join(".");
+  const read = () => {
+    try {
+      return JSON.parse(localStorage.getItem(key())) || {};
+    } catch {
+      return {};
+    }
+  };
+  function write(change) {
+    try {
+      localStorage.setItem(key(), JSON.stringify({ ...read(), ...change }));
+    } catch {
+      notice = "Device storage is unavailable.";
+    }
+  }
+  const provider = () => read().provider || "codex";
+  const connected = () => Boolean(token && installed.includes(provider()));
+  function choosePane(next) {
+    pane = next;
+    for (const tab of document.querySelectorAll("[data-pane]")) {
+      const match = tab.dataset.pane === pane;
+      tab.setAttribute("aria-pressed", String(match));
+      $("pane-" + tab.dataset.pane).hidden = !match;
+    }
+  }
+  function cancel() {
+    active?.abort();
+    active = null;
+    pairing?.abort();
+    pairing = null;
+    notice = "";
+  }
+  function render() {
+    const p = profiles[selected],
+      memory = read(),
+      plan = getPlan(p);
+    [...$("roster").children].forEach((b, i) =>
+      b.setAttribute("aria-pressed", String(i === selected)),
+    );
+    $("chatTitle").textContent = p.name;
+    $("profileMode").textContent = p.mode;
+    $("profileBrief").textContent = p.brief;
+    $("profileStats").replaceChildren(
+      ...[
+        ["Market", plan.market],
+        ["Paper allocation", "$" + plan.allocation],
+        ["Order cap", "$" + plan.size],
+        ["Drawdown limit", plan.drawdown + "%"],
+        ["Daily loss limit", "$" + plan.loss],
+      ].map(([k, v]) => {
+        const row = elem("div");
+        row.append(elem("dt", k), elem("dd", v));
+        return row;
+      }),
+    );
+    $("agentNotes").value = memory.notes || "";
+    $("memoryCount").textContent =
+      (memory.messages?.length || 0) + " messages in local history.";
+    $("forgetChat").disabled = !memory.messages?.length || Boolean(active);
+    $("provider").value = provider();
+    $("pairState").textContent =
+      pairText ||
+      (connected()
+        ? "Paired with the local connector."
+        : "Start the connector to pair this device.");
+    $("pairHarness").disabled = Boolean(pairing);
+    $("disconnectHarness").hidden = !token;
+    $("chatConnection").textContent = connected()
+      ? (provider() === "codex" ? "Codex" : "Claude Code") + " · paired"
+      : "Connect harness";
+    $("chatStatus").textContent = active
+      ? "Reading context and waiting for the harness…"
+      : notice ||
+        "Send shares this conversation, public wallet activity, quotes and risk settings with your harness.";
+    $("chatSend").textContent = active ? "Cancel" : "Send ↗";
+    $("chatThread").replaceChildren();
+    if (!memory.messages?.length) {
+      const intro = elem("div", null, "chat-empty"),
+        btn = elem("button", "Use this question ↗", "studio-secondary");
+      btn.onclick = () => {
+        $("chatInput").value = p.question;
+        $("chatInput").focus();
+      };
+      intro.append(elem("small", p.tagline), elem("h3", p.question), btn);
+      $("chatThread").append(intro);
+    }
+    for (const m of memory.messages || []) {
+      const node = elem("div", null, "chat-message " + m.role);
+      node.append(
+        elem("small", m.role === "user" ? "You" : p.name),
+        elem("p", m.content),
+      );
+      $("chatThread").append(node);
+    }
+    const proposal = memory.proposal;
+    if (proposal?.until > Date.now()) {
+      const btn = elem(
+        "button",
+        "Review " + proposal.posture + " mandate",
+        "studio-secondary",
+      );
+      btn.onclick = () => configure(p, proposal);
+      $("chatThread").append(btn);
+    }
+    $("chatThread").scrollTop = $("chatThread").scrollHeight;
+    const events = [...(memory.events || [])];
+    if (plan.last) events.unshift(plan.last);
+    $("studioEvents").replaceChildren(
+      ...(events.length
+        ? events
+        : ["No activity recorded for this profile."]
+      ).map((s) => elem("li", s)),
+    );
+    paintSession();
+    choosePane(pane);
+  }
+  function paintSession() {
+    const s = localSession,
+      running = s && s.phase !== "ended";
+    $("runLocal").disabled = changing || Boolean(running);
+    $("stopLocal").hidden = !running;
+    $("stopLocal").disabled = changing;
+    $("localStatus").textContent = s
+      ? [
+          s.phase,
+          s.provider,
+          s.market,
+          "paper $" + Number(s.cash).toFixed(2),
+          s.reviews + "/3 reviews",
+          s.posture,
+        ].join(" · ")
+      : connected()
+        ? "Ready to start."
+        : "Pair a harness to start.";
+    if (s?.events?.length && pane === "activity") {
+      const rows = s.events
+        .slice()
+        .reverse()
+        .map((e) =>
+          elem("li", new Date(e.time).toLocaleTimeString() + " · " + e.message),
+        );
+      $("studioEvents").replaceChildren(
+        ...rows,
+        ...(read().events || []).map((v) => elem("li", v)),
+      );
+    }
+  }
+  async function sessionRequest(action) {
+    if (!token || (action === "start" && !connected())) {
+      choosePane("harness");
+      $("pairCode").focus();
+      return;
+    }
+    const scope = key(),
+      code = token,
+      p = profiles[selected],
+      identity = { profile: p.id, owner: getOwner() || "guest" };
+    const signal = AbortSignal.timeout(14000);
+    if (action !== "status") {
+      changing = true;
+      paintSession();
+    }
+    try {
+      const payload =
+        action === "start"
+          ? {
+              ...identity,
+              provider: provider(),
+              notes: read().notes || "",
+              plan: getPlan(p),
+              tracked: getTracked(),
+              context: await getContext(signal),
+            }
+          : identity;
+      if (key() !== scope || token !== code) return;
+      const result = await call("/session/" + action, code, payload, signal);
+      if (key() !== scope || token !== code) return;
+      localSession = result.session;
+      paintSession();
+    } catch (e) {
+      if (key() === scope && token === code)
+        $("localStatus").textContent = e.message;
+    } finally {
+      if (key() === scope && token === code) {
+        changing = false;
+        $("runLocal").disabled = Boolean(
+          localSession && localSession.phase !== "ended",
+        );
+        $("stopLocal").disabled = false;
+      }
+    }
+  }
+  $("runLocal").onclick = () => sessionRequest("start");
+  $("stopLocal").onclick = () => sessionRequest("stop");
+  let polling = false;
+  setInterval(async () => {
+    if (!token || document.hidden || changing || polling) return;
+    polling = true;
+    try {
+      await sessionRequest("status");
+    } finally {
+      polling = false;
+    }
+  }, 5000);
+  function event(text) {
+    return [
+      new Date().toLocaleTimeString() + " · " + text,
+      ...(read().events || []),
+    ].slice(0, 24);
+  }
+  profiles.forEach((p, i) => {
+    const button = elem("button", null, "profile-card"),
+      canvas = elem("canvas"),
+      meta = elem("span", null, "profile-meta");
+    canvas.setAttribute("aria-hidden", "true");
+    drawPortrait(canvas, i);
+    meta.append(
+      elem("strong", p.name),
+      elem("small", p.tagline),
+      elem("i", "↗"),
+    );
+    button.append(canvas, meta);
+    button.onclick = () => {
+      if (selected === i) return;
+      cancel();
+      localSession = null;
+      changing = false;
+      selected = i;
+      pairText = "";
+      $("chatInput").value = "";
+      render();
+      if (token) sessionRequest("status");
+    };
+    $("roster").append(button);
+  });
+  document.querySelectorAll("[data-pane]").forEach(
+    (tab) =>
+      (tab.onclick = () => {
+        choosePane(tab.dataset.pane);
+        if (pane === "activity") render();
+      }),
+  );
+  $("provider").onchange = (e) => {
+    cancel();
+    write({ provider: e.target.value });
+    pairText = "";
+    render();
+  };
+  $("forgetChat").onclick = () => {
+    if (
+      confirm(
+        "Clear this agent’s conversation and pending proposal on this device?",
+      )
+    ) {
+      write({ messages: [], proposal: null });
+      render();
+    }
+  };
+  $("agentNotes").oninput = (e) => write({ notes: e.target.value });
+  $("configureAgent").onclick = () => configure(profiles[selected]);
+  $("chatConnection").onclick = () => {
+    choosePane("harness");
+    $("provider").focus();
+  };
+  $("disconnectHarness").onclick = () => {
+    cancel();
+    localSession = null;
+    changing = false;
+    token = "";
+    installed = [];
+    pairText = "Disconnected.";
+    render();
+  };
+  $("pairHarness").onclick = async () => {
+    const code = $("pairCode").value.trim();
+    if (!code) {
+      $("pairState").textContent =
+        "Enter the code printed by the local connector.";
+      $("pairCode").focus();
+      return;
+    }
+    const controller = (pairing = new AbortController());
+    pairText = "Checking installed harnesses…";
+    render();
+    try {
+      const result = await call(
+        "/connect",
+        code,
+        {},
+        AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
+      );
+      if (controller.signal.aborted) return;
+      token = code;
+      installed = result.providers;
+      $("pairCode").value = "";
+      pairText = connected()
+        ? "Paired. Send a message to check model access."
+        : "Selected CLI was not found on this device.";
+    } catch (e) {
+      if (!controller.signal.aborted) {
+        token = "";
+        installed = [];
+        pairText = e.message;
+      }
+    } finally {
+      if (pairing === controller) {
+        pairing = null;
+        render();
+      }
+    }
+  };
+  $("composer").onsubmit = async (e) => {
+    e.preventDefault();
+    if (active) {
+      cancel();
+      notice = "Message cancelled.";
+      render();
+      return;
+    }
+    const question = $("chatInput").value.trim();
+    if (!question) {
+      $("chatInput").focus();
+      return;
+    }
+    if (!connected()) {
+      choosePane("harness");
+      $("pairState").textContent =
+        "Pair your chosen harness to send this message.";
+      $("pairCode").focus();
+      return;
+    }
+    const scope = key(),
+      p = profiles[selected],
+      plan = getPlan(p),
+      controller = (active = new AbortController());
+    const signal = AbortSignal.any([
+      controller.signal,
+      AbortSignal.timeout(100000),
+    ]);
+    const messages = [
+      ...(read().messages || []).slice(-11),
+      { role: "user", content: question },
+    ];
+    const askedAt = Date.now();
+    write({ messages, proposal: null });
+    $("chatInput").value = "";
+    render();
+    try {
+      const [context, market] = await Promise.all([
+        getContext(signal),
+        sampleBooks(plan.market, signal),
+      ]);
+      if (key() !== scope || controller.signal.aborted) return;
+      const result = await call(
+        "/chat",
+        token,
+        {
+          provider: provider(),
+          mode: p.mode,
+          instructions: read().notes || "",
+          messages,
+          context: {
+            ...context,
+            plan,
+            market,
+            localShadow: localSession,
+            requestedAt: askedAt,
+          },
+        },
+        signal,
+      );
+      if (key() !== scope || controller.signal.aborted) return;
+      const proposal =
+        result.posture === "none"
+          ? null
+          : {
+              provider: provider(),
+              posture: result.posture,
+              until: askedAt + 900000,
+              market: plan.market,
+            };
+      write({
+        messages: [...messages, { role: "assistant", content: result.reply }],
+        proposal,
+        events: event("Received " + provider() + " response"),
+      });
+    } catch (err) {
+      if (!controller.signal.aborted && key() === scope) {
+        notice = err.message;
+        $("chatInput").value = question;
+        write({ messages: messages.slice(0, -1) });
+      }
+    } finally {
+      if (active === controller) {
+        active = null;
+        render();
+      }
+    }
+  };
+  render();
+  return {
+    refresh: render,
+    reset() {
+      cancel();
+      localSession = null;
+      changing = false;
+      token = "";
+      installed = [];
+      pairText = "";
+      $("pairCode").value = "";
+      $("chatInput").value = "";
+      render();
+    },
+  };
+}

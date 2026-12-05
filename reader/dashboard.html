@@ -2,9 +2,10 @@
 <html lang="en">
   <head>
     {{head}}
-    <title>Agent desk · PerpWake</title>
+    <title>Agent studio · PerpWake</title>
     <link rel="stylesheet" href="./assets/terminal.css" />
     <link rel="stylesheet" href="./assets/dashboard.css" />
+    <link rel="stylesheet" href="./assets/studio.css" />
     <script type="module" src="./dashboard.js"></script>
   </head>
   <body class="terminal">
@@ -12,15 +13,40 @@
     <main class="work" id="main">
       <div class="mast">
         <div>
-          <small>PERPWAKE / OPERATIONS</small>
-          <h1>Agent desk</h1>
+          <small>PERPWAKE / WORKSPACE</small>
+          <h1>Agent studio</h1>
         </div>
         <canvas class="workspace-wake pixel-wake" id="workspaceWake" aria-hidden="true"></canvas>
-          <a href="#setup">Set up an agent ↓</a>
+          <a href="#agents">Saved agents ↓</a>
       </div>
       <nav class="desk-jumps" aria-label="Agent desk sections">
-        <a href="#account">Account</a><a href="#ledger-panel">Activity</a><a href="#setup">Agent setup</a><a href="#agents">My agents</a>
+        <a href="#studio">Studio</a><a href="#account">Account</a><a href="#ledger-panel">Activity</a><a href="#setup">Agent setup</a><a href="#agents">My agents</a>
       </nav>
+      <section id="studio" aria-label="Agent studio">
+        <div class="agent-roster" id="roster" aria-label="Choose an agent"></div>
+        <div class="studio-grid">
+          <section class="conversation">
+            <header class="studio-bar"><div><small>Conversation</small><h2 id="chatTitle">Relay</h2></div><button id="chatConnection" class="studio-secondary">Connect harness</button></header>
+            <div class="chat-thread" id="chatThread" role="log" aria-label="Conversation history"></div>
+            <form id="composer"><label class="studio-sr" for="chatInput">Message the selected agent</label><textarea id="chatInput" rows="2" maxlength="2000" placeholder="Ask about this market, wallet or strategy…"></textarea><div class="composer-actions"><small id="chatStatus" role="status"></small><button type="submit" id="chatSend">Send ↗</button></div></form>
+          </section>
+          <aside class="inspector" aria-label="Agent profile">
+            <div class="inspector-tabs" aria-label="Profile sections"><button data-pane="profile">Profile</button><button data-pane="harness">Harness</button><button data-pane="memory">Memory</button><button data-pane="activity">Activity</button></div>
+            <section id="pane-profile"><small>Strategy</small><h3 id="profileMode"></h3><p id="profileBrief"></p><dl id="profileStats"></dl>
+              <button id="configureAgent" class="studio-secondary">Configure strategy</button>
+              <div class="session-control"><h3>Autonomous session</h3><p>15 minutes of paper trading on this device. Your harness can review the evidence up to three times. Keep the connector running.</p><button id="runLocal">Start local shadow session</button><button id="stopLocal" class="studio-secondary" hidden>Stop session</button><p id="localStatus" role="status"></p></div></section>
+            <section id="pane-harness" hidden><label for="provider">Local harness</label><select id="provider"><option value="codex">Codex</option><option value="claude">Claude Code</option></select>
+              <p>Run the connector from your PerpWake checkout on this device with your chosen CLI signed in.</p><code>npm run agent:connect</code>
+              <label for="pairCode">Pairing code</label><input type="password" id="pairCode" maxlength="100" autocomplete="off">
+              <button id="pairHarness">Pair harness</button><button id="disconnectHarness" class="studio-secondary" hidden>Disconnect</button>
+              <p id="pairState" role="status"></p><a href="https://github.com/Ambuj001/perpwake/blob/main/harness/README.md" target="_blank" rel="noreferrer">Connection guide ↗</a></section>
+            <section id="pane-memory" hidden><h3>Profile memory</h3><p>Instructions and recent messages are saved in this browser for this agent and wallet.</p>
+              <label for="agentNotes">Agent instructions</label><textarea id="agentNotes" rows="3" maxlength="1200" placeholder="What should this agent pay attention to?"></textarea>
+              <p id="memoryCount"></p><button id="forgetChat" class="studio-secondary">Clear conversation</button></section>
+            <section id="pane-activity" hidden><h3>Agent activity</h3><ol id="studioEvents"></ol></section>
+          </aside>
+        </div>
+      </section>
       <section id="account">
         <form id="tracker">
           <label
@@ -119,6 +145,7 @@
           Choose a strategy, a market and a paper budget. You can start observing without depositing funds.
         </p>
         <form id="config">
+          <p id="mandateNotice" hidden></p>
           <div class="fields" id="basics"></div>
           <div class="plan-summary">
             <div class="plan-heading"><strong id="planMarket"></strong><span id="planStrategy"></span><canvas id="planWake" class="pixel-wake" aria-hidden="true"></canvas></div>

@@ -1,3 +1,4 @@
+import {studioLinks} from "./studio-profiles.js";
 import { pixelWake } from "./assets/pixel-wake.js";
 import { fillTape } from "./assets/fill-tape.js";
 const $ = (id) => document.getElementById(id);
@@ -294,6 +295,7 @@ function journal() {
 }
 function arena() {
   return (
+    panel("Your agent studio",studioLinks()) +
     panel(
       "Agent comparison",
       table(
@@ -309,7 +311,7 @@ function arena() {
           ],
         ],
       ) +
-        "<p>Season estimates from the supplied benchmark, 17 Oct–3 Nov 2025. Runs cover different periods. Model-based PerpWake execution is pending.</p>",
+        "<p>Season estimates from the supplied benchmark, 17 Oct–3 Nov 2025. Runs cover different periods. PerpWake returns here cover only the recorded deterministic study.</p>",
     ) +
     panel(
       "Execution architecture",

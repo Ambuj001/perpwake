@@ -597,3 +597,10 @@ thead th,
 @media(max-width:960px){.nav:has(.wallet-trigger){flex-wrap:wrap;gap:8px;padding-top:10px}.nav:has(.wallet-trigger) nav{order:3;width:100%;min-height:42px;overflow-x:auto;white-space:nowrap}.nav .wallet-trigger{margin-inline-start:0}}
 @media(max-width:420px){#vault{padding:16px}#vault .controls{grid-template-columns:minmax(0,1fr)}}
 #vault {box-sizing:border-box;right:clamp(12px,var(--wallet-right,16px),max(12px,calc(100vw - min(430px,100vw - 24px) - 12px)))}
+.studio-directory {padding-block:clamp(28px,4vw,54px)}
+.studio-directory h2 {margin-bottom:16px}
+.studio-links {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px}
+.studio-links a {display:grid;gap:8px;padding:18px;border-radius:14px;border:1px solid var(--line);border-top:4px solid var(--profile-color);background:var(--surface);text-decoration:none}
+.studio-links strong {font-size:20px;color:var(--ink)}
+.studio-links span {color:var(--muted);font-size:14px}
+.studio-links a:hover {background:var(--pale)}
