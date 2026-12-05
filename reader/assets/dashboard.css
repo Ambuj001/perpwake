@@ -129,3 +129,24 @@
 #profileVenues{padding-left:1.2rem;margin:0}#profileVenues:empty{display:none}
 #hcsJournals{display:grid;gap:.5rem}
 @media(max-width:680px){.profile-grid{grid-template-columns:1fr}.profile-heading{align-items:flex-start;flex-wrap:wrap}}
+
+.work [hidden]{display:none!important}
+#tradeWorkspace{max-width:1240px;margin:auto;min-width:0}
+#tradeWorkspace .mast h1{font-size:clamp(1.7rem,3vw,2.6rem);line-height:1.1}
+#tradeWorkspace .mast{margin:0 0 1rem}
+#tradeWorkspace .desk-jumps{display:flex;flex-wrap:wrap;gap:.4rem;margin:0 0 1.25rem}
+#tradeWorkspace .desk-jumps a{padding:.55rem .85rem;border-radius:9px;font-size:.88rem;text-decoration:none}
+#tradeWorkspace .desk-jumps [data-current]{color:white;background:#244dcc}
+.agent-desk{display:grid;grid-template-columns:1.1fr 1fr;gap:1rem;align-items:start}
+.agent-desk .panel{min-width:0;margin:0}
+.agent-desk .controls{justify-content:flex-start;gap:.4rem}
+.agent-desk .controls button{font-size:.8rem}
+.btc-monitor header,#pairedBooks>div{display:flex;justify-content:space-between;align-items:center;gap:.7rem;flex-wrap:wrap}
+#pairedBooks>div{padding:.7rem 0;border-bottom:1px solid var(--line)}
+#pairedBooks strong{padding-left:.55rem}
+#pairedBooks span,.wallet-balances{font-variant-numeric:tabular-nums}
+#spreadTrace{width:100%;height:110px;margin-top:1rem}
+#spreadScale{font-size:.75rem}
+@media(max-width:800px){.agent-desk{grid-template-columns:minmax(0,1fr)}.work .desk-jumps a{flex:1;text-align:center}.work .desk-jumps span{display:none}.work .fields{grid-template-columns:minmax(0,1fr)}}
+#sendFunds form{display:grid;gap:.65rem;padding:.8rem 0}
+#sendFunds summary{cursor:pointer;font-weight:600}#transferReview,#transferReceipt{overflow-wrap:anywhere}

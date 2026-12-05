@@ -15,7 +15,8 @@
 <section id="profile" hidden aria-labelledby="profileHeading">
       <header class="profile-heading"><div><h1 id="profileHeading">Profile</h1><p>Manage your wallet, connections and agent memory.</p></div><button id="profileSetup">Set up agent ↗</button></header>
       <div class="profile-grid">
-      <section class="panel"><h2>Wallet</h2><p id="profileAddress">Reconnect your wallet to manage this profile.</p><button id="profileWallet">Manage sign-in</button></section>
+      <section class="panel"><h2>Wallet</h2><p id="profileAddress">Reconnect your wallet to manage this profile.</p><button id="profileWallet">Connect wallet</button><section id="funds"><h3>Ethereum mainnet funds</h3><p id="walletAssets" class="wallet-balances">Connect your Privy wallet to see balances.</p><p id="fundAddress"></p><div class="controls"><button id="copyFund" disabled>Copy receive address</button><button id="refreshFund" disabled>Refresh balances</button></div><output id="fundStatus"></output>
+      <details id="sendFunds" hidden><summary>Send funds</summary><form id="transferForm"><label>Asset<select name="asset"><option>ETH</option><option>USDC</option></select></label><label>Recipient address<input name="recipient" required placeholder="0x…" autocomplete="off"></label><label>Amount<input required name="amount" inputmode="decimal" autocomplete="off"></label><button>Review transfer</button></form><output id="transferReview" role="status"></output><button id="confirmTransfer" hidden>Confirm in wallet</button><a id="transferReceipt" hidden target="_blank" rel="noreferrer">View transaction ↗</a></details><p>Receive ETH or native USDC here. Exchange trading uses collateral deposited at each venue.</p></section></section>
       <section class="panel"><h2>Exchange accounts</h2><p id="venueConnection">Pair your local connector to check your mainnet accounts.</p><ul id="profileVenues"></ul><a href="https://github.com/Ambuj001/perpwake/blob/main/harness/README.md#mainnet-setup">Configure exchange credentials ↗</a></section>
       <label class="profile-scope">Agent settings <select id="profileAgent"></select></label>
                   <section id="pane-harness" class="panel"><h2>Model harness</h2><label for="provider">Model connection</label><select id="provider"><option value="compatible">My model endpoint</option><option value="codex">Codex</option><option value="claude">Claude Code</option></select>
@@ -31,15 +32,21 @@
       </section><div id="tradeWorkspace">
       <div class="mast">
         <div>
-          <small>Agent workspace</small>
+
           <h1>Terminal</h1>
         </div>
-        <canvas class="workspace-wake pixel-wake" id="workspaceWake" aria-hidden="true"></canvas>
-          <button id="openSetup" type="button">Set up agent ↗</button>
+
+          <button id="openSetup" type="button">＋ Set up agent</button>
       </div>
       <nav class="desk-jumps" aria-label="Agent desk sections">
-        <a href="./terminal.html#opportunities">Arbitrage scanner ↗</a><a href="#studio">Studio</a><a href="#account">Account</a><a href="#ledger-panel">Activity</a><a href="#setup">Settings</a><a href="#agents">My agents</a>
+        <a href="#agents"><span aria-hidden="true">◫</span> Agents</a><a href="#studio"><span aria-hidden="true">✧</span> Studio</a><a href="#account"><span aria-hidden="true">◷</span> Wallet activity</a><a href="#setup"><span aria-hidden="true">☷</span> Settings</a>
       </nav>
+      <section id="agentDesk" class="agent-desk"><div class="panel"><h2>My agents</h2><a href="#profile">Wallet &amp; funding ↗</a><div id="agents"></div></div>
+        <section class="panel btc-monitor"><header><div><small>BTC perpetual</small><h2>Venue spreads</h2></div><a href="./terminal.html#live">Market charts ↗</a></header>
+          <p id="bookStatus" role="status">Waiting for books…</p><div id="pairedBooks"></div>
+          <canvas id="spreadTrace" aria-label="Last minute of bid–ask spreads in basis points for Aster and Lighter"></canvas>
+          <p id="spreadScale"></p><a href="./terminal.html#opportunities">Open arbitrage scanner ↗</a>
+        </section></section>
       <section id="studio" aria-label="Agent studio">
         <div class="agent-roster" id="roster" aria-label="Choose an agent"></div>
         <div class="studio-grid">
@@ -71,7 +78,7 @@
         <p id="sync" role="status"></p>
         <div class="tiles" id="metrics"></div>
       </section>
-      <div class="split">
+      <div class="split" id="accountHistory">
         <section class="panel">
           <h2>Account history</h2>
           <div class="controls">
@@ -131,8 +138,7 @@
           <button type="submit">Save agent</button><a href="#vault" id="connectHint">Connect your wallet to save →</a>
           <output id="saveStatus" role="status"></output>
         </form>
-        <div id="agents"></div>
-      </section>
+        </section>
     </div>
       <dialog id="launch" aria-labelledby="launchTitle">
         <header><div><small id="launchStep"></small><h2 id="launchTitle">Connections</h2></div><button id="launchClose" type="button" aria-label="Close setup">×</button></header>

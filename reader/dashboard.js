@@ -1,3 +1,6 @@
+import {connectFunds} from "./assets/funds.js";
+connectFunds();
+import {createMonitor} from "./assets/btc-monitor.js";
 import {marketLogo} from "./assets/market-logo.js";
 import { terminalSymbols } from "../src/market-data.js";
 import { initStudio } from "./studio.js";
@@ -11,7 +14,7 @@ const $ = (id) => document.getElementById(id),
     n != null && Number.isFinite(Number(n))
       ? Number(n).toLocaleString("en-US", { maximumFractionDigits: d })
       : "—";
-pixelWake($("workspaceWake"));
+
 const walletDialog = $("vault");
 function openWallet() {
   if (walletDialog.open) return;
@@ -85,6 +88,7 @@ let watched = $("address").value,
   request = 0;
 let updateFills = fillTape($("activity"));
 function render() {
+  if (!["#account","#ledger-panel","#studio"].includes(location.hash)) return;
   const a = data?.account,
     p = data?.portfolio,
     positions = Object.values(a?.positions || {}),
@@ -295,13 +299,11 @@ $("tracker").onsubmit = (e) => {
 };
 for (const id of ["range", "ledger", "metric"]) $(id).onchange = render;
 render();
-refresh();
-explorerRefresh();
 setInterval(() => {
-  if (!document.hidden) explorerRefresh();
+  if (!document.hidden && !$("main").hidden && ["#account","#ledger-panel","#studio"].includes(location.hash)) explorerRefresh();
 }, 60000);
 setInterval(() => {
-  if (!document.hidden) refresh();
+  if (!document.hidden && !$("main").hidden && ["#account","#ledger-panel","#studio"].includes(location.hash)) refresh();
 }, 12000);
 const fields = [
   ["name", "Agent name", "text", "", null],
@@ -478,7 +480,7 @@ function list() {
           )
           .join("") +
         '</div><p class="safeaddr"></p><p class="decision" role="status">' +
-        esc(a.last || "Observation paused.") +
+        esc(a.last || (a.studioId==="relay"?"Check hosted status for the latest observation.":"Observation paused.")) +
         "</p></article>",
     )
     .join("");
@@ -727,7 +729,7 @@ const studio = initStudio({
     draftProfile=p;draftMandate=mandate || null;edit=mandate?null:plan.slot;
     for (const [k] of fields) form[k].value=plan[k] ?? "";
     if(mandate) {form.name.value=p.name+" · "+mandate.posture;form.market.value=mandate.market;}
-    showDraft();setupSummary();$("setup").scrollIntoView();form.strategy.focus({preventScroll:true});
+    location.hash="setup";showWorkspace();showDraft();setupSummary();$("setup").scrollIntoView();form.strategy.focus({preventScroll:true});
   }
 });
 window.addEventListener("ownerchange", async ({ detail }) => {
@@ -806,9 +808,9 @@ $("agents").onclick = (e) => {
         studio.refresh();
         signalState(result, j.state ? j.state.halt || "running" : "absent");
         result.textContent = j.state
-          ? (hosted ? "BTC · Aster / Lighter · fresh books " + (j.state.venues?.length || 0) + "/2 · " : "Shadow worker · ") +
+          ? (hosted ? "BTC · Aster / Lighter · fresh books " + (j.state.venues?.length || 0) + "/2" + (j.state.venues?.length ? " ("+j.state.venues.join(", ")+")" : "") + (j.state.observedAt ? " · "+new Date(j.state.observedAt).toLocaleTimeString() : "") + " · " : "Shadow worker · ") +
             (j.state.halt || "running") +
-            " · settled balance " +
+            " · shadow balance " +
             usd(j.state.cash) +
             " · " +
             j.state.events +
@@ -827,7 +829,7 @@ $("agents").onclick = (e) => {
     edit = a.slot;
     for (const [key] of fields) config.elements[key].value = a[key];
     setupSummary();
-    config.scrollIntoView();
+    location.hash="setup";showWorkspace();config.scrollIntoView();
     return;
   }
   if (action === "Observe") {
@@ -859,7 +861,22 @@ $("emailConnect").onclick = async () => {
   } finally {trigger.disabled=false;}
 };
 
+for(const key of ["drawdown","lev"]){
+  const number=form[key], slider=document.createElement("input");
+  slider.type="range";slider.min=number.min;slider.max=number.max;slider.step=key==="lev"?"1":"0.01";
+  slider.setAttribute("aria-label",key==="lev"?"Adjust leverage ceiling":"Adjust maximum drawdown");
+  number.parentElement.after(slider);slider.value=number.value;
+  slider.oninput=()=>{number.value=slider.value;number.dispatchEvent(new Event("input",{bubbles:true}));};
+  number.oninput=()=>{slider.value=number.value;};
+  $("fine").addEventListener("toggle",()=>slider.value=number.value);
+}
 function showWorkspace(){
+  const hash=location.hash;
+  const tab=hash==="#ledger-panel"?"#account":["#studio","#account","#setup","#profile"].includes(hash)?hash:"#agents";
+  for(const [id,section] of Object.entries({agentDesk:"#agents",studio:"#studio",account:"#account",accountHistory:"#account","ledger-panel":"#account",setup:"#setup"})) $(id).hidden=section!==tab;
+  for(const link of document.querySelectorAll(".desk-jumps a")) {link.toggleAttribute("data-current",link.hash===tab);if(link.hash===tab)link.setAttribute("aria-current","page");else link.removeAttribute("aria-current");}
+  if((tab==="#account" || tab==="#studio") && !$("main").hidden){render();refresh();explorerRefresh();}
+  syncMonitor();
   const profile=location.hash==="#profile";
   $("profile").hidden=!profile;
   $("tradeWorkspace").hidden=profile;
@@ -871,5 +888,8 @@ function showWorkspace(){
 }
 $("profileWallet").onclick=openWallet;
 $("profileSetup").onclick=()=>studio.openSetup($("profileAgent").value);
+const syncMonitor=createMonitor($("agentDesk"));
+new MutationObserver(showWorkspace).observe($("main"),{attributes:true,attributeFilter:["hidden"]});
+document.addEventListener("visibilitychange",syncMonitor);
 window.addEventListener("hashchange",showWorkspace);
 showWorkspace();

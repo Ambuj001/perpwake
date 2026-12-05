@@ -13,6 +13,20 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, no-transform");
   res.write("retry: 1000\n\n");
   const feed = openArbFeed(base);
+  // The BTC monitor shows Lighter REST snapshots. Receipt time is not an exchange timestamp.
+  const monitor = base === "BTC" && req.query.view === "monitor";
+  let lighter, poll, stopped = false;
+  async function sampleLighter() {
+    try {
+      const response = await fetch("https://mainnet.zklighter.elliot.ai/api/v1/orderBookOrders?market_id=1&limit=1", {cache:"no-store", signal:AbortSignal.timeout(3000)});
+      if (!response.ok) throw Error();
+      const {asks,bids} = await response.json();
+      const ask = Number(asks?.[0]?.price), bid = Number(bids?.[0]?.price);
+      lighter = Number.isFinite(ask) && bid > 0 && ask >= bid ? {bid,ask,received:Date.now(),currency:"USD"} : null;
+    } catch { lighter = null; }
+    if (!stopped) poll = setTimeout(sampleLighter,1500);
+  }
+  if (monitor) void sampleLighter();
   let timer, end;
   try {
     await new Promise((resolve) => {
@@ -36,6 +50,7 @@ export default async function handler(req, res) {
                   bid:b?.bid,ask:b?.ask,bidSize:b?.bidSize,askSize:b?.askSize,currency:b?.currency,
                 };
               }),
+              ...(monitor ? {lighterSnapshot:lighter} : {}),
               paired: routes.filter((r) => r.mode === "paired").slice(0, 5),
               lead: routes.filter((r) => r.mode === "lead").slice(0, 5),
             }) +
@@ -48,6 +63,8 @@ export default async function handler(req, res) {
     });
   } finally {
     clearInterval(timer);
+    stopped = true;
+    clearTimeout(poll);
     clearTimeout(end);
     feed.close();
     if (!res.destroyed) res.end();

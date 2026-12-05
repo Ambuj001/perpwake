@@ -110,7 +110,10 @@ export async function offerEmail(provider,logoutProvider,access,restore=false) {
 window.addEventListener("load",async()=>{
   const initial=revision;
   try{
-    if(!sessionStorage.getItem("perpwake.emailOwner"))return;
+    if(!sessionStorage.getItem("perpwake.emailOwner")){
+      const response=await fetch("/api/login",{cache:"no-store"});
+      if(!response.ok || !(await response.json()).address || initial!==revision)return;
+    }
     const {emailWallet}=await import("./email-wallet.js");
     const account=await emailWallet(process.env.PRIVY_APP_ID,true);
     if(account && revision===initial)await offerEmail(account.provider,account.logout,account.getAccessToken,true);
