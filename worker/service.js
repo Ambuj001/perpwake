@@ -1,4 +1,7 @@
 import {runRelay,relayConfig} from "./relay.js";
+import https from "node:https";
+import {readFileSync} from "node:fs";
+import {verifyOwnerSession} from "../api/login.js";
 import http from "node:http";
 import { DatabaseSync } from "node:sqlite";
 import { verifyMessage } from "viem";
@@ -58,8 +61,7 @@ for (const r of db.prepare("SELECT * FROM agents").all()) {
   );
   await start(r.id, JSON.parse(r.config), s);
 }
-http
-  .createServer(async (req, res) => {
+const serve = async (req, res) => {
     res.setHeader("Content-Type", "application/json");
     try {
       if (req.url === "/health")
@@ -73,6 +75,7 @@ http
       }
       const { message, signature } = JSON.parse(raw),
         m = JSON.parse(message);
+      if(process.env.REQUIRE_PRIVY==="1" && (await verifyOwnerSession(req.headers.cookie)).address !== m.owner?.toLowerCase())throw Error("Sign in to the owner profile.");
       if (
         m.domain !== "perpwake.vercel.app/shadow" ||
         (!allow.includes(m.owner.toLowerCase()) && !(process.env.PUBLIC_RELAY === "1" && m.config?.kind === "hosted-relay")) ||
@@ -149,8 +152,11 @@ http
       res.statusCode = 400;
       res.end(JSON.stringify({ error: e.message }));
     }
-  })
-  .listen(
+  };
+const server=process.env.SHADOW_TLS_CERT
+  ? https.createServer({cert:readFileSync(process.env.SHADOW_TLS_CERT),key:readFileSync(process.env.SHADOW_TLS_KEY)},serve)
+  : http.createServer(serve);
+server.listen(
     Number(process.env.PORT || 8788),
     process.env.BIND_HOST || "127.0.0.1",
   );

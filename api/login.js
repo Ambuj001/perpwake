@@ -54,3 +54,12 @@ export function loginHandler(subjectFor){return async function handler(req,res){
 }
 }
 export default loginHandler(privySubject);
+
+export async function verifyOwnerSession(cookieHeader){
+  const cookies=Object.fromEntries((cookieHeader||"").split(/; */).map(c=>c.split("=")));
+  const subject=await privySubject(cookies[tokenName]);
+  const p=decode(cookies[sessionName]);
+  const age=Date.now()-p.issued;
+  if(p.subject!==subject || !Number.isSafeInteger(age) || age<0 || age>lifetime*1000 || !await verifyMessage({address:p.address,message:message("https://perpwake.vercel.app",p),signature:p.signature}))throw Error("Sign in again.");
+  return {subject,address:p.address};
+}
