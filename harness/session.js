@@ -32,9 +32,10 @@ function record(j, message) {
   const entry = { time: Date.now(), message };
   j.log.push(entry);
   if (j.log.length > 50) j.log.shift();
+  const line = JSON.stringify({ ...entry, state: j.state }) + "\n";
   j.writes = j.writes
     .then(() =>
-      appendFile(j.file, JSON.stringify({ ...entry, state: j.state }) + "\n", {
+      appendFile(j.file, line, {
         mode: 0o600,
       }),
     )
@@ -138,9 +139,19 @@ export async function sessionAction(action, input, ask) {
     });
     j.phase = "observing";
     record(j, "Started local shadow session");
+    const recentMids = [];
     let next = Date.now() + 3000,
       reviewing = false;
     j.timer = setInterval(async () => {
+      const sampledAt = Date.now();
+      const mids = {};
+      for (const [venue, book] of Object.entries(j.runner.books)) {
+        const age = sampledAt - book.eventUs / 1000;
+        if (book.valid && age >= 0 && age <= config.fresh)
+          mids[venue] = (book.bid + book.ask) / 2;
+      }
+      recentMids.push({ sampledAt, mids });
+      if (recentMids.length > 30) recentMids.shift();
       if (j.phase === "closing") {
         if (!state.pos) finish(j);
         return;
@@ -211,6 +222,7 @@ export async function sessionAction(action, input, ask) {
               owner,
               copySource: source,
               books,
+              recentMidpoints: recentMids.slice(),
               reviewedAt: now,
               shadow: state,
             },
