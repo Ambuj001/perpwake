@@ -204,6 +204,8 @@ export function initStudio({
       (memory.messages?.length || 0) + " messages in local history.";
     $("forgetChat").disabled = !memory.messages?.length || Boolean(active);
     $("provider").value = provider();
+    $("providerHelp").textContent=({codex:"Sign in with codex login on the computer running your connector.",claude:"Open Claude Code on the connector computer and sign in.",compatible:"Set PERPWAKE_MODEL_BASE_URL and PERPWAKE_MODEL on the connector computer. Set the API key there if required."})[provider()];
+    $("hcsCheck").disabled=!token;
     $("pairState").textContent =
       pairText ||
       (connected()
@@ -402,7 +404,41 @@ export function initStudio({
     if(!token || !getOwner())throw Error("Pair your local connector first.");
     return call("/hedera/"+action,token,{owner:getOwner(),...body},AbortSignal.timeout(40000));
   }
+  const mirror="https://mainnet-public.mirrornode.hedera.com/api/v1";
+  let revision=0;
+  $("hederaAccount").onclick=async()=>{
+    const owner=getOwner(), scope=revision;
+    if(!owner){openWallet();return;}
+    const out=$("mirrorAccount");out.textContent="Looking up account…";
+    try{
+      const r=await fetch(mirror+"/accounts/"+encodeURIComponent(owner),{signal:AbortSignal.timeout(8000)});
+      if(r.status===404){if(scope===revision)out.textContent="No mainnet account found for this wallet.";return;}
+      if(!r.ok)throw Error();
+      const account=await r.json();
+      if(scope===revision)out.textContent=account.account+" · "+(Number(account.balance.balance)/1e8).toLocaleString()+" HBAR";
+    }catch{if(scope===revision)out.textContent="Mirror node unavailable. Try again.";}
+  };
+  const verifier=$("mirrorVerify");
+  let check=0;
+  verifier.oninput=()=>{check++;$("mirrorResult").textContent="";};
+  verifier.onsubmit=async event=>{
+    event.preventDefault();
+    const request=++check, out=$("mirrorResult"), {topic,sequence,payer,journal}=verifier.elements;
+    const file=journal.files[0], topicId=topic.value, seq=sequence.value, payerId=payer.value;
+    if(!file || file.size>32*1024*1024){out.textContent="Choose a journal up to 32 MB.";return;}
+    out.textContent="Checking mainnet receipt…";
+    try{
+      const bytes=await crypto.subtle.digest("SHA-256",await file.arrayBuffer());
+      const digest=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,"0")).join("");
+      const r=await fetch(mirror+"/topics/"+topicId+"/messages/"+seq,{signal:AbortSignal.timeout(8000)});
+      if(!r.ok)throw Error(r.status===404?"Receipt not found.":"Mirror node unavailable.");
+      const m=await r.json(), expected=JSON.stringify({schema:"perpwake.execution.v1",sha256:digest});
+      if(m.topic_id!==topicId || String(m.sequence_number)!==seq || m.payer_account_id!==payerId || atob(m.message)!==expected)throw Error("Receipt does not match the journal and payer.");
+      if(request===check)out.textContent="Journal matched · consensus timestamp "+m.consensus_timestamp;
+    }catch(error){if(request===check)out.textContent=error.message;}
+  };
   function resetHedera(){
+    revision++;check++;verifier.reset();$("mirrorAccount").textContent="";$("mirrorResult").textContent="";
     $("hcsJournals").replaceChildren();
     $("hcsStatus").textContent="";
   }
@@ -455,6 +491,10 @@ export function initStudio({
         }
       }
     }catch(e){if(key()===scope)$("hcsStatus").textContent=e.message;}
+  };
+  $("copyConnector").onclick=async()=>{
+    try{await navigator.clipboard.writeText($("connectorCommand").textContent);$("pairState").textContent="Command copied.";}
+    catch{$("pairState").textContent="Select and copy the start command above.";}
   };
   $("provider").onchange = (e) => {
     cancel();
