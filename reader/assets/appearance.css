@@ -662,3 +662,18 @@ thead th,
 #arbAccounts label {display:flex;align-items:center;gap:8px}#arbAccounts input {width:auto}.terminal [hidden],.work [hidden],.directory [hidden] {display:none!important}
 @media(max-width:760px){.scanner-split{grid-template-columns:1fr}.route-intro h2 br{display:none}.arb-hero .intro h1{font-size:clamp(3.2rem,11vw,5rem)}}
 @media(max-width:420px){.route-board{padding:14px}.route-leg .market-mark{width:16px;height:16px}.route-row{gap:5px}.route-leg small{font-size:.69rem}}
+
+#vault {width:min(350px,calc(100vw - 24px))}
+#vault h2 {font-size:1.25rem;letter-spacing:-.035em;margin-bottom:18px}
+#vault label {display:block;color:var(--muted);font-size:.82rem;margin:8px 0 4px}
+#vault .controls {grid-template-columns:minmax(0,1fr) auto;margin:4px 0 10px}
+#vault #connectQR,#vault #changeWallet,#vault #leaveQR,#vault #recover {background:var(--canvas);color:var(--ink);border:1px solid var(--line)}
+#vault #connectQR {width:100%;display:flex;justify-content:space-between;align-items:center}
+#vault #connectQR span {color:var(--muted);font-weight:400}
+#vault #walletStatus {font-size:.93rem;font-variant-numeric:tabular-nums}
+#vault p:empty {display:none}
+#vault details {margin:14px 0 0;border:0;border-top:1px solid var(--line);background:transparent;border-radius:0;padding:12px 0 0}
+#vault summary {font-size:.9rem;cursor:pointer;padding:0}
+#vault #changeWallet,#vault #leaveQR {padding:6px 12px;min-height:32px;font-size:.8rem}
+#vault #transaction {overflow-wrap:anywhere}
+#vault #copyVault {background:transparent;color:var(--action);padding:0;border:0;font-size:.82rem;min-height:28px}

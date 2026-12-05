@@ -742,6 +742,12 @@ const studio = initStudio({
 window.addEventListener("ownerchange", async ({ detail }) => {
   resetAgents(!owner);
   owner = detail;
+  $("vaultTitle").textContent=detail?"Connected wallet":"Connect wallet";
+  $("walletPicker").hidden=Boolean(detail);
+  $("changeWallet").hidden=!detail;
+  $("bank").open=false;
+  $("deploy").hidden=$("moneyActions").hidden=$("switchFunding").hidden=true;
+  $("amount").value="";
   studio.reset();
   if (!detail) return;
   store = "perpwake.agents.v1." + detail.address.toLowerCase();
@@ -763,9 +769,11 @@ window.addEventListener("ownerchange", async ({ detail }) => {
   $("bank").hidden = false;
   if (BigInt(detail.chain) !== 11155111n) {
     $("vaultInfo").textContent =
-      "Switch to Sepolia in your wallet to create or fund a Safe.";
+      "Test funds use Sepolia test ETH.";
+    $("switchFunding").hidden=false;
     return;
   }
+  $("vaultInfo").textContent="Checking test vault…";
   session = bank(detail);
   await balance();
 });
@@ -773,13 +781,15 @@ async function balance() {
   const n = generation;
   try {
     const t = await session.info(0);
-    if (n === generation)
+    if (n === generation) {
+      $("deploy").hidden=t.deployed; $("moneyActions").hidden=!t.deployed;
+      $("vaultInfo").title=t.address;
       $("vaultInfo").textContent = t.deployed
-        ? "Operating Safe " + t.address + " · " + t.eth + " test ETH"
-        : "Ready to create your owner-controlled operating Safe.";
+        ? "Balance · " + t.eth + " test ETH"
+        : "Create a vault to deposit test ETH.";
+    }
   } catch (e) {
-    if (n === generation)
-      $("vaultInfo").textContent = e.shortMessage || e.message;
+    if (n === generation) { $("deploy").hidden=$("moneyActions").hidden=true; $("vaultInfo").textContent=e.shortMessage || e.message; }
   }
 }
 setInterval(() => {
@@ -806,6 +816,22 @@ async function act(fn) {
     locked = false;
   }
 }
+$("copyVault").onclick=async()=>{
+  const address=$("vaultInfo").title;
+  try{await navigator.clipboard.writeText(address);$("transaction").textContent="Vault address copied.";}
+  catch{$("transaction").textContent=address;}
+};
+$("switchFunding").onclick=async()=>{
+  const current=owner;
+  if(!current)return;
+  const selection=$("wallet").value;
+  $("switchFunding").disabled=true;
+  try{
+    await current.provider.request({method:"wallet_switchEthereumChain",params:[{chainId:"0xaa36a7"}]});
+    if($("wallet").value===selection && (!owner || owner===current))$("connectWallet").click();
+  }catch{if(current===owner)$("transaction").textContent="Select Sepolia in your wallet to continue.";}
+  finally{$("switchFunding").disabled=false;}
+};
 $("deploy").onclick = () => act((s) => s.deploy(0));
 $("fund").onclick = () => act((s) => s.move(null, 0, $("amount").value));
 $("recover").onclick = () => act((s) => s.move(0, null, $("amount").value));
@@ -915,11 +941,7 @@ $("agents").onclick = (e) => {
   });
 };
 const key = process.env.MAGIC_PUBLISHABLE_KEY;
-if (!key) {
-  $("emailConnect").disabled = true;
-  $("emailConnect").textContent = "Email setup pending";
-  $("email").disabled = true;
-}
+$("emailOption").hidden=!key;
 $("emailConnect").onclick = async () => {
   try {
     if (!$("email").value || !$("email").reportValidity()) return;

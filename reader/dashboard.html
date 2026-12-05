@@ -122,43 +122,23 @@
       </dialog>
       <dialog id="vault" aria-labelledby="vaultTitle">
         <button class="close-wallet" aria-label="Close wallet" type="button">×</button>
-        <h2 id="vaultTitle">Operating wallet</h2>
-        <p>
-          Connect your owner wallet to manage a dedicated Sepolia Safe. Funding
-          and allocations use test ETH. Arcus balances belong to the
-          tracked account.
-        </p>
-        <div class="controls">
-          <select id="wallet" aria-label="EVM wallet">
-            <option>No browser wallet detected</option></select
-          ><button id="connectWallet" disabled>Connect wallet</button
-          ><input
-            id="email"
-            aria-label="Email address"
-            type="email"
-            placeholder="Email address"
-          /><button id="emailConnect">Continue with email</button>
+        <h2 id="vaultTitle">Connect wallet</h2>
+        <div id="walletPicker">
+          <div id="browserOption" hidden><label for="wallet">Browser wallet</label><div class="controls"><select id="wallet"></select><button id="connectWallet" disabled>Connect</button></div></div>
+          <button id="connectQR" type="button">WalletConnect <span>QR or mobile ↗</span></button>
+          <details id="emailOption" hidden><summary>Use email</summary><label for="email">Email address</label><input id="email" type="email" autocomplete="email"><button id="emailConnect">Continue</button></details>
+          <div id="relaySettings" hidden><label for="relayProject">Public Reown project ID</label><input id="relayProject" maxlength="32" spellcheck="false" autocomplete="off"><a href="https://dashboard.reown.com/" target="_blank" rel="noreferrer">Get project ID ↗</a></div>
         </div>
-        <button type="button" id="connectQR">WalletConnect · QR or mobile</button>
+        <p id="walletStatus" role="status"></p>
+        <button type="button" id="changeWallet" hidden>Change wallet</button>
         <button type="button" id="leaveQR" hidden>Disconnect WalletConnect</button>
-        <div id="relaySettings" hidden><label for="relayProject">Public Reown project ID</label><input id="relayProject" maxlength="32" spellcheck="false" autocomplete="off"><a href="https://dashboard.reown.com/" target="_blank" rel="noreferrer">Get project ID ↗</a></div>
-        <p id="walletStatus" role="status">Choose your wallet.</p>
-        <div id="bank" hidden>
-          <strong id="vaultInfo"></strong>
-          <div class="controls">
-            <button id="deploy">Create operating Safe</button
-            ><input
-              id="amount"
-              aria-label="Test ETH amount"
-              type="number"
-              min="0"
-              step="any"
-              placeholder="Amount in test ETH"
-            /><button id="fund">Fund Safe</button
-            ><button id="recover">Return to owner</button>
-          </div>
+        <details id="bank" hidden><summary>Manage test funds</summary>
+          <p id="vaultInfo" role="status"></p>
+          <button id="switchFunding" hidden>Switch to Sepolia</button>
+          <button id="deploy" hidden>Create test vault</button>
+          <div id="moneyActions" hidden><button id="copyVault" type="button">Copy vault address</button><label for="amount">Amount in test ETH</label><input id="amount" type="number" min="0" step="any" inputmode="decimal"><div class="controls"><button id="fund">Deposit</button><button id="recover">Withdraw</button></div></div>
           <p id="transaction" role="status"></p>
-        </div>
+        </details>
       </dialog>
       <section class="panel setup" id="setup">
         <h2>Strategy settings</h2>

@@ -12,8 +12,8 @@ function offer(name, provider) {
   list.add(new Option(String(name).slice(0, 80), String(wallets.length)));
   wallets.push(provider);
   if (wallets.length === 1) {
+    document.getElementById("browserOption").hidden = false;
     button.disabled = false;
-    status.textContent = "Choose the wallet you want to connect.";
   }
 }
 window.addEventListener("eip6963:announceProvider", ({ detail }) => {
@@ -31,9 +31,10 @@ function reset() {
   unsubscribe();
   unsubscribe = () => {};
   button.disabled = !wallets.length;
-  status.textContent =
-    "Choose Connect wallet to refresh the address and network.";
+  status.textContent = "";
+  status.removeAttribute("title");
 }
+document.getElementById("changeWallet").onclick=reset;
 list.addEventListener("change", reset);
 button.addEventListener("click", () => connect(wallets[Number(list.value)]));
 async function connect(provider) {
@@ -89,8 +90,9 @@ async function connect(provider) {
         ? "Hedera testnet"
         : id === 11155111n
           ? "Sepolia"
-          : "Chain " + id;
-    status.textContent = accounts[0] + " · " + network;
+          : id === 1n ? "Ethereum" : "Chain " + id;
+    status.textContent = accounts[0].slice(0,6)+"…"+accounts[0].slice(-4)+" · "+network;
+    status.title=accounts[0];
     window.dispatchEvent(
       new CustomEvent("ownerchange", {
         detail: { address: accounts[0], provider, chain },
