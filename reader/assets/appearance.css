@@ -604,3 +604,4 @@ thead th,
 .studio-links strong {font-size:20px;color:var(--ink)}
 .studio-links span {color:var(--muted);font-size:14px}
 .studio-links a:hover {background:var(--pale)}
+.directory{padding-block:28px}.directory>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.directory input{padding:10px 14px}.directory output{display:block;color:var(--muted);margin:10px 0}.market-scroll{overflow:auto;max-height:490px;border:1px solid var(--line);border-radius:12px}.market-scroll table{width:100%;white-space:nowrap;font-variant-numeric:tabular-nums;border-collapse:collapse}.market-scroll td,.market-scroll th{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}.market-scroll th{position:sticky;top:0;background:var(--surface)}.market-scroll a{color:var(--violet)}

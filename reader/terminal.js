@@ -4,16 +4,17 @@ import { fillTape } from "./assets/fill-tape.js";
 const $ = (id) => document.getElementById(id);
 pixelWake($("workspaceWake"));
 const pages = {
+  directory:"Arcus markets",
   live: "Live market",
-  shadow: "ANT shadow result",
+
   market: "Market replay",
-  signals: "Opportunities",
-  probability: "Probability lab",
+
+
   orders: "Orders & fills",
   agents: "Agent arena",
   factors: "Market factors",
   hedge: "Spread calculator",
-  portfolio: "Portfolio",
+
   strategy: "Strategy studio",
   risk: "Risk controls",
 };
@@ -47,6 +48,7 @@ const tiles = (items) =>
     )
     .join("") +
   "</div>";
+let listingNames=[],liveSelection=new URLSearchParams(location.search).get("market"), replaySelection;
 let data,
   index = 0,
   interval,
@@ -295,28 +297,7 @@ function journal() {
 }
 function arena() {
   return (
-    panel("Your agent studio",studioLinks()) +
-    panel(
-      "Agent comparison",
-      table(
-        ["Agent / policy", "Run", "Return", "Fees"],
-        [
-          ["Qwen3 Max", "Alpha Arena S1", "+20.3%", "$1,669"],
-          ["DeepSeek Chat V3.1", "Alpha Arena S1", "+6.9%", "$719"],
-          [
-            "PerpWake · deterministic",
-            "ANT event100",
-            "No closed trades",
-            "$0",
-          ],
-        ],
-      ) +
-        "<p>Season estimates from the supplied benchmark, 17 Oct–3 Nov 2025. Runs cover different periods. PerpWake returns here cover only the recorded deterministic study.</p>",
-    ) +
-    panel(
-      "Execution architecture",
-      '<p>Compare model proposals with fixed rules, then review deterministic risk and lifecycle decisions. Reference implementations: <a href="https://github.com/HammerGPT/Hyper-Alpha-Arena">Hyper Alpha Arena</a>, <a href="https://github.com/hummingbot/hummingbot">Hummingbot</a> and <a href="https://github.com/hummingbot/condor">Condor</a>.</p>',
-    )
+    panel("Your agent studio",studioLinks())
   );
 }
 function settings(risk) {
@@ -736,7 +717,9 @@ function draw() {
   stopTape = null;
   const page = Object.hasOwn(pages, location.hash.slice(1))
     ? location.hash.slice(1)
-    : "live";
+    : "directory";
+  $("arcusDirectory").hidden=page!=="directory";
+  $("screen").hidden=page==="directory";
   $("title").textContent = pages[page];
   $("tabs").innerHTML = Object.entries(pages)
     .map(
@@ -750,7 +733,15 @@ function draw() {
         "</a>",
     )
     .join("");
+  if(page==="live" || page==="market"){
+    const options=page==="live" && listingNames.length?listingNames:Object.keys(data.series).sort();
+    const selected=page==="live"?liveSelection:replaySelection;
+    $("symbol").replaceChildren(...options.map(m=>new Option(m,m)));
+    $("symbol").value=options.includes(selected)?selected:options.includes("BTC-USD")?"BTC-USD":options[0];
+    if(page==="market" && !series()[index])index=series().length-1;
+  }
   $("symbol").parentElement.hidden = !["live", "market"].includes(page);
+  if(page==="directory"){stopLive();$("notice").textContent="Exchange listings · refreshed every 15 seconds";return;}
   if (page === "live") {
     startLive();
     return;
@@ -782,7 +773,7 @@ function draw() {
       : page === "signals" || page === "probability"
         ? runView(page === "probability")
         : page === "orders"
-          ? panel("Tracked wallet · latest Arcus fills", '<p>0x00cb…aad1 · refreshed every 12 seconds</p><div class="history-list" id="walletTape">Loading fills…</div>') + journal()
+          ? panel("Tracked wallet · latest Arcus fills", '<p>0x00cb…aad1 · refreshed every 12 seconds</p><div class="history-list" id="walletTape">Loading fills…</div>')
           : page === "agents"
             ? arena()
             : page === "factors"
@@ -877,12 +868,13 @@ try {
   data = await res.json();
   for (const k of Object.keys(data.series).sort())
     $("symbol").add(new Option(k, k));
-  $("symbol").value = "ANT-USD";
+  $("symbol").value = Object.hasOwn(data.series,"BTC-USD")?"BTC-USD":$("symbol").options[0].value;
   index = series().length - 1;
   draw();
+  fetch("/api/markets").then(r=>r.json()).then(j=>{listingNames=j.markets.filter(m=>m.product==="Perpetual").map(m=>m.marketDisplayName).sort();if(location.hash==="#live")draw();}).catch(()=>{});
   $("symbol").onchange = () => {
     stop();
-    index = series().length - 1;
+    if(location.hash==="#market"){replaySelection=symbol();index=series().length-1;}else liveSelection=symbol();
     draw();
   };
   window.onhashchange = () => {

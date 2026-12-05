@@ -35,8 +35,8 @@
             <section id="pane-profile"><small>Strategy</small><h3 id="profileMode"></h3><p id="profileBrief"></p><dl id="profileStats"></dl>
               <button id="configureAgent" class="studio-secondary">Configure strategy</button>
               <div class="session-control"><h3>Autonomous session</h3><p>15 minutes of paper trading on this device. Your harness can review the evidence up to three times. Keep the connector running.</p><button id="runLocal">Start local shadow session</button><button id="stopLocal" class="studio-secondary" hidden>Stop session</button><p id="localStatus" role="status"></p></div></section>
-            <section id="pane-harness" hidden><label for="provider">Local harness</label><select id="provider"><option value="codex">Codex</option><option value="claude">Claude Code</option></select>
-              <p>Run the connector from your PerpWake checkout on this device with your chosen CLI signed in.</p><code>npm run agent:connect</code>
+            <section id="pane-harness" hidden><label for="provider">Model connection</label><select id="provider"><option value="compatible">My model endpoint</option><option value="codex">Codex</option><option value="claude">Claude Code</option></select>
+              <p>Run the connector from your PerpWake checkout on this device with your model endpoint configured or your CLI signed in.</p><code>npm run agent:connect</code>
               <label for="pairCode">Pairing code</label><input type="password" id="pairCode" maxlength="100" autocomplete="off">
               <button id="pairHarness">Pair harness</button><button id="disconnectHarness" class="studio-secondary" hidden>Disconnect</button>
               <p id="pairState" role="status"></p><a href="https://github.com/Ambuj001/perpwake/blob/main/harness/README.md" target="_blank" rel="noreferrer">Connection guide ↗</a></section>

@@ -26,7 +26,7 @@ function decimal(value) {
   return typeof value === 'string' && /^\d+(\.\d+)?$/.test(value) ? Number(value) : NaN;
 }
 
-export function normalize({ v: venue, recv: receivedAtMs, msg }, {terminal = false} = {}) {
+export function normalize({ v: venue, recv: receivedAtMs, msg }, {terminal = false, listedArcusMarket = null} = {}) {
   if (!venues.includes(venue) || !msg || !Number.isSafeInteger(receivedAtMs) || receivedAtMs < 0) {
     throw new Error('Invalid recorder envelope');
   }
@@ -64,7 +64,7 @@ export function normalize({ v: venue, recv: receivedAtMs, msg }, {terminal = fal
     [bid, bidSize] = c.b?.[0] ?? [];
     [ask, askSize] = c.a?.[0] ?? [];
   }
-  if (!Object.hasOwn(markets, market) && !(terminal && Object.hasOwn(terminalSymbols, market))) throw new Error('Unmapped instrument');
+  if (!Object.hasOwn(markets, market) && !(terminal && (Object.hasOwn(terminalSymbols, market) || (venue === 'Arcus' && market && market === listedArcusMarket)))) throw new Error('Unmapped instrument');
   if (!Number.isSafeInteger(sequence) || sequence < 0 || !Number.isSafeInteger(eventUs) || eventUs < 0) {
     throw new Error('Invalid venue time or update ID');
   }

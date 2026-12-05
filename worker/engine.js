@@ -18,7 +18,7 @@ export function validate(c) {
     c.mandate &&
     (!["long", "short", "hold"].includes(c.mandate.posture) ||
       !Number.isSafeInteger(c.mandate.until) ||
-      !["claude", "codex"].includes(c.mandate.provider))
+      !["claude", "codex", "compatible"].includes(c.mandate.provider))
   )
     throw Error("Invalid harness mandate");
   for (const [k, min, max] of [

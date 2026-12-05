@@ -307,7 +307,7 @@ const fields = [
   [
     "market",
     "Instrument",
-    ["ANT-USD", "NEAR-USD", "AMD-USD", "SKHY-USD", "RKLB-USD"],
+    ["NEAR-USD", "AMD-USD", "SKHY-USD", "RKLB-USD", "ANT-USD"],
   ],
   [
     "direction",

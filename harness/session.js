@@ -108,7 +108,7 @@ export async function sessionAction(action, input, ask) {
   };
   if (
     config.strategy !== expected[input.profile] ||
-    !["codex", "claude"].includes(input.provider) ||
+    !["codex", "claude", "compatible"].includes(input.provider) ||
     !/^0x[0-9a-f]{40}$/i.test(input.tracked) ||
     !(Number(config.allocation) <= 10000)
   )

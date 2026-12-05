@@ -160,7 +160,7 @@ export function initStudio({
     $("pairHarness").disabled = Boolean(pairing);
     $("disconnectHarness").hidden = !token;
     $("chatConnection").textContent = connected()
-      ? (provider() === "codex" ? "Codex" : "Claude Code") + " · paired"
+      ? ($("provider").selectedOptions[0]?.textContent || provider()) + " · paired"
       : "Connect harness";
     $("chatStatus").textContent = active
       ? "Reading context and waiting for the harness…"
@@ -389,7 +389,7 @@ export function initStudio({
       $("pairCode").value = "";
       pairText = connected()
         ? "Paired. Send a message to check model access."
-        : "Selected CLI was not found on this device.";
+        : "Selected connection is unavailable. Check the endpoint settings or CLI installation.";
     } catch (e) {
       if (!controller.signal.aborted) {
         token = "";

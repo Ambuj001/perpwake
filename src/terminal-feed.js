@@ -1,7 +1,7 @@
 import { bybitSymbol, normalize, terminalSymbols } from "./market-data.js";
 
-export function openMarket(market, onBook, onStatus) {
-  if (!Object.hasOwn(terminalSymbols, market))
+export function openMarket(market, onBook, onStatus, listedArcusMarket = false) {
+  if (!listedArcusMarket && !Object.hasOwn(terminalSymbols, market))
     throw Error("Unsupported market");
   const symbol = terminalSymbols[market];
   const sources = [
@@ -10,7 +10,7 @@ export function openMarket(market, onBook, onStatus) {
       "wss://api.arcus.xyz/v1/ws",
       { type: "subscribe", channel: "bbo", id: market },
     ],
-    [
+    ...(symbol ? [[
       "Binance",
       "wss://fstream.binance.com/public/stream?streams=" +
         symbol.toLowerCase() +
@@ -20,7 +20,7 @@ export function openMarket(market, onBook, onStatus) {
       "Bybit",
       "wss://stream.bybit.com/v5/public/linear",
       { op: "subscribe", args: ["orderbook.1." + bybitSymbol(market)] },
-    ],
+    ]] : []),
   ];
   let stopped = false;
   const cleanups = sources.map(([venue, url, subscription]) => {
@@ -42,7 +42,7 @@ export function openMarket(market, onBook, onStatus) {
           }
           const q = normalize(
             { v: venue, recv: Date.now(), msg },
-            { terminal: true },
+            { terminal: true, listedArcusMarket: listedArcusMarket ? market : null },
           );
           if (q.market !== market || q.sequence === lastSequence) return;
           lastSequence = q.sequence;
