@@ -15,6 +15,9 @@
       "regions": [
         "fra1"
       ]
+    },
+    "api/shadow.js": {
+      "includeFiles": "worker/nodaroo-public.pem"
     }
   },
   "redirects": [

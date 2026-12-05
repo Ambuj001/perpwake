@@ -1,21 +1,37 @@
-export default async function handler(req, res) {
-  if (req.method !== "POST") return res.status(405).end();
-  const url = process.env.SHADOW_WORKER_URL;
-  if (!url)
-    return res
-      .status(503)
-      .json({ error: "Persistent shadow host is not connected." });
-  try {
-    const r = await fetch(new URL("/command", url), {
-      method: "POST",
-      redirect: "error",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(req.body),
-      signal: AbortSignal.timeout(7000),
+import https from "node:https";
+import {readFileSync} from "node:fs";
+import {verifyOwnerSession} from "./login.js";
+
+const origin="https://us4.nodaroo.fun:25600";
+const ca=readFileSync(new URL("../worker/nodaroo-public.pem",import.meta.url));
+
+function relay(path,body,cookie){
+  return new Promise((resolve,reject)=>{
+    const req=https.request(new URL(path,origin),{ca,method:body?"POST":"GET",
+      signal:AbortSignal.timeout(7000),headers:body?{"Content-Type":"application/json",cookie}:{}},response=>{
+      let data="";
+      response.on("error",reject);
+      response.on("data",chunk=>{data+=chunk;if(data.length>250000)response.destroy(Error("Response too large"));});
+      response.on("end",()=>{try{resolve({status:response.statusCode,value:JSON.parse(data)});}catch(e){reject(e);}});
     });
-    res.setHeader("Cache-Control", "no-store");
-    return res.status(r.status).json(await r.json());
-  } catch {
-    return res.status(503).json({ error: "Shadow worker unavailable." });
-  }
+    req.on("error",reject);
+    req.end(body);
+  });
+}
+export default async function handler(req,res){
+  res.setHeader("Cache-Control","private, no-store");
+  try{
+    if(req.method==="GET"){
+      const r=await relay("/health");
+      return res.status(r.status).json(r.value);
+    }
+    if(req.method!=="POST")return res.status(405).end();
+    if(req.headers.origin!=="https://perpwake.vercel.app")return res.status(403).end();
+    const cookie=(req.headers.cookie||"").split(/;\s*/).filter(c=>/^__Host-pw-(privy|session)=/.test(c)).join("; ");
+    let owner;
+    try{owner=(await verifyOwnerSession(cookie)).address;}catch{return res.status(401).json({error:"Sign in with Privy."});}
+    if(JSON.parse(req.body.message).owner?.toLowerCase()!==owner)return res.status(403).end();
+    const r=await relay("/command",JSON.stringify(req.body),cookie);
+    return res.status(r.status).json(r.value);
+  }catch{return res.status(503).json({error:"Shadow worker unavailable."});}
 }
