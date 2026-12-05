@@ -33,9 +33,10 @@ function concentrated(state,input,amount){
   if(down?Number(next)<=edge*(1+1e-10):Number(next)>=edge*(1-1e-10))throw Error("Quote crosses tick interval");
   return down?L*(price-next)/Q:L*Q*(next-price)/(next*price);
 }
-export async function sampleHedera(){
+export async function sampleHedera(size=50){
+  if(!Number.isSafeInteger(size)||size<=0||size>10000)throw Error("Invalid shadow size");
   const {blocks}=await json(mirror+"/blocks?limit=1&order=desc");
-  const head=blocks[0],block="0x"+head.number.toString(16), amount=50000000n;
+  const head=blocks[0],block="0x"+head.number.toString(16), amount=BigInt(size)*1000000n;
   if(Date.now()/1000-Number(head.timestamp.to)>30)throw Error("Hedera mirror block is stale");
   const slip=n=>n*9990n/10000n; // ten basis points per leg, in addition to pool price impact
   const [[price,tick],liquidity,spacing]=await Promise.all(["slot0","liquidity","tickSpacing"].map(name=>read(block,3964804,poolAbi,name)));
@@ -53,5 +54,5 @@ export async function sampleHedera(){
       rows.push({route,fee,afterSlippageUSDC:Number(final)/1e6,marginBeforeGasUSDC:Number(final-amount)/1e6});
     }catch(e){rows.push({route,fee,unavailable:e.message.slice(0,80)});}
   }
-  return {block:head.number,consensusTime:head.timestamp.to,startingUSDC:50,slippageBpsPerLeg:10,rows};
+  return {block:head.number,consensusTime:head.timestamp.to,startingUSDC:size,slippageBpsPerLeg:10,rows};
 }

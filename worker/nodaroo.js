@@ -13,3 +13,5 @@ process.env.SHADOW_TLS_KEY=key;
 process.env.REQUIRE_PRIVY="1";
 console.log("Relay TLS fingerprint",new X509Certificate(readFileSync(cert)).fingerprint256);
 await import("./service.js");
+const {recordSpot}=await import("./hedera-session.js");
+void recordSpot(join(dir,"hedera-shadow-size-study-01.ndjson")).catch(error=>console.error("Spot session:",error.message));
