@@ -114,8 +114,8 @@ async function connect(provider, restore=false) {
     if(version!==revision)return;
     const id = BigInt(chain);
     const network =
-      id === 296n
-        ? "Hedera testnet"
+      id === 295n
+        ? "Hedera mainnet"
         : id === 11155111n
           ? "Sepolia"
           : id === 1n ? "Ethereum" : "Chain " + id;
@@ -197,7 +197,7 @@ qr.addEventListener("click", async () => {
         timeout,
         EthereumProvider.init({
           projectId,
-          optionalChains: [1, 11155111, 42161, 8453, 296, 295],
+          optionalChains: [1, 42161, 8453, 295],
           showQrModal: true,
           metadata: {
             name: "PerpWake",

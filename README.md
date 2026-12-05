@@ -4,6 +4,9 @@ PerpWake compares executable prices across perpetual DEXs. **Relay** evaluates t
 
 **December 5, 2026 · Mainnet connector update.** Relay looks for price gaps. Vector follows a rise or fall confirmed across venues. Both can use dedicated Hyperliquid, Lighter, Aster, edgeX, GRVT and Paradex accounts after private checks and an owner signature. [Account setup and verification](harness/README.md#mainnet-setup)
 
+The [Profile](https://perpwake.vercel.app/dashboard.html#profile) holds wallet access, connector pairing, exchange configuration status, agent memory and Hedera mainnet journal receipts. The local connector supports HCS publication with a signed fee cap and Mirror Node verification. Historical research commands and recordings below use their original networks. [Hedera mainnet setup](harness/README.md#hedera-mainnet)
+
+
 The original Arcus recorder independently reproduces its decisions for BTC, ETH, SOL, XRP, DOGE and the NVDA equity-linked perpetual.
 
 [Owner setup and requirements](docs/operator-setup.md) · [Hosted session reader](https://perpwake.vercel.app) · [How the three sponsors work](docs/sponsor-agent.md) · [End-product diagram](docs/end-product.svg) · [Architecture and research](HACKATHON-PRD.md) · [ETHGlobal audit and AI attribution](docs/event-audit.md) · [Design references](docs/design-references.md) · [MIT license](LICENSE)
@@ -89,7 +92,7 @@ The original team software is MIT-licensed. Third-party market data, partner API
 The [independent QA record](docs/evidence/independent-qa.md) covers replay integrity, risk controls, anonymous access and sponsor receipts. The public Vercel reader supports wallet-free report access and optional EIP-6963 browser-wallet selection. Connection reads the address and chain. Native Hedera operations use the separate owner signing workflow. In the exported reader, choose **Inspect market** to see both spot quote amounts, the source block and the count of decisions held for stale data or costs.
 
 
-The [overview and recording archive](https://perpwake.vercel.app/) lead into the [research desk](https://perpwake.vercel.app/sessions.html). Select a market to inspect control decisions and both onchain spot quotes. The [operator tools](https://perpwake.vercel.app/operators.html) provide Sepolia ENS discovery and optional browser-wallet connection. Existing root URLs with a session digest continue to open the matching report.
+The [overview and recording archive](https://perpwake.vercel.app/) lead into the [research desk](https://perpwake.vercel.app/sessions.html). Select a market to inspect control decisions and both onchain spot quotes. Use [Profile](https://perpwake.vercel.app/dashboard.html#profile) for current connections and mainnet receipt checks. Existing root URLs with a session digest continue to open the matching report.
 
 Vercel runs `npm run build` and serves `dist/`. The build checks the indexed report and audit hashes in `reader/release/`. To publish a new set of recordings, first run `npm run reader:export -- <new-directory> <session-directory> [...]` against the raw sessions. Use the resulting `data/` contents as the next release snapshot. Git builds and raw-session exports share the same page renderer.
 

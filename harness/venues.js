@@ -110,6 +110,7 @@ export async function clientFor(id, owner) {
   if (config.owner && config.owner.toLowerCase() !== owner.toLowerCase())
     fail("Local venue owner changed.");
   const v = config.venues?.[id] || {};
+  if(v.sandbox)fail("This connector requires a mainnet exchange account.");
   const key = owner + "/" + id;
   const fingerprint = createHash("sha256").update(JSON.stringify(v)).digest("hex");
   if (clients.get(key)?.fingerprint !== fingerprint) {

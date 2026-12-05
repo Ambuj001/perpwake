@@ -144,11 +144,12 @@ export function initStudio({
     const {message}=await call("/venues/challenge",code,{owner},AbortSignal.timeout(12000));
     const signature=await sign(message);
     if(scope!==key())throw Error("Profile changed during pairing.");
-    const {grant}=await call("/venues/unlock",code,{owner,signature},AbortSignal.timeout(12000));
+    const access=await call("/venues/unlock",code,{owner,signature},AbortSignal.timeout(12000));
     if(scope!==key())throw Error("Profile changed during pairing.");
-    identity={owner,grant};
+    identity={owner,grant:access.grant};
     const result=await call("/connect",code,{},AbortSignal.timeout(12000));
     if(result.owner!==owner || scope!==key())throw Error("Update your connector and pair the signed-in profile.");
+    launch.linkedAccounts(owner,access);
     token=code;installed=result.providers;pairText="Connector paired.";render();
   }
   const launch=initLaunch({
@@ -157,7 +158,7 @@ export function initStudio({
     ready:connected,pair:pairCode,api(path,payload){
       if(!token) throw Error("Enter the pairing code printed by the local connector.");
       return call(path,token,payload,AbortSignal.timeout(45000));
-    },started(s){localSession=s;write({events:event("Started "+(s.purpose || "shadow")+" session · "+s.market)});render();choosePane("profile");}
+    },started(s){location.hash="studio";localSession=s;write({events:event("Started "+(s.purpose || "shadow")+" session · "+s.market)});render();choosePane("profile");}
   });
   function choosePane(next) {
     pane = next;
@@ -181,6 +182,7 @@ export function initStudio({
     [...$("roster").children].forEach((b, i) =>
       b.setAttribute("aria-pressed", String(i === selected)),
     );
+    $("profileAgent").value=p.id;
     $("chatTitle").textContent = p.name;
     $("profileMode").textContent = p.tagline;
     $("profileBrief").textContent = p.brief;
@@ -270,7 +272,7 @@ export function initStudio({
           s.phase,
           s.provider,
           s.market,
-          s.purpose === "orders" ? "Mainnet orders" : s.purpose === "test" ? "Testnet order" : s.purpose === "reduce" ? "Reduce only" : s.purpose === "observe" ? "Monitor" : "Shadow $" + Number(s.cash).toFixed(2),
+          s.purpose === "orders" ? "Mainnet orders" : s.purpose === "reduce" ? "Reduce only" : s.purpose === "observe" ? "Monitor" : "Shadow $" + Number(s.cash).toFixed(2),
           ...(s.gates?[(s.gates.persisted??0)+" qualifying frames"]:[]),
           s.reviews + "/3 reviews",
           s.posture,
@@ -293,7 +295,7 @@ export function initStudio({
   }
   async function sessionRequest(action) {
     if (!token || (action === "start" && !connected())) {
-      choosePane("harness");
+      location.hash="profile";
       $("pairCode").focus();
       return;
     }
@@ -394,6 +396,66 @@ export function initStudio({
         if (pane === "activity") render();
       }),
   );
+  $("profileAgent").replaceChildren(...profiles.map(p=>new Option(p.name,p.id)));
+  $("profileAgent").onchange=()=>{const i=profiles.findIndex(p=>p.id===$("profileAgent").value);$("roster").children[i]?.click();};
+  async function hedera(action,body={}){
+    if(!token || !getOwner())throw Error("Pair your local connector first.");
+    return call("/hedera/"+action,token,{owner:getOwner(),...body},AbortSignal.timeout(40000));
+  }
+  function resetHedera(){
+    $("hcsJournals").replaceChildren();
+    $("hcsStatus").textContent="";
+  }
+  $("hcsCheck").onclick=async()=>{
+    const scope=key();
+    resetHedera();
+    $("hcsStatus").textContent="Checking mainnet…";
+    try{
+      const result=await hedera("status");
+      if(key()!==scope)return;
+      $("hcsStatus").textContent=result.configured
+        ? "Account "+result.account+" · "+(Number(result.balanceTinybar)/1e8).toLocaleString()+" HBAR · Topic "+result.topic+" · "+result.journals.length+" completed journals"
+        : "Configure your dedicated mainnet operator and HCS topic on the connector.";
+      if(result.wallet){
+        const link=elem("a","Hedera wallet "+result.wallet.id+" · "+(Number(result.wallet.tinybar)/1e8).toLocaleString()+" HBAR · "+result.wallet.tokens.length+(result.wallet.moreTokens?"+":"")+" token associations");
+        link.href="https://hashscan.io/mainnet/account/"+result.wallet.id;
+        link.target="_blank";link.rel="noreferrer";$("hcsJournals").append(link);
+      }else $("hcsJournals").append(elem("p","No Hedera mainnet account found for this EVM address."));
+      for(const journal of result.journals||[]){
+        if(journal.receipt){
+          const link=elem("a",journal.receipt.state+" · "+journal.digest.slice(0,12));
+          link.href="https://hashscan.io/mainnet/topic/"+result.topic;
+          link.target="_blank";link.rel="noreferrer";
+          $("hcsJournals").append(link);
+          if(journal.receipt.sequence){
+            const verify=elem("button","Verify journal on mainnet");
+            verify.onclick=async()=>{
+              try{
+                const proof=await hedera("verify",{file:journal.file});
+                if(key()===scope)$("hcsStatus").textContent="Verified at consensus timestamp "+proof.consensusTimestamp;
+              }catch(e){if(key()===scope)$("hcsStatus").textContent=e.message;}
+            };
+            $("hcsJournals").append(verify);
+          }
+        }else{
+          const publish=elem("button","Publish receipt "+journal.digest.slice(0,12));
+          publish.onclick=async()=>{
+            publish.disabled=true;
+            try{
+              const t=await hedera("ticket",{file:journal.file});
+              if(key()!==scope)return;
+              const signature=await sign(t.message);
+              if(key()!==scope)return;
+              await hedera("publish",{file:journal.file,nonce:t.nonce,signature});
+              if(key()===scope)$("hcsCheck").click();
+            }catch(e){if(key()===scope)$("hcsStatus").textContent=e.message;}
+            finally{publish.disabled=false;}
+          };
+          $("hcsJournals").append(publish);
+        }
+      }
+    }catch(e){if(key()===scope)$("hcsStatus").textContent=e.message;}
+  };
   $("provider").onchange = (e) => {
     cancel();
     write({ provider: e.target.value });
@@ -413,7 +475,7 @@ export function initStudio({
   $("agentNotes").oninput = (e) => write({ notes: e.target.value });
   $("configureAgent").onclick = () => ["relay","vector"].includes(profiles[selected].id)?launch.open():configure(profiles[selected]);
   $("chatConnection").onclick = () => {
-    choosePane("harness");
+    location.hash="profile";
     $("provider").focus();
   };
   $("disconnectHarness").onclick = () => {
@@ -423,6 +485,7 @@ export function initStudio({
     identity=null;
     token = "";
     installed = [];
+    launch.reset();resetHedera();
     pairText = "Disconnected.";
     render();
   };
@@ -472,7 +535,7 @@ export function initStudio({
       return;
     }
     if (!connected()) {
-      choosePane("harness");
+      location.hash="profile";
       $("pairState").textContent =
         "Pair your chosen harness to send this message.";
       $("pairCode").focus();
@@ -554,7 +617,8 @@ export function initStudio({
     openSetup(id){const i=profiles.findIndex(p=>p.id===id);if(i>=0)$("roster").children[i].click(); launch.open();},
     refresh: render,
     reset() {
-      launch.reset();
+      resetHedera();
+    launch.reset();
       cancel();
       localSession = null;
       changing = false;

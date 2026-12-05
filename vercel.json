@@ -16,5 +16,12 @@
         "fra1"
       ]
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/operators.html",
+      "destination": "/dashboard.html#profile",
+      "permanent": false
+    }
+  ]
 }

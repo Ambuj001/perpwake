@@ -1,10 +1,5 @@
+import {accountPreflight} from "./account-preflight.js";
 import { referenceEdges, openConversion } from "./quote-currency.js";
-import {
-  flatTestAccount,
-  testEntry,
-  testExit,
-  recordTestRisk,
-} from "./venue-orders.js";
 import { randomUUID } from "node:crypto";
 import { verifyMessage } from "viem";
 import { initial, step } from "../worker/engine.js";
@@ -68,10 +63,8 @@ function finish(j, reason) {
 function ticketText(input) {
   return [
     "PerpWake venue authorization",
-    input.purpose === "test"
-      ? "Purpose: open and close one Hyperliquid TESTNET position"
-      : "Purpose: reduce an existing position",
-    "One limit IOC entry or reduction attempt",
+    "Purpose: reduce an existing position",
+    "One limit IOC reduction attempt",
     "Owner: " + input.owner,
     "Venue: " + input.venue,
     "Contract: " + input.pair,
@@ -189,7 +182,7 @@ async function copySide(source, market, j, maxAge) {
   return f;
 }
 async function open(input, owner, id, ask) {
-  const { client, allowReduce, allowEntry, sandbox } = await clientFor(
+  const { client, allowReduce, sandbox } = await clientFor(
     input.venue,
     owner,
   );
@@ -206,7 +199,8 @@ async function open(input, owner, id, ask) {
   )
     fail("Choose a matching strategy and harness.");
   const state = initial(plan);
-  if (!["observe", "shadow", "reduce", "test"].includes(input.purpose))
+  if (sandbox) fail("Connect a dedicated mainnet account.");
+  if (!["observe", "shadow", "reduce"].includes(input.purpose))
     fail("Unknown deployment purpose.");
   if (
     input.purpose !== "observe" &&
@@ -221,16 +215,13 @@ async function open(input, owner, id, ask) {
     (!allowReduce || plan.order !== "Limit IOC")
   )
     fail("Enable reduce-only access on this device and select Limit IOC.");
-  if (input.purpose === "test" && (!allowEntry || plan.order !== "Limit IOC"))
-    fail("Enable local Hyperliquid testnet order access and choose Limit IOC.");
-  const orderPurpose = ["reduce", "test"].includes(input.purpose);
-  const key = owner + "/" + input.venue;
+  const orderPurpose = input.purpose === "reduce";
   if (
     [...runs.values()].some(
       (r) =>
         r.phase !== "ended" &&
         r.accountKey === key &&
-        (orderPurpose || ["reduce", "test"].includes(r.purpose)),
+        (orderPurpose || r.purpose === "reduce"),
     )
   )
     fail("Stop the other session for this venue first.");
@@ -239,11 +230,7 @@ async function open(input, owner, id, ask) {
     if (!client.has.fetchTradingFee)
       fail("Account fee lookup unavailable for this connector.");
     fee = await client.fetchTradingFee(market.symbol);
-    if (input.purpose === "test") {
-      await flatTestAccount(client);
-      const balance = await client.fetchBalance({ type: "swap" });
-      await recordTestRisk(owner, plan, Number(balance.total?.[market.settle]));
-    } else await client.fetchPositions([market.symbol]);
+    await client.fetchPositions([market.symbol]);
   }
   if (![fee.maker, fee.taker].every(Number.isFinite))
     fail("Trading fees unavailable for this contract.");
@@ -301,7 +288,7 @@ async function open(input, owner, id, ask) {
   runs.set(id, j);
   log(
     j,
-    (sandbox ? "Testnet" : "Mainnet") +
+    "Mainnet" +
       " · " +
       input.pair +
       " · " +
@@ -325,46 +312,12 @@ async function open(input, owner, id, ask) {
     }
     return fresh(streamed, Date.now(), plan.fresh) ? streamed : fallback;
   }
-  const getFresh = async () => {
-    const b = await latestBook();
-    return fresh(b, Date.now(), plan.fresh) ? b : null;
-  };
-  const receipt = (o) => ({
-    id: o.id || null,
-    status: o.status || "submitted",
-    filled: o.filled ?? null,
-    price: o.average ?? null,
-  });
   async function tick() {
     if (busy || j.abort.signal.aborted) return;
-    if (Date.now() >= j.until && !state.pos && !j.testExitAt)
+    if (Date.now() >= j.until && !state.pos)
       return finish(j, "Session ended.");
     busy = true;
     try {
-      if (j.testExitAt) {
-        if (Date.now() < j.testExitAt) return;
-        try {
-          const result = await testExit(client, market, getFresh);
-          if (result.flat) {
-            finish(j, "Venue confirms the testnet account is flat.");
-            return;
-          }
-          if (result.order) {
-            log(
-              j,
-              "Testnet reduce-only exit · " +
-                (result.order.id || "receipt pending"),
-            );
-            j.testExitAt = Date.now() + 2500;
-          }
-        } catch {
-          finish(
-            j,
-            "Testnet exit uncertain. Check the position and orders on Hyperliquid testnet.",
-          );
-        }
-        return;
-      }
       const b = await latestBook(),
         now = Date.now();
       if (j.abort.signal.aborted) return;
@@ -492,50 +445,6 @@ async function open(input, owner, id, ask) {
           log(j, side + " signal");
           j.lastSignal = now;
         }
-      } else if (j.purpose === "test") {
-        if (side && !j.attempted) {
-          // Recheck the exact target book and reference signal after the private account requests.
-          const valid = () =>
-            !j.abort.signal.aborted &&
-            Date.now() < Math.min(j.until, nextReview) &&
-            fresh(b, Date.now(), plan.fresh) &&
-            [refs.Binance, refs.Bybit].every((q) =>
-              fresh(q, Date.now(), plan.fresh),
-            );
-          if (valid()) {
-            j.attempted = true;
-            try {
-              const order = await testEntry(
-                client,
-                market,
-                plan,
-                side,
-                taker,
-                async () => {
-                  const current = await getFresh();
-                  return current &&
-                    current.bid === b.bid &&
-                    current.ask === b.ask
-                    ? current
-                    : null;
-                },
-                valid,
-                (equity) => recordTestRisk(owner, plan, equity),
-              );
-              if (order) {
-                j.order = receipt(order);
-                log(j, "Testnet entry · " + j.order.status);
-                j.testExitAt = Date.now() + 2100;
-                j.phase = "reconciling";
-              } else j.attempted = false;
-            } catch {
-              finish(
-                j,
-                "Testnet order outcome uncertain. Inspect the venue before starting another session.",
-              );
-            }
-          }
-        }
       } else if (j.purpose === "reduce") {
         if (side && !j.attempted) await reduce(j, client, market, side, b);
       } else {
@@ -594,6 +503,7 @@ export async function venueAction(action, input, ask) {
   if (["challenge", "unlock"].includes(action))
     return venueAccess(action, input);
   const owner = checkGrant(input);
+  if(action==="preflight")return accountPreflight(input.venue,owner);
   if (action === "markets") return contracts(input.venue, owner);
   if (action === "snapshot") {
     const { client, configured } = await clientFor(input.venue, owner);
@@ -627,6 +537,7 @@ export async function venueAction(action, input, ask) {
   if (!Object.hasOwn(modes, input.profile)) fail("Unknown agent.");
   const id = owner + "/" + input.profile;
   if (action === "ticket") {
+    if(input.purpose!=="reduce")fail("Select a supported mainnet purpose.");
     const token = randomUUID(),
       text = ticketText(input),
       message = text + "\nAuthorization: " + token;
@@ -640,10 +551,6 @@ export async function venueAction(action, input, ask) {
   }
   const j = runs.get(id);
   if (action === "status") return { session: status(j) };
-  if (action === "stop" && j?.testExitAt) {
-    j.testExitAt = Date.now();
-    return { session: status(j) };
-  }
   if (action === "stop") {
     if (j && j.phase !== "ended" && !j.attempted) {
       if (j.state.pos) {

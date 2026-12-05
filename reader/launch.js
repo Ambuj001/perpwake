@@ -2,9 +2,7 @@ import { scannerBases, equityBases } from "../src/arb-markets.js";
 // Guided launch shares the studio's owner, profile, harness and risk configuration.
 const $ = (id) => document.getElementById(id);
 const captions = [
-  "Connections",
   "Strategy",
-  "Harness",
   "Controls",
   "Deployment",
 ];
@@ -13,7 +11,6 @@ const purposeNames = {
   observe: "Monitor signals",
   shadow: "Simulate trades on live books",
   reduce: "Trade · reduce an existing position",
-  test: "Trade · open and close on testnet",
 };
 export function initLaunch({
   profiles,
@@ -53,14 +50,7 @@ export function initLaunch({
     $("launchStep").textContent = stage + 1 + " / " + panels.length;
     $("launchBack").disabled = busy || !stage;
     $("launchNext").disabled = busy;
-    $("launchNext").textContent = stage === 4 ? "Start agent" : "Continue";
-    $("launchOwner").textContent = owner()
-      ? owner().slice(0, 6) + "…" + owner().slice(-4)
-      : "Connect EVM wallet";
-    $("launchProvider").value = harness();
-    $("launchPairStatus").textContent = ready()
-      ? "Harness paired"
-      : "Connector code required";
+    $("launchNext").textContent = stage === 2 ? "Start agent" : "Continue";
     $("arbModeRow").hidden = $("arbFields").hidden =
       profiles[selected()].id !== "relay";
     if(profiles[selected()].id==="vector"){$("arbMode").value="lead";$("arbFields").hidden=false;}
@@ -86,7 +76,6 @@ export function initLaunch({
         (v) =>
           new Option(
             v.name +
-              (v.sandbox ? " · testnet" : "") +
               (v.configured ? " · API configured" : " · public"),
             v.id,
           ),
@@ -249,12 +238,12 @@ export function initLaunch({
       if (preferred) $("launchPair").value = preferred;
       const reduce = purpose.querySelector('[value="reduce"]');
       reduce.disabled = !r.allowReduce;
-      purpose.querySelector('[value="test"]').disabled = !r.allowEntry;
+
       if (purpose.selectedOptions[0]?.disabled) purpose.value = "shadow";
       $("routeState").textContent =
         r.account +
         " · " +
-        (r.sandbox ? "testnet" : "mainnet") +
+        "mainnet" +
         " · " +
         pairs.length +
         " mapped contracts";
@@ -264,6 +253,8 @@ export function initLaunch({
   }
   function open() {
     if (dialog.open) return;
+    if (!owner()){wallet();return;}
+    if (!ready() || !grant){location.hash="profile";$("pairCode").focus();return;}
     $("launchPurpose").replaceChildren();
     stage = 0;
     linked =
@@ -277,62 +268,9 @@ export function initLaunch({
   }
   $("openSetup").onclick = open;
   $("launchClose").onclick = () => dialog.close();
-  $("launchOwner").onclick = () => {
-    dialog.close();
-    const vault = $("vault");
-    function returnToSetup() {
-      if (vault.dataset.walletPairing) return;
-      vault.removeEventListener("close", returnToSetup);
-      if (!dialog.open) {
-        dialog.showModal();
-        refresh();
-      }
-    }
-    vault.addEventListener("close", returnToSetup);
-    wallet();
-  };
-  async function authenticate() {
-    if (!owner()) throw Error("Connect your EVM wallet first.");
-    if (!grant || accountOwner !== owner()) {
-      const code =
-        $("launchCode").value.trim() || $("launchHarnessCode").value.trim();
-      if (code) {
-        await pair(code);
-        $("launchCode").value = $("launchHarnessCode").value = "";
-      }
-      const current = owner(),
-        { message } = await api("/venues/challenge", { owner: current });
-      const signature = await sign(message);
-      if (owner() !== current)
-        throw Error("Owner changed. Reconnect the exchange account.");
-      const r = await api("/venues/unlock", { owner: current, signature });
-      if (owner() !== current)
-        throw Error("Owner changed. Reconnect the exchange account.");
-      accountOwner = current;
-      grant = r.grant;
-      venues = r.venues;
-      routeOptions();
-    }
+  function authenticate(){
+    if(!grant || accountOwner!==owner() || !ready())throw Error("Pair your connector in Profile.");
   }
-  $("linkVenues").onclick = async () => {
-    busy = true;
-    refresh();
-    report("Connecting to your local exchange accounts…");
-    try {
-      await authenticate();
-      $("venueConnection").textContent =
-        venues.filter((v) => v.configured).length +
-        " configured accounts · " +
-        venues.length +
-        " venue adapters";
-      report("Choose a venue at deployment.");
-    } catch (e) {
-      report(e.message);
-    } finally {
-      busy = false;
-      refresh();
-    }
-  };
   $("launchStrategy").replaceChildren(
     ...profiles.map((p) => new Option(p.name + " · " + p.tagline, p.id)),
   );
@@ -341,28 +279,6 @@ export function initLaunch({
     linked = "";
     $("arbMode").value = getPlan(profiles[selected()]).arbMode || "paired";
     refresh();
-  };
-  $("launchProvider").onchange = (e) => {
-    setHarness(e.target.value);
-    refresh();
-  };
-  $("launchPairButton").onclick = async () => {
-    busy = true;
-    refresh();
-    try {
-      await pair($("launchHarnessCode").value.trim());
-      $("launchHarnessCode").value = "";
-      report(
-        ready()
-          ? "Harness paired."
-          : "Selected harness unavailable on this device.",
-      );
-    } catch (e) {
-      report(e.message);
-    } finally {
-      busy = false;
-      refresh();
-    }
   };
   $("launchVenue").onchange = () => {
     linked = venue();
@@ -380,9 +296,9 @@ export function initLaunch({
     report("");
     try {
       if (!genOwner) throw Error("Connect your EVM wallet first.");
-      if (stage === 2 && !ready())
+      if (!ready())
         throw Error("Pair the selected harness to continue.");
-      if (stage === 3) {
+      if (stage === 1) {
         for (const field of $("launchFields").querySelectorAll("[name]"))
           if (!field.reportValidity()) return;
         if (
@@ -391,10 +307,10 @@ export function initLaunch({
         )
           throw Error("Enter a valid EVM copy source.");
       }
-      if (stage < 4) {
+      if (stage < 2) {
         stage++;
-        if (stage === 3) controls();
-        if (stage === 4) {
+        if (stage === 1) controls();
+        if (stage === 2) {
           routeOptions();
           await markets();
         }
@@ -471,7 +387,7 @@ export function initLaunch({
             tracked: $("address").value,
           });
         else {
-          if (["reduce", "test"].includes(purpose)) {
+          if (purpose === "reduce") {
             const t = await venueCall("ticket", input);
             input.ticket = t.ticket;
             input.signature = await sign(t.message);
@@ -496,6 +412,30 @@ export function initLaunch({
   });
   return {
     open,
+    linkedAccounts(current, access){
+      accountOwner=current;grant=access.grant;venues=access.venues.filter(v=>!v.sandbox);
+      $("profileVenues").replaceChildren(...venues.filter(v=>["hyperliquid","aster","edgex","lighter","grvt","paradex"].includes(v.id)).map(v=>{
+        const li=document.createElement("li");
+        li.textContent=v.name+" · "+(v.allowArbitrage?"Enabled locally":v.configured?"Configured":"Unlinked");
+        if(v.allowArbitrage){
+          const check=document.createElement("button");
+          check.textContent="Check account";
+          const out=document.createElement("output");out.setAttribute("role","status");
+          check.onclick=async()=>{
+            check.disabled=true;out.textContent="Checking…";
+            try{
+              const r=await venueCall("preflight",{venue:v.id});
+              out.textContent=r.enabled?r.contract+" · "+r.feeBps+" bp · "+r.free+" "+r.settle+" available":"Account disabled.";
+            }catch{out.textContent="Check credentials, fees, collateral and open positions.";}
+            finally{check.disabled=false;}
+          };
+          li.append(" ",check,out);
+        }
+        return li;
+      }));
+      $("venueConnection").textContent="Mainnet accounts on this connector. Private checks run before orders.";
+      routeOptions();
+    },
     refresh,
     venueCall,
     hasGrant: () => Boolean(grant && accountOwner === owner()),
@@ -506,7 +446,8 @@ export function initLaunch({
       routeInfo = null;
       version++;
       stage = 0;
-      $("venueConnection").textContent = "Arcus public feed available";
+      $("profileVenues").replaceChildren();
+      $("venueConnection").textContent="Pair your local connector to check your mainnet accounts.";
       routeOptions();
       refresh();
     },

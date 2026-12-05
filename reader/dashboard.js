@@ -5,7 +5,7 @@ import { profiles } from "./studio-profiles.js";
 import { fillTape } from "./assets/fill-tape.js";
 import { pixelWake } from "./assets/pixel-wake.js";
 import { offerEmail } from "./wallet.js";
-import { bank } from "./safe-bank.js";
+
 const $ = (id) => document.getElementById(id),
   num = (n, d = 2) =>
     n != null && Number.isFinite(Number(n))
@@ -417,12 +417,9 @@ config.addEventListener(
 );
 setupSummary();
 let draftProfile, draftMandate;
-let session = null,
-  store = null,
+let store = null,
   agents = [],
-  edit = null,
-  locked = false,
-  generation = 0;
+  edit = null;
 const workerStates = new Map();
 const runners = new Map();
 function stop(id) {
@@ -439,12 +436,8 @@ function resetAgents(keepForm = false) {
   $("saveStatus").textContent = "";
   $("connectHint").hidden = false;
   store = null;
-  session = null;
-  generation++;
   workerStates.clear();
   $("agents").replaceChildren();
-  $("bank").hidden = true;
-  $("transaction").textContent = "";
   config.querySelector("button").disabled = true;
 }
 resetAgents();
@@ -478,9 +471,6 @@ function list() {
           "Pause worker",
           "Observe",
           "Pause",
-          "Agent Safe",
-          "Allocate",
-          "Return allocation",
         ])
           .map(
             (action) =>
@@ -725,7 +715,7 @@ const studio = initStudio({
       } catch { /* Missing account data is explicit. */ }
     }
     return {tracked,trackedAccount,owner:address||null,ownerChain:chain||null,ownerAccount,
-      operatingSafe:session?$("vaultInfo").textContent:null,accountFeed:$("sync").textContent,
+      accountFeed:$("sync").textContent,
       history:{metric:$("metric").value,range:$("range").value,summary:$("chart").textContent},
       explorer:explorer?{checked:explorer.checked,stats:explorer.stats,tags:explorer.tags,
         transfers:explorer.transfers?.slice(0,10).map(t=>[t.createdAt,t.type,t.amount,t.status])}:null,
@@ -743,13 +733,10 @@ const studio = initStudio({
 window.addEventListener("ownerchange", async ({ detail }) => {
   resetAgents(!owner);
   owner = detail;
+  $("profileAddress").textContent=detail?.address || "Reconnect your wallet to manage this profile.";
   $("vaultTitle").textContent=detail?"Connected wallet":"Connect wallet";
   $("walletPicker").hidden=Boolean(detail);
   $("changeWallet").hidden=!detail;
-  $("liveAccounts").hidden=!detail; $("liveAccounts").open=false;
-  $("bank").open=false;
-  $("deploy").hidden=$("moneyActions").hidden=$("switchFunding").hidden=true;
-  $("amount").value="";
   studio.reset();
   if (!detail) return;
   store = "perpwake.agents.v1." + detail.address.toLowerCase();
@@ -768,75 +755,7 @@ window.addEventListener("ownerchange", async ({ detail }) => {
   config.querySelector("button").disabled = false;
   list();
   $("connectHint").hidden = true;
-  $("bank").hidden = false;
-  if (BigInt(detail.chain) !== 11155111n) {
-    $("vaultInfo").textContent =
-      "Test funds use Sepolia test ETH.";
-    $("switchFunding").hidden=false;
-    return;
-  }
-  $("vaultInfo").textContent="Checking test vault…";
-  session = bank(detail);
-  await balance();
 });
-async function balance() {
-  const n = generation;
-  try {
-    const t = await session.info(0);
-    if (n === generation) {
-      $("deploy").hidden=t.deployed; $("moneyActions").hidden=!t.deployed;
-      $("vaultInfo").title=t.address;
-      $("vaultInfo").textContent = t.deployed
-        ? "Balance · " + t.eth + " test ETH"
-        : "Create a vault to deposit test ETH.";
-    }
-  } catch (e) {
-    if (n === generation) { $("deploy").hidden=$("moneyActions").hidden=true; $("vaultInfo").textContent=e.shortMessage || e.message; }
-  }
-}
-setInterval(() => {
-  if (session && !document.hidden) balance();
-}, 20000);
-async function act(fn) {
-  if (locked) return;
-  const n = generation;
-  locked = true;
-  try {
-    if (!session) throw Error("Connect the owner wallet on Sepolia.");
-    $("transaction").textContent = "Checking wallet and transaction…";
-    const hash = await fn(session);
-    if (n === generation) {
-      $("transaction").textContent = hash
-        ? "Confirmed on Sepolia · " + hash
-        : "Wallet checked.";
-      await balance();
-    }
-  } catch (e) {
-    if (n === generation)
-      $("transaction").textContent = e.shortMessage || e.message;
-  } finally {
-    locked = false;
-  }
-}
-$("copyVault").onclick=async()=>{
-  const address=$("vaultInfo").title;
-  try{await navigator.clipboard.writeText(address);$("transaction").textContent="Vault address copied.";}
-  catch{$("transaction").textContent=address;}
-};
-$("switchFunding").onclick=async()=>{
-  const current=owner;
-  if(!current)return;
-  const selection=$("wallet").value;
-  $("switchFunding").disabled=true;
-  try{
-    await current.provider.request({method:"wallet_switchEthereumChain",params:[{chainId:"0xaa36a7"}]});
-    if($("wallet").value===selection && (!owner || owner===current))$("connectWallet").click();
-  }catch{if(current===owner)$("transaction").textContent="Select Sepolia in your wallet to continue.";}
-  finally{$("switchFunding").disabled=false;}
-};
-$("deploy").onclick = () => act((s) => s.deploy(0));
-$("fund").onclick = () => act((s) => s.move(null, 0, $("amount").value));
-$("recover").onclick = () => act((s) => s.move(0, null, $("amount").value));
 $("agents").onclick = (e) => {
   const action = e.target.dataset.action;
   if (!action) return;
@@ -920,27 +839,6 @@ $("agents").onclick = (e) => {
     row.querySelector(".decision").textContent = a.last;
     return;
   }
-  act(async (s) => {
-    if (action === "Agent Safe") {
-      let t = await s.info(a.slot);
-      let hash;
-      if (!t.deployed) {
-        hash = await s.deploy(a.slot);
-        t = await s.info(a.slot);
-      }
-      row.querySelector(".safeaddr").textContent =
-        t.address + " · " + t.eth + " test ETH";
-      return hash;
-    }
-    const hash =
-      action === "Allocate"
-        ? await s.move(0, a.slot, $("amount").value)
-        : await s.move(a.slot, 0, $("amount").value);
-    const t = await s.info(a.slot);
-    row.querySelector(".safeaddr").textContent =
-      t.address + " · " + t.eth + " test ETH";
-    return hash;
-  });
 };
 const privyId = process.env.PRIVY_APP_ID;
 $("emailConnect").hidden = !privyId;
@@ -958,3 +856,18 @@ $("emailConnect").onclick = async () => {
     $("walletStatus").textContent="Email sign-in did not finish. Try again.";
   } finally {trigger.disabled=false;}
 };
+
+function showWorkspace(){
+  const profile=location.hash==="#profile";
+  $("profile").hidden=!profile;
+  $("tradeWorkspace").hidden=profile;
+  const nav=document.querySelector('nav[aria-label="Primary"]');
+  for(const link of nav.querySelectorAll("a")){
+    if(link.hash==="#profile"?profile:link.getAttribute("href")==="./dashboard.html" && !profile)link.setAttribute("aria-current","page");
+    else link.removeAttribute("aria-current");
+  }
+}
+$("profileWallet").onclick=openWallet;
+$("profileSetup").onclick=()=>studio.openSetup($("profileAgent").value);
+window.addEventListener("hashchange",showWorkspace);
+showWorkspace();

@@ -2,13 +2,9 @@
 import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { homedir } from "node:os";
-import { clientFor, venueNames } from "./venues.js";
-import {
-  mainnetBalance,
-  mainnetChecks,
-  mainnetVenues,
-} from "./mainnet-orders.js";
-import { flatTestAccount } from "./venue-orders.js";
+import {venueNames} from "./venues.js";
+import {mainnetVenues} from "./mainnet-orders.js";
+import {accountPreflight} from "./account-preflight.js";
 const path =
   process.env.PERPWAKE_VENUES_FILE ||
   join(homedir(), ".config/perpwake/venues.json");
@@ -29,33 +25,15 @@ if (!/^0x[0-9a-f]{40}$/i.test(owner)) throw Error("Missing EVM owner.");
 let enabledCount = 0;
 for (const id of mainnetVenues) {
   try {
-    const { client, allowArbitrage, feeBudget } = await clientFor(id, owner);
-    if (!allowArbitrage) {
-      console.log(venueNames[id], "· disabled");
-      continue;
-    }
+    const result=await accountPreflight(id,owner);
+    if(!result.enabled){console.log(venueNames[id],"· disabled");continue;}
     enabledCount++;
-    await client.loadMarkets();
-    const m = Object.values(client.markets).find(
-      (m) =>
-        m.base === "BTC" &&
-        m.swap &&
-        m.linear &&
-        m.active !== false &&
-        !m.expiry,
-    );
-    if (!m) throw Error();
-    const rate = await mainnetChecks(client, m, feeBudget);
-    if (!Number.isFinite(rate)) throw Error();
-    await flatTestAccount(client, id === "lighter" ? m.symbol : undefined);
-    const balance = await mainnetBalance(client, m);
-    if (!(balance.free > 0 && balance.equity > 0)) throw Error();
     console.log(
       venueNames[id],
       "· private checks passed ·",
-      m.symbol,
+      result.contract,
       "·",
-      rate * 10000,
+      result.feeBps,
       "bp per fill",
     );
   } catch {

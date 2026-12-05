@@ -12,6 +12,23 @@
     {{nav}}
     <section id="loginGate" class="wrap surface" style="margin:3rem auto;max-width:32rem"><h1>Sign in to PerpWake</h1><p>Access your agents and harness connections.</p><a class="button primary" href="./dashboard.html#vault" id="enterAccount">Continue</a></section>
     <main hidden data-private-workspace class="work" id="main">
+<section id="profile" hidden aria-labelledby="profileHeading">
+      <header class="profile-heading"><div><h1 id="profileHeading">Profile</h1><p>Manage your wallet, connections and agent memory.</p></div><button id="profileSetup">Set up agent ↗</button></header>
+      <div class="profile-grid">
+      <section class="panel"><h2>Wallet</h2><p id="profileAddress">Reconnect your wallet to manage this profile.</p><button id="profileWallet">Manage sign-in</button></section>
+      <section class="panel"><h2>Exchange accounts</h2><p id="venueConnection">Pair your local connector to check your mainnet accounts.</p><ul id="profileVenues"></ul><a href="https://github.com/Ambuj001/perpwake/blob/main/harness/README.md#mainnet-setup">Configure exchange credentials ↗</a></section>
+      <label class="profile-scope">Agent settings <select id="profileAgent"></select></label>
+                  <section id="pane-harness" class="panel"><h2>Model harness</h2><label for="provider">Model connection</label><select id="provider"><option value="compatible">My model endpoint</option><option value="codex">Codex</option><option value="claude">Claude Code</option></select>
+              <p>Sign in to the selected CLI on this device, then run this in your PerpWake folder.</p><code>npm run agent:connect</code>
+              <label for="pairCode">Pairing code</label><input type="password" id="pairCode" maxlength="100" autocomplete="off">
+              <button id="pairHarness">Pair harness</button><button id="disconnectHarness" class="studio-secondary" hidden>Disconnect</button>
+              <p id="pairState" role="status"></p><a href="https://github.com/Ambuj001/perpwake/blob/main/harness/README.md" target="_blank" rel="noreferrer">Connection guide ↗</a></section>
+            <section id="pane-memory" class="panel"><h2>Memory and privacy</h2><p>Your harness receives the selected market, wallet context and conversation when you send a message. Exchange keys stay on your connector.</p><p>Instructions and recent messages are saved in this browser for this agent and wallet.</p>
+              <label for="agentNotes">Agent instructions</label><textarea id="agentNotes" rows="3" maxlength="1200" placeholder="What should this agent pay attention to?"></textarea>
+              <p id="memoryCount"></p><button id="forgetChat" class="studio-secondary">Clear conversation</button></section>
+
+      <section class="panel"><h2>Hedera receipts</h2><p>Publish a completed execution journal’s fingerprint to Hedera Consensus Service. Trade details stay on your device.</p><button id="hcsCheck">Check mainnet connection</button><output id="hcsStatus" role="status"></output><div id="hcsJournals"></div><a href="https://github.com/Ambuj001/perpwake/blob/main/harness/README.md#hedera-mainnet">Configure receipt signing ↗</a></section></div>
+      </section><div id="tradeWorkspace">
       <div class="mast">
         <div>
           <small>Agent workspace</small>
@@ -33,18 +50,10 @@
             <form id="composer"><label class="studio-sr" for="chatInput">Message the selected agent</label><textarea id="chatInput" rows="2" maxlength="2000" placeholder="Ask about this market, wallet or strategy…"></textarea><div class="composer-actions"><small id="chatStatus" role="status"></small><button type="submit" id="chatSend">Send ↗</button></div></form>
           </section>
           <aside class="inspector" aria-label="Agent profile">
-            <div class="inspector-tabs" aria-label="Profile sections"><button data-pane="profile">Profile</button><button data-pane="harness">Harness</button><button data-pane="memory">Memory</button><button data-pane="activity">Activity</button></div>
+            <div class="inspector-tabs" aria-label="Profile sections"><button data-pane="profile">Strategy</button><button data-pane="activity">Activity</button></div>
             <section id="pane-profile"><small>Strategy</small><h3 id="profileMode"></h3><p id="profileBrief"></p><dl id="profileStats"></dl>
               <button id="configureAgent" class="studio-secondary">Configure strategy</button>
               <div class="session-control"><h3>Autonomous session</h3><p>15-minute session · up to three model reviews.</p><button id="runLocal">Start local shadow session</button><button id="stopLocal" class="studio-secondary" hidden>Stop session</button><p id="localStatus" role="status"></p></div></section>
-            <section id="pane-harness" hidden><label for="provider">Model connection</label><select id="provider"><option value="compatible">My model endpoint</option><option value="codex">Codex</option><option value="claude">Claude Code</option></select>
-              <p>Sign in to the selected CLI on this device, then run this in your PerpWake folder.</p><code>npm run agent:connect</code>
-              <label for="pairCode">Pairing code</label><input type="password" id="pairCode" maxlength="100" autocomplete="off">
-              <button id="pairHarness">Pair harness</button><button id="disconnectHarness" class="studio-secondary" hidden>Disconnect</button>
-              <p id="pairState" role="status"></p><a href="https://github.com/Ambuj001/perpwake/blob/main/harness/README.md" target="_blank" rel="noreferrer">Connection guide ↗</a></section>
-            <section id="pane-memory" hidden><h3>Profile memory</h3><p>Instructions and recent messages are saved in this browser for this agent and wallet.</p>
-              <label for="agentNotes">Agent instructions</label><textarea id="agentNotes" rows="3" maxlength="1200" placeholder="What should this agent pay attention to?"></textarea>
-              <p id="memoryCount"></p><button id="forgetChat" class="studio-secondary">Clear conversation</button></section>
             <section id="pane-activity" hidden><h3>Agent activity</h3><ol id="studioEvents"></ol></section>
           </aside>
         </div>
@@ -104,23 +113,7 @@
           >Full history on ArcusScan ↗</a
         >
       </section>
-      <dialog id="launch" aria-labelledby="launchTitle">
-        <header><div><small id="launchStep"></small><h2 id="launchTitle">Connections</h2></div><button id="launchClose" type="button" aria-label="Close setup">×</button></header>
-        <div id="stageProgress" aria-label="Setup progress"></div>
-        <section data-stage><h3>Owner wallet</h3><button id="launchOwner" type="button">Connect EVM wallet</button>
-          <h3>Exchange accounts</h3><p id="venueConnection">Link a dedicated DEX account for mainnet trading.</p><details><summary>Supported mainnet exchanges</summary><p>Hyperliquid, Lighter, Aster, edgeX, GRVT and Paradex.</p></details>
-          <label for="launchCode">Local connector code</label><input type="password" autocomplete="off" id="launchCode">
-          <button type="button" id="linkVenues">Link perp DEX APIs</button>
-          <a href="https://github.com/Ambuj001/perpwake/blob/main/harness/README.md#mainnet-setup" target="_blank" rel="noreferrer">Configure local API access ↗</a></section>
-        <section data-stage hidden><label>Trading strategy<select id="launchStrategy"></select></label><label id="arbModeRow">Arbitrage mode<select id="arbMode"><option value="paired">DEX to DEX</option><option value="lead">One-sided · CEX signal</option></select></label></section>
-        <section data-stage hidden><label>Model harness<select id="launchProvider"><option value="codex">Codex</option><option value="claude">Claude Code</option><option value="compatible">My model endpoint</option></select></label>
-          <p>From your PerpWake folder, run <code>npm run agent:connect</code>.</p><label>Connector code<input type="password" id="launchHarnessCode" autocomplete="off"></label><button type="button" id="launchPairButton">Pair harness</button>
-          <output id="launchPairStatus"></output></section>
-        <section data-stage hidden><div id="launchFields" class="fields"></div><div id="arbFields" class="fields"><label>Minimum persistence · ms<input id="arbPersistence" type="number" min="10" max="10000" value="400"></label><label>Latency allowance · ms<input id="arbLatency" type="number" min="1" max="3000" value="200"></label><label>Funding allowance · bp<input id="arbFunding" type="number" min="0" max="1000" step=".1" value="1"></label></div></section>
-        <section data-stage hidden><label>Execution venue<select id="launchVenue"></select></label><label id="launchContractRow">Venue contract<select id="launchPair"></select></label><output id="routeState"></output>
-          <label>Deployment purpose<select id="launchPurpose"></select></label><fieldset id="arbAccounts" hidden><legend>Dedicated DEX accounts</legend><div></div></fieldset></section>
-        <output id="launchStatus" role="status"></output><footer><button type="button" id="launchBack">Back</button><button type="button" id="launchNext">Continue</button></footer>
-      </dialog>
+
 
       <section class="panel setup" id="setup">
         <h2>Strategy settings</h2>
@@ -140,6 +133,16 @@
         </form>
         <div id="agents"></div>
       </section>
+    </div>
+      <dialog id="launch" aria-labelledby="launchTitle">
+        <header><div><small id="launchStep"></small><h2 id="launchTitle">Connections</h2></div><button id="launchClose" type="button" aria-label="Close setup">×</button></header>
+        <div id="stageProgress" aria-label="Setup progress"></div>
+        <section data-stage hidden><label>Trading strategy<select id="launchStrategy"></select></label><label id="arbModeRow">Arbitrage mode<select id="arbMode"><option value="paired">DEX to DEX</option><option value="lead">One-sided · CEX signal</option></select></label></section>
+        <section data-stage hidden><div id="launchFields" class="fields"></div><div id="arbFields" class="fields"><label>Minimum persistence · ms<input id="arbPersistence" type="number" min="10" max="10000" value="400"></label><label>Latency allowance · ms<input id="arbLatency" type="number" min="1" max="3000" value="200"></label><label>Funding allowance · bp<input id="arbFunding" type="number" min="0" max="1000" step=".1" value="1"></label></div></section>
+        <section data-stage hidden><label>Execution venue<select id="launchVenue"></select></label><label id="launchContractRow">Venue contract<select id="launchPair"></select></label><output id="routeState"></output>
+          <label>Deployment purpose<select id="launchPurpose"></select></label><fieldset id="arbAccounts" hidden><legend>Dedicated DEX accounts</legend><div></div></fieldset></section>
+        <output id="launchStatus" role="status"></output><footer><button type="button" id="launchBack">Back</button><button type="button" id="launchNext">Continue</button></footer>
+      </dialog>
     </main>
 <dialog id="vault" aria-labelledby="vaultTitle">
         <button class="close-wallet" aria-label="Close wallet" type="button">×</button>
@@ -153,14 +156,8 @@
         <p id="walletStatus" role="status"></p>
         <button type="button" id="changeWallet" hidden>Sign out</button>
         <button type="button" id="leaveQR" hidden>Disconnect WalletConnect</button>
-        <details id="liveAccounts" hidden><summary>Mainnet trading accounts</summary><p>Fund your dedicated account on each DEX. Link it under Set up agent → Exchange accounts.</p><a href="https://github.com/Ambuj001/perpwake/blob/main/harness/README.md#mainnet-setup">Account setup ↗</a><p><small>Updated December 5, 2026</small></p></details>
-        <details id="bank" hidden><summary>Sepolia test funds</summary>
-          <p id="vaultInfo" role="status"></p>
-          <button id="switchFunding" hidden>Switch to Sepolia</button>
-          <button id="deploy" hidden>Create test vault</button>
-          <div id="moneyActions" hidden><button id="copyVault" type="button">Copy vault address</button><label for="amount">Amount in test ETH</label><input id="amount" type="number" min="0" step="any" inputmode="decimal"><div class="controls"><button id="fund">Deposit</button><button id="recover">Withdraw</button></div></div>
-          <p id="transaction" role="status"></p>
-        </details>
+
+
       </dialog>
     {{footer}}
   </body>

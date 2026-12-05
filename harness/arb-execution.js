@@ -212,7 +212,7 @@ export async function prepareExecution(
   async function end() {
     if (stopped) return;
     stopped = true;
-    await journal.close();
+    try { await log({closed:true,network:"mainnet",owner:owner.toLowerCase(),uncertain}); } finally { await journal.close(); }
     if (!uncertain) await release();
   }
   return {

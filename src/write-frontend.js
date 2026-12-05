@@ -17,7 +17,6 @@ export async function writeFrontend(output, recordings) {
     "dashboard.html",
     "terminal.html",
     "sessions.html",
-    "operators.html",
   ]) {
     const template = await readFile(join(assets, page), "utf8");
     await writeFile(join(output, page), renderPage(template, page, recordings));
@@ -25,7 +24,7 @@ export async function writeFrontend(output, recordings) {
   await cp(join(assets, "assets"), join(output, "assets"), { recursive: true });
   await copyFile(join(assets, "reader.css"), join(output, "reader.css"));
   await build({
-    entryPoints: ["dashboard.js", "terminal.js", "reader.js", "operators.js"].map((name) =>
+    entryPoints: ["dashboard.js", "terminal.js", "reader.js"].map((name) =>
       join(assets, name),
     ),
     outdir: output,

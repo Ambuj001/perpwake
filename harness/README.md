@@ -46,11 +46,10 @@ The local connector uses CCXT to discover linear perpetuals on Hyperliquid, dYdX
    }
    ```
 
-3. In **Terminal → Set up agent → Connections**, enter the local connector code and click **Link perp DEX APIs**. Sign the displayed owner challenge. Choose a strategy and a harness, review the manual controls, then choose the venue, contract and purpose. The six reference-mapped bases for these external sessions are BTC, ETH, SOL, XRP, DOGE and NEAR. Reference contracts use USDT. USDC cross-venue entries require a fresh Bybit USDC/USDT conversion. USD cross-venue entries wait for a verified conversion.
+3. In **Profile → Model harness**, enter the local connector code and click **Pair harness**. Sign the displayed owner challenge. Choose a strategy and a harness, review the manual controls, then choose the venue, contract and purpose. The six reference-mapped bases for these external sessions are BTC, ETH, SOL, XRP, DOGE and NEAR. Reference contracts use USDT. USDC cross-venue entries require a fresh Bybit USDC/USDT conversion. USD cross-venue entries wait for a verified conversion.
 4. **Monitor signals** records qualifying decisions. **Simulate trades on live books** runs the risk engine without exchange orders. Simulated maker fills require a qualifying public trade-through. External sessions subscribe to the venue’s WebSocket book and fall back to timestamped snapshots. They read the venue’s order book and use actual account fees for an exchange order. Models receive the current strategy context. Secrets remain on-device.
 5. **Trade · reduce an existing position** is opt-in for Hyperliquid, Paradex and Aster. It requires local `allowReduce: true`, accessible account fees/positions, **Limit IOC**, and a separate wallet signature for the exact plan. A matching model posture, strategy signal, fresh quotes, available depth and an opposing existing position are required. At most one IOC is submitted per authorization. The receipt distinguishes accepted, filled and unknown outcomes. Inspect the exchange after an ambiguous submission. Mainnet sessions can reduce real exposure. Relay and Vector can open new positions using their separately signed mainnet mandate.
-6. **Trade · open and close on testnet** supports an explicit Hyperliquid testnet authorization with `sandbox: true`, `allowTestOrders: true`, and **Limit IOC**. Start with a flat funded testnet account. One conditional entry is sized from actual test collateral, order cap and available depth. The connector reconciles positions and uses reduce-only IOC exits. Keep it running until the venue confirms flat. If the connector is interrupted, inspect the exchange before restarting.
-7. The connector runs sessions for 15 minutes and performs up to three harness reviews. Keep it running when closing the page. Reconnect the same owner, connector and profile to see or stop a session. When a shadow position remains open, exits wait for fresh liquidity.
+6. The connector runs sessions for 15 minutes and performs up to three harness reviews. Keep it running when closing the page. Reconnect the same owner, connector and profile to see or stop a session. When a shadow position remains open, exits wait for fresh liquidity.
 
 ### WalletConnect deployment
 
@@ -74,7 +73,7 @@ The owner signature binds the mode, venues, market and limits. A pair submits tw
 
 1. Update the local checkout, run `npm ci --ignore-scripts`, then `npm run agent:install-mainnet`. The latter installs the pinned CCXT Lighter signing runtime and the [official edgeX V2 SDK](https://github.com/edgex-Tech/edgex-python-sdk/tree/487274d97cd1b77e05a759dbdf75e191582adefc) under `node_modules/.cache`.
 2. Fund a dedicated, initially flat account **at each DEX** you intend to use. Create trading credentials there. Store them in the existing local owner-bound `~/.config/perpwake/venues.json` file with permissions 600. Use `sandbox: false` and `allowArbitrage: true` on each selected account. The latter enables the signed execution path used by both agents. The Sepolia vault holds test ETH only.
-3. Run `npm run agent:mainnet-check` for a read-only check of credentials, funds, fees and open positions. Then run `npm run agent:connect`. In Terminal, select **Set up agent → Link perp DEX APIs**, choose Relay or Vector, pair your model, and enter your allocation and loss limits. At deployment select **Trade on dedicated mainnet accounts**, check the accounts, review the wallet prompt and sign. A two-DEX route needs both accounts funded. A one-sided or trend trade needs one.
+3. Run `npm run agent:mainnet-check` for a read-only check of credentials, funds, fees and open positions. Then run `npm run agent:connect`. In Profile, select Relay or Vector, pair your model, review the exchange accounts and choose **Set up agent** to enter allocation and loss limits. At deployment select **Trade on dedicated mainnet accounts**, check the accounts, review the wallet prompt and sign. A two-DEX route needs both accounts funded. A one-sided or trend trade needs one.
 4. Keep the connector online. Execution records live under `~/.config/perpwake/arbitrage/`. An unresolved acknowledgement locks the affected account for manual reconciliation.
 
 | Mainnet venue | Local configuration fields |
@@ -89,3 +88,18 @@ The owner signature binds the mode, venues, market and limits. A pair submits tw
 Lighter and GRVT require an explicit fee budget of 6–100 basis points per fill. Set it at or above your current taker fee. The scanner uses the larger of the budget and any published market rate. edgeX reads account fee settings. Missing authenticated data, depth, funds or confirmed order outcomes block further entries.
 
 By reported 30-day perp volume, the December 5 leaders were Hyperliquid, Lighter, Variational, Aster and edgeX. Variational documents public data access and a pending trading API. GRVT and Paradex provide additional execution choices. Public quotes and offline order-flow checks do not establish that an individual account can fill an order. [Volume rankings](https://defillama.com/perps) · [Variational API status](https://help.variational.io/en/articles/14766804-variational-api-access)
+
+### Hedera mainnet
+
+Open **Profile** and pair the local harness. Each completed mainnet order session seals its local journal with the owner address. Profile can publish its SHA-256 digest to a Hedera Consensus Service topic using the Hiero SDK. Each publication requires a fresh signature identifying the digest, payer, topic and a maximum network fee of **0.05 HBAR**. The exchange order flow runs independently. Only the schema and digest are public.
+
+Configure a dedicated funded Hedera mainnet operator and an existing mainnet HCS topic with no custom fees. The operator key must be permitted to submit to the topic. On the connector machine, create a mode-600 file at `~/.config/perpwake/hedera-mainnet.json` with these fields:
+
+| Field | Value |
+| --- | --- |
+| owner | EVM address used to sign into PerpWake |
+| account | Hedera mainnet payer account ID |
+| topic | Hedera mainnet HCS topic ID |
+| operatorKeyDer | Dedicated operator private key in DER hex, stored locally |
+
+Choose **Check mainnet connection** in Profile to read the payer balance, topic and this owner's completed journals. Choose a journal to sign a publication, then **Verify journal on mainnet** to compare its digest, payer, topic and sequence with the Mirror Node record. A pending publication is locked against resubmission. Inspect its transaction ID in HashScan after an interrupted request. Older unsigned journals and historical testnet captures are ineligible.

@@ -117,3 +117,15 @@
     white-space: nowrap;
   }
 }
+
+#profile{max-width:1050px;margin:0 auto;padding:1rem 0 3rem}
+.profile-heading{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.5rem}
+.profile-heading h1{font-size:clamp(2rem,5vw,3rem);margin:0}
+.profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.profile-grid .panel{min-width:0;display:grid;align-content:start;gap:.7rem}
+.profile-grid h2,.profile-grid p{margin:0}.profile-grid input,.profile-grid select,.profile-grid textarea{width:100%;box-sizing:border-box}
+.profile-grid button,.profile-grid a{justify-self:start}.profile-grid output,.profile-grid code,#profileAddress{overflow-wrap:anywhere}
+.profile-scope{grid-column:1/-1;display:flex;align-items:center;gap:1rem}.profile-scope select{max-width:14rem}
+#profileVenues{padding-left:1.2rem;margin:0}#profileVenues:empty{display:none}
+#hcsJournals{display:grid;gap:.5rem}
+@media(max-width:680px){.profile-grid{grid-template-columns:1fr}.profile-heading{align-items:flex-start;flex-wrap:wrap}}

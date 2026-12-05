@@ -1,3 +1,4 @@
+import {hederaAction} from "./hedera-mainnet.js";
 import { arbSession } from "./arb-session.js";
 import { venueAction } from "./venue-run.js";
 import { VenueError, checkGrant } from "./venues.js";
@@ -13,7 +14,7 @@ import { promisify } from "node:util";
 const version = promisify(execFile);
 const token = randomBytes(24).toString("base64url");
 const origin = process.env.PERPWAKE_ORIGIN || "https://perpwake.vercel.app";
-const port = 18789;
+const port = Number(process.env.PERPWAKE_CONNECTOR_PORT || 18789);
 const profiles = [
   "Cross-venue lead",
   "Copy public fills",
@@ -167,8 +168,9 @@ const server = http.createServer(async (req, res) => {
     return end(200, { owner:authenticatedOwner, providers: available.filter(Boolean) });
   }
   const sessionRoute = /^\/session\/(start|stop|status)$/.exec(req.url);
-  const venueRoute = /^\/venues\/(arbstart|arbticket|arbstatus|arbstop|challenge|unlock|markets|snapshot|ticket|start|stop|status)$/.exec(req.url);
-  if (req.url !== "/chat" && !sessionRoute && !venueRoute)
+  const venueRoute = /^\/venues\/(preflight|arbstart|arbticket|arbstatus|arbstop|challenge|unlock|markets|snapshot|ticket|start|stop|status)$/.exec(req.url);
+  const hederaRoute=/^\/hedera\/(status|ticket|publish|verify)$/.exec(req.url);
+  if (req.url !== "/chat" && !sessionRoute && !venueRoute && !hederaRoute)
     return end(404, { error: "Unknown action" });
   let acquired = false;
   try {
@@ -181,6 +183,7 @@ const server = http.createServer(async (req, res) => {
     const input = JSON.parse(raw);
     if(authenticatedOwner && input.owner && String(input.owner).toLowerCase()!==authenticatedOwner)return end(403,{error:"Profile changed. Pair again."});
     if(authenticatedOwner)input.owner=authenticatedOwner;
+    if(hederaRoute)return end(200,await hederaAction(hederaRoute[1],input));
     if(venueRoute?.[1].startsWith("arb"))return end(200, await arbSession(venueRoute[1],input,run));
     if (venueRoute) return end(200, await venueAction(venueRoute[1], input, run));
     if (sessionRoute)
@@ -205,7 +208,7 @@ const server = http.createServer(async (req, res) => {
     );
     end(200, result);
   } catch (error) {
-    if (venueRoute) return end(400, { error: error instanceof VenueError ? error.message : "Venue unavailable. Check the local configuration and exchange access." });
+    if (venueRoute || hederaRoute) return end(400, { error: error instanceof VenueError ? error.message : "Venue unavailable. Check the local configuration and exchange access." });
     if (!res.destroyed)
       end(502, {
         error: error.message.startsWith("Harness login was rejected.")
