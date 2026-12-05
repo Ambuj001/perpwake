@@ -32,10 +32,10 @@ function reset() {
   status.textContent = 'Choose Connect wallet to refresh the address and network.';
 }
 list.addEventListener('change', reset);
-button.addEventListener('click', async () => {
+button.addEventListener('click', () => connect(wallets[Number(list.value)]));
+async function connect(provider) {
   reset();
   const version = revision;
-  const provider = wallets[Number(list.value)];
   if (!provider) return;
   button.disabled = true;
   status.textContent = 'Waiting for the selected wallet…';
@@ -59,6 +59,69 @@ button.addEventListener('click', async () => {
   } finally {
     if (version === revision) button.disabled = false;
   }
-});
+}
 
 export function offerEmail(provider){offer('Email wallet',provider);list.value=String(wallets.indexOf(provider));button.click()}
+
+const qr = document.getElementById('connectQR');
+const leave = document.getElementById('leaveQR');
+const relayInput = document.getElementById('relayProject');
+let relay, relayId, qrBusy = false;
+const buildId = process.env.WALLETCONNECT_PROJECT_ID;
+try { relayInput.value = buildId || localStorage.getItem('perpwake.reown.project') || ''; }
+catch { relayInput.value = buildId; }
+
+qr.addEventListener('click', async () => {
+  if (qrBusy) return;
+  const projectId = (buildId || relayInput.value).trim();
+  if (!/^[a-f0-9]{32}$/i.test(projectId)) {
+    document.getElementById('relaySettings').hidden = false;
+    status.textContent = 'Enter a public Reown project ID to open the wallet picker.';
+    relayInput.focus();
+    return;
+  }
+  try { localStorage.setItem('perpwake.reown.project', projectId); } catch {}
+  const dialog = qr.closest('dialog');
+  const reopen = dialog?.open;
+  qrBusy = qr.disabled = true;
+  qr.dataset.pairingState="opening";
+  status.textContent = 'Opening WalletConnect…';
+  try {
+    const { EthereumProvider } = await import('@walletconnect/ethereum-provider');
+    if (!relay || relayId !== projectId) {
+      if (relay?.session) await relay.disconnect();
+      relay = await EthereumProvider.init({
+        projectId, optionalChains: [1, 11155111, 42161, 8453, 296, 295],
+        showQrModal: true, metadata: {
+          name: 'PerpWake', description: 'Connect your agent owner wallet',
+          url: location.origin, icons: [location.origin + '/assets/mark.svg']
+        }
+      });
+      relayId = projectId;
+      relay.on('display_uri', () => { qr.dataset.pairingState='awaiting-wallet'; status.textContent='Scan the QR code or choose a wallet to approve.'; });
+      relay.on('disconnect', () => { leave.hidden = true; qr.dataset.pairingState='disconnected'; });
+    }
+    if (reopen) { dialog.dataset.walletPairing="true"; dialog.close(); }
+    if (!relay.session) await relay.connect();
+    offer('WalletConnect', relay);
+    list.value = String(wallets.indexOf(relay));
+    await connect(relay);
+    leave.hidden = !relay.session;
+    qr.dataset.pairingState = relay.session ? "connected" : "disconnected";
+    document.getElementById('relaySettings').hidden = true;
+  } catch {
+    qr.dataset.pairingState='ended';
+    status.textContent = 'Pairing did not complete. Check your project ID and allowed website, then retry.';
+    document.getElementById('relaySettings').hidden = Boolean(buildId);
+  } finally {
+    if (reopen) { delete dialog.dataset.walletPairing; if(!dialog.open) dialog.showModal(); }
+    qrBusy = qr.disabled = false;
+  }
+});
+leave.addEventListener('click', async () => {
+  try {
+    if (relay?.session) await relay.disconnect();
+    leave.hidden = true;
+    if (wallets[Number(list.value)] === relay) reset();
+  } catch { status.textContent = 'Disconnect in your wallet, then retry.'; }
+});

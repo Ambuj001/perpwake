@@ -604,7 +604,7 @@ async function showShadow() {
   }
 }
 let liveStream,
-  liveTimer,
+  liveTimer, frameRequest, lastChartSecond,
   liveRows = [],
   livePacket,
   liveGeneration = 0;
@@ -613,6 +613,8 @@ function stopLive() {
   liveStream?.close();
   liveStream = null;
   clearInterval(liveTimer);
+  cancelAnimationFrame(frameRequest);
+  frameRequest = lastChartSecond = undefined;
   liveTimer = null;
   livePacket = null;
   liveRows = [];
@@ -666,6 +668,8 @@ function liveFrame() {
   rows.flat().forEach((v, i) => {
     if (cells[i].textContent !== String(v)) cells[i].textContent = v;
   });
+  if (lastChartSecond === row[0]) return;
+  lastChartSecond = row[0];
   $("livePlot").innerHTML = liveRows.some(r => r.slice(1).some(Boolean))
     ? plot(liveRows) : "<p>Waiting for a fresh quote.</p>";
 }
@@ -683,12 +687,13 @@ function startLive() {
     } catch {
       livePacket = null;
     }
+    if (!frameRequest) frameRequest = requestAnimationFrame(() => { frameRequest = undefined; liveFrame(); });
   };
   liveStream.onerror = () => {
     livePacket = null;
   };
   liveFrame();
-  liveTimer = setInterval(liveFrame, 500);
+  liveTimer = setInterval(liveFrame, 250);
 }
 let stopTape;
 function startWalletTape() {
@@ -720,7 +725,7 @@ function draw() {
     : "directory";
   $("arcusDirectory").hidden=page!=="directory";
   $("screen").hidden=page==="directory";
-  $("title").textContent = pages[page];
+  $("sectionName").textContent = pages[page];
   $("tabs").innerHTML = Object.entries(pages)
     .map(
       ([k, v]) =>

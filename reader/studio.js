@@ -1,3 +1,4 @@
+import { initLaunch } from "./launch.js";
 import { profiles, drawPortrait } from "./studio-profiles.js";
 
 const $ = (id) => document.getElementById(id);
@@ -70,7 +71,7 @@ export function initStudio({
   getTracked,
   getPlan,
   getContext,
-  configure,
+  configure, openWallet, sign, savePlan,
 }) {
   const initialProfile = new URLSearchParams(location.search).get("agent");
   let selected = Math.max(
@@ -125,6 +126,21 @@ export function initStudio({
   }
   const provider = () => read().provider || "codex";
   const connected = () => Boolean(token && installed.includes(provider()));
+  async function pairCode(code) {
+    if (!code) throw Error("Enter the code from npm run agent:connect.");
+    const scope=key();
+    const result=await call("/connect",code,{},AbortSignal.timeout(12000));
+    if(scope!==key()) throw Error("Profile or wallet changed during pairing.");
+    token=code;installed=result.providers;pairText="Connector paired.";render();
+  }
+  const launch=initLaunch({
+    profiles,selected:()=>selected,selectProfile:i=>$("roster").children[i].click(),owner:getOwner,
+    wallet:openWallet,sign,getPlan,savePlan,harness:provider,setHarness(value){write({provider:value});render();},
+    ready:connected,pair:pairCode,api(path,payload){
+      if(!token) throw Error("Enter the pairing code printed by the local connector.");
+      return call(path,token,payload,AbortSignal.timeout(45000));
+    },started(s){localSession=s;write({events:event("Started "+(s.purpose || "shadow")+" session · "+s.market)});render();choosePane("profile");}
+  });
   function choosePane(next) {
     pane = next;
     for (const tab of document.querySelectorAll("[data-pane]")) {
@@ -153,7 +169,7 @@ export function initStudio({
     $("profileStats").replaceChildren(
       ...[
         ["Market", plan.market],
-        ["Paper allocation", "$" + plan.allocation],
+        ["Allocation cap", "$" + plan.allocation],
         ["Order cap", "$" + plan.size],
         ["Drawdown limit", plan.drawdown + "%"],
         ["Daily loss limit", "$" + plan.loss],
@@ -227,6 +243,7 @@ export function initStudio({
   function paintSession() {
     const s = localSession,
       running = s && s.phase !== "ended";
+    $("runLocal").textContent = getPlan(profiles[selected]).venue && getPlan(profiles[selected]).venue!=="arcus" ? "Set up venue session" : "Start local shadow session";
     $("runLocal").disabled = changing || Boolean(running);
     $("stopLocal").hidden = !running;
     $("stopLocal").disabled = changing;
@@ -235,7 +252,7 @@ export function initStudio({
           s.phase,
           s.provider,
           s.market,
-          "paper $" + Number(s.cash).toFixed(2),
+          s.purpose === "test" ? "Testnet order" : s.purpose === "reduce" ? "Reduce only" : s.purpose === "observe" ? "Monitor" : "Shadow $" + Number(s.cash).toFixed(2),
           s.reviews + "/3 reviews",
           s.posture,
         ].join(" · ")
@@ -260,6 +277,14 @@ export function initStudio({
       choosePane("harness");
       $("pairCode").focus();
       return;
+    }
+    const saved=getPlan(profiles[selected]);
+    if(saved.venue && saved.venue!=="arcus"){
+      if(action==="start"){launch.open();return;}
+      if(!launch.hasGrant()) return;
+      const scope=key();
+      try {const result=await launch.venueCall(action,{profile:profiles[selected].id});if(scope===key()){localSession=result.session;paintSession();}}
+      catch(e){if(scope===key && action!=="status")$("localStatus").textContent=e.message;}return;
     }
     const scope = key(),
       code = token,
@@ -457,9 +482,10 @@ export function initStudio({
     render();
     try {
       const listing=contextCatalog.find(m=>m.product+"/"+m.marketDisplayName===$("contextMarket").value);
+      const external=plan.venue && plan.venue!=="arcus";
       const [context, market] = await Promise.all([
         getContext(signal),
-        listing?.product==="Spot"?null:sampleBooks(listing?.marketDisplayName || plan.market, signal),
+        external ? (launch.hasGrant() ? launch.venueCall("snapshot",{venue:plan.venue,pair:plan.pair}).catch(()=>null) : null) : listing?.product==="Spot"?null:sampleBooks(listing?.marketDisplayName || plan.market, signal),
       ]);
       if (key() !== scope || controller.signal.aborted) return;
       const result = await call(
@@ -483,7 +509,7 @@ export function initStudio({
       );
       if (key() !== scope || controller.signal.aborted) return;
       const proposal =
-        (listing && (listing.product!=="Perpetual" || listing.marketDisplayName!==plan.market)) || result.posture === "none"
+        external || (listing && (listing.product!=="Perpetual" || listing.marketDisplayName!==plan.market)) || result.posture === "none"
           ? null
           : {
               provider: provider(),
@@ -511,8 +537,10 @@ export function initStudio({
   };
   render();
   return {
+    openSetup(id){const i=profiles.findIndex(p=>p.id===id);if(i>=0)$("roster").children[i].click(); launch.open();},
     refresh: render,
     reset() {
+      launch.reset();
       cancel();
       localSession = null;
       changing = false;

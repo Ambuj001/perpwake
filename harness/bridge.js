@@ -1,3 +1,5 @@
+import { venueAction } from "./venue-run.js";
+import { VenueError } from "./venues.js";
 import { sessionAction } from "./session.js";
 // A single-user companion. Credentials stay with the user's installed CLI.
 import http from "node:http";
@@ -158,7 +160,8 @@ const server = http.createServer(async (req, res) => {
     return end(200, { providers: available.filter(Boolean) });
   }
   const sessionRoute = /^\/session\/(start|stop|status)$/.exec(req.url);
-  if (req.url !== "/chat" && !sessionRoute)
+  const venueRoute = /^\/venues\/(challenge|unlock|markets|snapshot|ticket|start|stop|status)$/.exec(req.url);
+  if (req.url !== "/chat" && !sessionRoute && !venueRoute)
     return end(404, { error: "Unknown action" });
   let acquired = false;
   try {
@@ -169,6 +172,7 @@ const server = http.createServer(async (req, res) => {
         return end(413, { error: "Context too large." });
     }
     const input = JSON.parse(raw);
+    if (venueRoute) return end(200, await venueAction(venueRoute[1], input, run));
     if (sessionRoute)
       return end(200, {
         session: await sessionAction(sessionRoute[1], input, run),
@@ -191,6 +195,7 @@ const server = http.createServer(async (req, res) => {
     );
     end(200, result);
   } catch (error) {
+    if (venueRoute) return end(400, { error: error instanceof VenueError ? error.message : "Venue unavailable. Check the local configuration and exchange access." });
     if (!res.destroyed)
       end(502, {
         error: error.message.startsWith("Harness login was rejected.")

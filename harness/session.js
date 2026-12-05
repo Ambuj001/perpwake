@@ -20,6 +20,7 @@ function status(j) {
     phase: j.phase,
     market: j.config.market,
     provider: j.provider,
+    purpose: j.config.purpose || "shadow",
     until: j.until,
     reviews: j.reviews,
     posture: j.config.mandate.posture,
@@ -96,7 +97,7 @@ export async function sessionAction(action, input, ask) {
     return status(previous);
   }
   if (action !== "start") throw Error("Unknown action");
-  if (previous && previous.phase !== "ended") return status(previous);
+  if (previous && previous.phase !== "ended") throw Error("An agent session is already active.");
   const config = {
     ...input.plan,
     mandate: { posture: "hold", provider: input.provider, until: Date.now() },
@@ -107,6 +108,8 @@ export async function sessionAction(action, input, ask) {
     vector: "Autonomous directional",
   };
   if (
+    (config.venue && config.venue !== "arcus") ||
+    (config.purpose && !["shadow","observe"].includes(config.purpose)) ||
     config.strategy !== expected[input.profile] ||
     !["codex", "claude", "compatible"].includes(input.provider) ||
     !/^0x[0-9a-f]{40}$/i.test(input.tracked) ||
@@ -138,7 +141,7 @@ export async function sessionAction(action, input, ask) {
       if (event) record(j, event);
     });
     j.phase = "observing";
-    record(j, "Started local shadow session");
+    record(j, config.purpose === "observe" ? "Started signal monitor" : "Started local shadow session");
     const recentMids = [];
     let next = Date.now() + 3000,
       reviewing = false;

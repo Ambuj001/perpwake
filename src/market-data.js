@@ -14,6 +14,7 @@ export const markets = Object.freeze({
 export const captureHeader = { schema: 'perpwake.capture/2', markets: Object.keys(markets) };
 export const venues = ['Arcus', 'Binance', 'Bybit'];
 export const terminalSymbols = Object.freeze({
+  ...Object.fromEntries(Object.entries(markets).map(([market, config]) => [market, config.symbol])),
   'AMD-USD':'AMDUSDT', 'ANT-USD':'ANTUSDT', 'NEAR-USD':'NEARUSDT',
   'RKLB-USD':'RKLBUSDT', 'SKHY-USD':'SKHYUSDT',
 });

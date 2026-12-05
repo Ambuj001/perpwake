@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     {{head}}
-    <title>Agent studio · PerpWake</title>
+    <title>Terminal · PerpWake</title>
     <link rel="stylesheet" href="./assets/terminal.css" />
     <link rel="stylesheet" href="./assets/dashboard.css" />
     <link rel="stylesheet" href="./assets/studio.css" />
@@ -13,14 +13,14 @@
     <main class="work" id="main">
       <div class="mast">
         <div>
-          <small>PERPWAKE / WORKSPACE</small>
-          <h1>Agent studio</h1>
+          <small>Agent workspace</small>
+          <h1>Terminal</h1>
         </div>
         <canvas class="workspace-wake pixel-wake" id="workspaceWake" aria-hidden="true"></canvas>
-          <a href="#agents">Saved agents ↓</a>
+          <button id="openSetup" type="button">Set up agent ↗</button>
       </div>
       <nav class="desk-jumps" aria-label="Agent desk sections">
-        <a href="#studio">Studio</a><a href="#account">Account</a><a href="#ledger-panel">Activity</a><a href="#setup">Agent setup</a><a href="#agents">My agents</a>
+        <a href="#studio">Studio</a><a href="#account">Account</a><a href="#ledger-panel">Activity</a><a href="#setup">Settings</a><a href="#agents">My agents</a>
       </nav>
       <section id="studio" aria-label="Agent studio">
         <div class="agent-roster" id="roster" aria-label="Choose an agent"></div>
@@ -35,9 +35,9 @@
             <div class="inspector-tabs" aria-label="Profile sections"><button data-pane="profile">Profile</button><button data-pane="harness">Harness</button><button data-pane="memory">Memory</button><button data-pane="activity">Activity</button></div>
             <section id="pane-profile"><small>Strategy</small><h3 id="profileMode"></h3><p id="profileBrief"></p><dl id="profileStats"></dl>
               <button id="configureAgent" class="studio-secondary">Configure strategy</button>
-              <div class="session-control"><h3>Autonomous session</h3><p>15 minutes of paper trading on this device. Your harness can review the evidence up to three times. Keep the connector running.</p><button id="runLocal">Start local shadow session</button><button id="stopLocal" class="studio-secondary" hidden>Stop session</button><p id="localStatus" role="status"></p></div></section>
+              <div class="session-control"><h3>Autonomous session</h3><p>15-minute shadow session · up to three harness reviews.</p><button id="runLocal">Start local shadow session</button><button id="stopLocal" class="studio-secondary" hidden>Stop session</button><p id="localStatus" role="status"></p></div></section>
             <section id="pane-harness" hidden><label for="provider">Model connection</label><select id="provider"><option value="compatible">My model endpoint</option><option value="codex">Codex</option><option value="claude">Claude Code</option></select>
-              <p>Run the connector from your PerpWake checkout on this device with your model endpoint configured or your CLI signed in.</p><code>npm run agent:connect</code>
+              <p>Sign in to the selected CLI on this device, then run this in your PerpWake folder.</p><code>npm run agent:connect</code>
               <label for="pairCode">Pairing code</label><input type="password" id="pairCode" maxlength="100" autocomplete="off">
               <button id="pairHarness">Pair harness</button><button id="disconnectHarness" class="studio-secondary" hidden>Disconnect</button>
               <p id="pairState" role="status"></p><a href="https://github.com/Ambuj001/perpwake/blob/main/harness/README.md" target="_blank" rel="noreferrer">Connection guide ↗</a></section>
@@ -103,6 +103,23 @@
           >Full history on ArcusScan ↗</a
         >
       </section>
+      <dialog id="launch" aria-labelledby="launchTitle">
+        <header><div><small id="launchStep"></small><h2 id="launchTitle">Connections</h2></div><button id="launchClose" type="button" aria-label="Close setup">×</button></header>
+        <div id="stageProgress" aria-label="Setup progress"></div>
+        <section data-stage><h3>Owner wallet</h3><button id="launchOwner" type="button">Connect EVM wallet</button>
+          <h3>Exchange accounts</h3><p id="venueConnection">Arcus public feed available</p>
+          <label for="launchCode">Local connector code</label><input type="password" autocomplete="off" id="launchCode">
+          <button type="button" id="linkVenues">Link perp DEX APIs</button>
+          <a href="https://github.com/Ambuj001/perpwake/blob/main/harness/README.md#perpetual-exchange-accounts" target="_blank" rel="noreferrer">Configure local API access ↗</a></section>
+        <section data-stage hidden><label>Trading strategy<select id="launchStrategy"></select></label></section>
+        <section data-stage hidden><label>Model harness<select id="launchProvider"><option value="codex">Codex</option><option value="claude">Claude Code</option><option value="compatible">My model endpoint</option></select></label>
+          <p>From your PerpWake folder, run <code>npm run agent:connect</code>.</p><label>Connector code<input type="password" id="launchHarnessCode" autocomplete="off"></label><button type="button" id="launchPairButton">Pair harness</button>
+          <output id="launchPairStatus"></output></section>
+        <section data-stage hidden><div id="launchFields" class="fields"></div></section>
+        <section data-stage hidden><label>Execution venue<select id="launchVenue"></select></label><label id="launchContractRow">Venue contract<select id="launchPair"></select></label><output id="routeState"></output>
+          <label>Deployment purpose<select id="launchPurpose"></select></label></section>
+        <output id="launchStatus" role="status"></output><footer><button type="button" id="launchBack">Back</button><button type="button" id="launchNext">Continue</button></footer>
+      </dialog>
       <dialog id="vault" aria-labelledby="vaultTitle">
         <button class="close-wallet" aria-label="Close wallet" type="button">×</button>
         <h2 id="vaultTitle">Operating wallet</h2>
@@ -122,6 +139,9 @@
             placeholder="Email address"
           /><button id="emailConnect">Continue with email</button>
         </div>
+        <button type="button" id="connectQR">WalletConnect · QR or mobile</button>
+        <button type="button" id="leaveQR" hidden>Disconnect WalletConnect</button>
+        <div id="relaySettings" hidden><label for="relayProject">Public Reown project ID</label><input id="relayProject" maxlength="32" spellcheck="false" autocomplete="off"><a href="https://dashboard.reown.com/" target="_blank" rel="noreferrer">Get project ID ↗</a></div>
         <p id="walletStatus" role="status">Choose your wallet.</p>
         <div id="bank" hidden>
           <strong id="vaultInfo"></strong>
@@ -141,9 +161,9 @@
         </div>
       </dialog>
       <section class="panel setup" id="setup">
-        <h2>Set up a shadow agent</h2>
+        <h2>Strategy settings</h2>
         <p>
-          Choose a strategy, a market and a paper budget. You can start observing without depositing funds.
+          Set the instrument, allocation and entry limits.
         </p>
         <form id="config">
           <p id="mandateNotice" hidden></p>

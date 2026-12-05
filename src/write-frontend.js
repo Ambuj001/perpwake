@@ -33,9 +33,12 @@ export async function writeFrontend(output, recordings) {
     platform: "browser",
     target: "es2022",
     format: "esm",
+    splitting: true,
+    chunkNames: "assets/modules/[name]-[hash]",
     minify: true,
     legalComments: "eof",
     define: {
+      "process.env.WALLETCONNECT_PROJECT_ID": JSON.stringify(process.env.WALLETCONNECT_PROJECT_ID || "a943047f37c2135631ff0183edb3bea3"),
       "process.env.SEPOLIA_RPC_URL": "undefined",
       "process.env.MAGIC_PUBLISHABLE_KEY": JSON.stringify(process.env.MAGIC_PUBLISHABLE_KEY || ""),
       "process.env.NODE_ENV": '"production"',

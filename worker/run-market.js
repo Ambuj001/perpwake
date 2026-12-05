@@ -16,6 +16,13 @@ export function runMarket(c, s, schedules, persist) {
     const now = Date.now(),
       day = s.day,
       peak = s.peak;
+    if (c.purpose === "observe") {
+      const permit = !c.mandate || (c.mandate.until > now && c.mandate.posture === (side === "BUY" ? "long":"short"));
+      if (side && permit && !(side==="BUY" && c.direction==="Short only") && !(side==="SELL" && c.direction==="Long only") && now-s.last>=1000*c.cool) {
+        s.last=now; s.events++;persist(side+" signal",now);
+      }
+      return;
+    }
     const event = step(c, s, {
       now,
       b: books.Arcus,

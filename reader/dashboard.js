@@ -1,3 +1,4 @@
+import { terminalSymbols } from "../src/market-data.js";
 import { initStudio } from "./studio.js";
 import { profiles } from "./studio-profiles.js";
 import { fillTape } from "./assets/fill-tape.js";
@@ -307,7 +308,7 @@ const fields = [
   [
     "market",
     "Instrument",
-    ["NEAR-USD", "AMD-USD", "SKHY-USD", "RKLB-USD", "ANT-USD"],
+    ["NEAR-USD", ...Object.keys(terminalSymbols).filter(m=>m!=="NEAR-USD").sort()],
   ],
   [
     "direction",
@@ -464,7 +465,7 @@ function list() {
         esc(a.drawdown) + "%" + (a.mandate ? " · " + esc(a.mandate.provider) + " " + esc(a.mandate.posture) +
           " through " + esc(new Date(a.mandate.until).toLocaleTimeString()) : "") +
         '</p><div class="controls">' +
-        [
+        (a.venue && a.venue!=="arcus" ? ["Manage venue agent"] : [
           "Edit",
           "Start worker",
           "Worker status",
@@ -474,7 +475,7 @@ function list() {
           "Agent Safe",
           "Allocate",
           "Return allocation",
-        ]
+        ])
           .map(
             (action) =>
               '<button data-action="' + action + '">' + action + "</button>",
@@ -696,7 +697,16 @@ function summarizeAccount(d) {
     orderColumns:["market","side","price","status","remainingSize"]};
 }
 const studio = initStudio({
-  getOwner:()=>owner?.address?.toLowerCase(),getTracked:()=>watched,getPlan:planFor,
+  getOwner:()=>owner?.address?.toLowerCase(),getTracked:()=>watched,getPlan:planFor,openWallet,
+  async sign(message) {
+    if (!owner) throw Error("Connect your owner wallet.");
+    const hex=Array.from(new TextEncoder().encode(message),b=>b.toString(16).padStart(2,"0")).join("");
+    return owner.provider.request({method:"personal_sign",params:["0x"+hex,owner.address]});
+  },
+  savePlan(p,plan) {
+    const old=planFor(p), next={...old,...plan,slot:old.slot||newSlot()};
+    agents=[...agents.filter(a=>a.slot!==next.slot),next];save();list();
+  },
   async getContext(signal) {
     const address=owner?.address, chain=owner?.chain, tracked=watched;
     const trackedAccount=summarizeAccount(data);
@@ -800,6 +810,7 @@ $("agents").onclick = (e) => {
   const row = e.target.closest("article"),
     a = agents.find((x) => x.slot === row.dataset.slot);
   if (!a) return;
+  if(action==="Manage venue agent"){studio.openSetup(a.studioId);return;}
   if (["Start worker", "Worker status", "Pause worker"].includes(action)) {
     const result = row.querySelector(".decision");
     (async () => {

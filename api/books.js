@@ -18,37 +18,46 @@ export default async function handler(req, res) {
   res.write("retry: 1000\n\n");
   const books = {},
     status = mapped ? {} : {Binance:"Unmapped",Bybit:"Unmapped"};
-  const close = openMarket(
-    market,
-    (q) => {
-      books[q.venue] = q.valid ? q : null;
-      status[q.venue] = q.valid ? "receiving" : "invalid quote";
-    },
-    (v, msg) => {
-      books[v] = null;
-      status[v] = msg;
-    },
-    !mapped,
-  );
-  let timer, timeout;
+  let next, blocked = false, dirty = true, ended = false;
+  const schedule = () => {
+    dirty = true;
+    if (!next && !blocked && !ended) next = setTimeout(send, 50);
+  };
+  function send() {
+    next = undefined;
+    if (ended || blocked || !dirty || res.destroyed) return;
+    dirty = false;
+    blocked = !res.write("data: " + JSON.stringify({ market, time: Date.now(), books, status }) + "\n\n");
+  }
+  const drain = () => {
+    blocked = false;
+    if (dirty) schedule();
+  };
+  res.on("drain", drain);
+  const close = openMarket(market, q => {
+    books[q.venue] = q.valid ? q : null;
+    status[q.venue] = q.valid ? "receiving" : "invalid quote";
+    schedule();
+  }, (venue, message) => {
+    books[venue] = null;
+    status[venue] = message;
+    schedule();
+  }, !mapped);
+  schedule();
+  const heartbeat = setInterval(schedule, 2000);
+  let timeout;
   try {
-    await new Promise((resolve) => {
+    await new Promise(resolve => {
       res.once("close", resolve);
-      timer = setInterval(
-        () =>
-          res.write(
-            "data: " +
-              JSON.stringify({ market, time: Date.now(), books, status }) +
-              "\n\n",
-          ),
-        500,
-      );
       timeout = setTimeout(resolve, 24000);
     });
   } finally {
-    close();
-    clearInterval(timer);
+    ended = true;
+    res.off("drain", drain);
+    clearTimeout(next);
+    clearInterval(heartbeat);
     clearTimeout(timeout);
+    close();
     if (!res.destroyed) res.end();
   }
 }
