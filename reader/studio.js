@@ -82,12 +82,13 @@ export function initStudio({
     pane = "profile",
     active,
     pairing;
-  let contextCatalog=[];
+  let contextCatalog=[],catalogTime;
   async function loadCatalog(){
     try {
       const response=await fetch("/api/markets");
       if(!response.ok) return;
-      const {markets}=await response.json();
+      const {markets,checked}=await response.json();
+      catalogTime=checked;
       contextCatalog=markets;
       const selected=$("contextMarket").value || new URLSearchParams(location.search).get("listing");
       $("contextMarket").replaceChildren(new Option("Agent’s configured market",""),...markets.map(m=>
@@ -96,7 +97,7 @@ export function initStudio({
     } catch { /* The configured agent remains available while the catalog is offline. */ }
   }
   loadCatalog();
-  $("contextMarket").onfocus=loadCatalog;
+
   let localSession = null,
     changing = false;
   let pairText = "",
@@ -473,6 +474,7 @@ export function initStudio({
             ...context,
             plan,
             market,
+            selectedArcusListing:listing ? {...listing, catalogTime}:null,
             localShadow: localSession,
             requestedAt: askedAt,
           },
