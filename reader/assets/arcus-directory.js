@@ -11,7 +11,9 @@ if(root){
         const td=tr.insertCell();td.textContent=v??"—";
       }
       const a=document.createElement("a");a.textContent=m.product==="Spot"?"Open on Arcus ↗":"Live book ↗";
-      a.href=m.product==="Spot"?"https://app.arcus.xyz/trade/spot/"+encodeURIComponent(m.baseAsset):"./terminal.html?market="+encodeURIComponent(m.marketDisplayName)+"#live";a.target="_blank";a.rel="noopener noreferrer";tr.insertCell().append(a);return tr;
+      a.href=m.product==="Spot"?"https://app.arcus.xyz/trade/spot/"+encodeURIComponent(m.baseAsset):"./terminal.html?market="+encodeURIComponent(m.marketDisplayName)+"#live";a.target="_blank";a.rel="noopener noreferrer";const actions=tr.insertCell();actions.append(a);
+      const chat=document.createElement("a");chat.href="./dashboard.html?listing="+encodeURIComponent(m.product+"/"+m.marketDisplayName)+"#studio";
+      chat.textContent="Ask agent";actions.append(" · ",chat);return tr;
     }));
     status.textContent=(failed?"Feed unavailable. ":missing.length?missing.join(", ")+" catalog unavailable. ":"")+(checked?visible.length+" of "+markets.length+" markets · last received "+new Date(checked).toLocaleTimeString():"Waiting for Arcus.");
   }

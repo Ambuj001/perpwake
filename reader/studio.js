@@ -82,6 +82,21 @@ export function initStudio({
     pane = "profile",
     active,
     pairing;
+  let contextCatalog=[];
+  async function loadCatalog(){
+    try {
+      const response=await fetch("/api/markets");
+      if(!response.ok) return;
+      const {markets}=await response.json();
+      contextCatalog=markets;
+      const selected=$("contextMarket").value || new URLSearchParams(location.search).get("listing");
+      $("contextMarket").replaceChildren(new Option("Agent’s configured market",""),...markets.map(m=>
+        new Option(m.marketDisplayName+" · "+m.product,m.product+"/"+m.marketDisplayName)));
+      if(selected && [...$("contextMarket").options].some(o=>o.value===selected)) $("contextMarket").value=selected;
+    } catch { /* The configured agent remains available while the catalog is offline. */ }
+  }
+  loadCatalog();
+  $("contextMarket").onfocus=loadCatalog;
   let localSession = null,
     changing = false;
   let pairText = "",
@@ -440,9 +455,10 @@ export function initStudio({
     $("chatInput").value = "";
     render();
     try {
+      const listing=contextCatalog.find(m=>m.product+"/"+m.marketDisplayName===$("contextMarket").value);
       const [context, market] = await Promise.all([
         getContext(signal),
-        sampleBooks(plan.market, signal),
+        listing?.product==="Spot"?null:sampleBooks(listing?.marketDisplayName || plan.market, signal),
       ]);
       if (key() !== scope || controller.signal.aborted) return;
       const result = await call(
@@ -465,7 +481,7 @@ export function initStudio({
       );
       if (key() !== scope || controller.signal.aborted) return;
       const proposal =
-        result.posture === "none"
+        (listing && (listing.product!=="Perpetual" || listing.marketDisplayName!==plan.market)) || result.posture === "none"
           ? null
           : {
               provider: provider(),

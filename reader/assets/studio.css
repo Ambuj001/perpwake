@@ -322,3 +322,5 @@
     filter: saturate(0.7);
   }
 }
+.work .context-market {display:flex;align-items:center;gap:12px;padding:10px 20px;border-bottom:1px solid var(--line);color:var(--muted);font-size:13px}
+#studio .context-market select {width:auto;max-width:65%;margin-left:auto}

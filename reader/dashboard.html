@@ -27,6 +27,7 @@
         <div class="studio-grid">
           <section class="conversation">
             <header class="studio-bar"><div><small>Conversation</small><h2 id="chatTitle">Relay</h2></div><button id="chatConnection" class="studio-secondary">Connect harness</button></header>
+            <label class="context-market">Market context<select id="contextMarket"><option value="">Agent’s configured market</option></select></label>
             <div class="chat-thread" id="chatThread" role="log" aria-label="Conversation history"></div>
             <form id="composer"><label class="studio-sr" for="chatInput">Message the selected agent</label><textarea id="chatInput" rows="2" maxlength="2000" placeholder="Ask about this market, wallet or strategy…"></textarea><div class="composer-actions"><small id="chatStatus" role="status"></small><button type="submit" id="chatSend">Send ↗</button></div></form>
           </section>
