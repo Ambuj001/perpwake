@@ -9,6 +9,12 @@
       "regions": [
         "fra1"
       ]
+    },
+    "api/arbitrage.js": {
+      "maxDuration": 30,
+      "regions": [
+        "fra1"
+      ]
     }
   }
 }

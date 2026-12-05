@@ -1,3 +1,4 @@
+import {marketLogo} from "./assets/market-logo.js";
 import { terminalSymbols } from "../src/market-data.js";
 import { initStudio } from "./studio.js";
 import { profiles } from "./studio-profiles.js";
@@ -246,6 +247,10 @@ function render() {
   $("records").innerHTML = rows.length
     ? table(headers, rows)
     : "No records returned.";
+  if(headers[0]==="Market")for(const cell of $("records").querySelectorAll("tbody td:first-child")){
+    const ticker=cell.textContent, label=document.createElement("span");label.className="market-name";
+    label.append(marketLogo(ticker,"https://branding.arcus.xyz/markets/branding/"+encodeURIComponent(ticker.replace(/-USD$/,""))+".png"),ticker);cell.replaceChildren(label);
+  }
   $("explorer").href = "https://arcusscan.xyz/address/" + watched;
 }
 async function refresh() {
@@ -456,7 +461,7 @@ function list() {
         "</h3><p>" +
         esc(a.market) +
         " · " +
-        esc(a.strategy) +
+        esc(a.venue==="scanner"?(a.arbMode==="lead"?"One-sided · CEX signal":"DEX to DEX"):a.strategy) +
         " · " +
         esc(a.direction) +
         " · order cap " +
@@ -677,7 +682,7 @@ function newSlot() {
 function defaultPlan(p) {
   const defaults = Object.fromEntries(fields.map(([k,,type,value]) => [k,
     String(Array.isArray(type) ? type[0] : value ?? "")]));
-  return {...defaults, studioId:p.id,name:p.name,strategy:p.mode,source:watched};
+  return {...defaults,...(p.id==="relay"?{venue:"scanner",arbMode:"paired",market:"ALL-USD",order:"Limit IOC"}:{}), studioId:p.id,name:p.name,strategy:p.mode,source:watched};
 }
 const planFor = p => agents.findLast(a => a.studioId===p.id) || defaultPlan(p);
 function showDraft() {

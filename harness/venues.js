@@ -89,7 +89,8 @@ export async function venueAccess(action, input) {
         name,
         configured: Boolean(v),
         sandbox: Boolean(v?.sandbox),
-        allowReduce: v?.allowReduce === true && reducible.has(id),
+        allowArbitrage: v?.allowArbitrage===true && !v.sandbox,
+        allowReduce: v?.allowArbitrage !== true && v?.allowReduce === true && reducible.has(id),
         allowEntry:
           id === "hyperliquid" &&
           v?.sandbox === true &&
@@ -133,7 +134,8 @@ export async function clientFor(id, owner) {
     configured: Boolean(config.venues?.[id]),
     allowEntry:
       id === "hyperliquid" && v.sandbox === true && v.allowTestOrders === true,
-    allowReduce: v.allowReduce === true && reducible.has(id),
+    allowArbitrage: v.allowArbitrage===true && !v.sandbox,
+    allowReduce: v.allowArbitrage !== true && v.allowReduce === true && reducible.has(id),
     sandbox: Boolean(v.sandbox),
   };
 }

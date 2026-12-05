@@ -1,15 +1,16 @@
 <!doctype html>
-<html lang="en"><head>{{head}}<title>PerpWake — Arcus market workspace</title>
-<meta name="description" content="Browse Arcus markets and connect your model to a trading workspace.">
-<meta property="og:type" content="website"><meta property="og:title" content="PerpWake — Arcus market workspace"><meta property="og:description" content="Explore audited market recordings, execution decisions and onchain references."><meta property="og:image" content="https://perpwake.vercel.app/assets/glass-wake.jpg"><meta property="og:image:alt" content="PerpWake’s cobalt glass wave"><meta name="twitter:card" content="summary_large_image">
+<html lang="en"><head>{{head}}<title>PerpWake — Perpetual arbitrage</title>
+<meta name="description" content="Compare live perp DEX prices and put an arbitrage strategy to work.">
+<meta property="og:type" content="website"><meta property="og:title" content="PerpWake — Perpetual arbitrage"><meta property="og:description" content="Explore audited market recordings, execution decisions and onchain references."><meta property="og:image" content="https://perpwake.vercel.app/assets/glass-wake.jpg"><meta property="og:image:alt" content="PerpWake’s cobalt glass wave"><meta name="twitter:card" content="summary_large_image">
 <script>if(new URLSearchParams(location.search).has('session')) location.replace('./sessions.html'+location.search+location.hash);</script>
 </head><body>{{nav}}
 <main id="main">
-<section class="wrap hero">
-<div class="intro"><h1>Your workspace for<br><em>Arcus markets.</em></h1>
-<p>Explore the exchange, connect your model and follow the wallet activity behind each strategy.</p>
-<div class="actions"><a class="button primary" href="./dashboard.html">Open terminal <span aria-hidden="true">→</span></a><a class="text-link" href="#arcusDirectory">Explore markets <span aria-hidden="true">↗</span></a></div>
-</div>
-<figure class="wake-art"><img src="./assets/glass-wake.jpg" width="1400" height="1050" fetchpriority="high" alt="A crest of translucent cobalt glass fins"><canvas class="pixel-wake hero-wake" id="heroWake" aria-hidden="true"></canvas></figure>
-</section>
-<section id="arcusDirectory" class="wrap directory"><div><h2>Arcus markets</h2><input type="search" aria-label="Filter Arcus markets" placeholder="Search name, symbol or sector"></div><output role="status">Loading Arcus markets…</output><div class="market-scroll"><table><thead><tr><th>Market</th><th>Product</th><th>Name</th><th>Status</th><th>Mark price</th><th>24h notional</th><th>Open interest</th><th>Trading</th></tr></thead><tbody></tbody></table></div></section><script type="module" src="./assets/arcus-directory.js"></script><section class="wrap studio-directory"><h2>Choose your agent</h2>{{studioLinks}}</section><section class="wrap workspaces"><h2>Workspaces</h2><div><a href="./terminal.html#directory"><h3>Market dashboard ↗</h3><p>Compare venue prices and available size at the same instant.</p></a><a href="./terminal.html#orders"><h3>Execution journal ↗</h3><p>Inspect wallet order timing, maker fees and fill prices.</p></a><a href="./operators.html"><h3>Operator tools ↗</h3><p>Inspect network evidence and treasury controls.</p></a><a href="./terminal.html#strategy"><h3>Strategy studio ↗</h3><p>Size a directional or cross-venue idea and model its costs.</p></a></div></section></main>{{footer}}</body></html>
+<section class="wrap hero arb-hero">
+<div class="intro"><h1>Trade the<br><em>price difference.</em></h1>
+<p>Find spreads across perpetual DEXs. Use your own model to review a route and act within your limits.</p>
+<div class="actions"><a class="button primary" href="./dashboard.html?agent=relay#studio">Set up Relay <span aria-hidden="true">→</span></a><a class="text-link" href="./terminal.html#opportunities">Open scanner ↗</a></div></div>
+<figure class="wake-art"><img src="./assets/glass-wake.jpg" width="1400" height="1050" fetchpriority="high" alt="A wave of translucent cobalt glass"><canvas class="pixel-wake hero-wake" id="heroWake" aria-hidden="true"></canvas></figure></section>
+<div class="wrap scanner-split"><div class="route-intro"><h2>One agent.<br>Two strategies.</h2>
+<h3>DEX to DEX</h3><p>Buy on the cheaper venue and short the same contract on the richer one.</p>
+<h3>One-sided</h3><p>Use Binance or Bybit as a price signal. Open, adjust or close the position on a perp DEX.</p></div>{{routeBoard}}</div>
+<section id="arcusDirectory" class="wrap directory"><div><h2>Arcus markets</h2><input type="search" aria-label="Filter Arcus markets" placeholder="Search name, symbol or sector"></div><output role="status">Loading Arcus markets…</output><div class="market-scroll"><table><thead><tr><th>Market</th><th>Product</th><th>Name</th><th>Status</th><th>Mark price</th><th>24h notional</th><th>Open interest</th><th>Trading</th></tr></thead><tbody></tbody></table></div></section><script type="module" src="./assets/arcus-directory.js"></script><section class="wrap studio-directory"><h2>Choose your agent</h2>{{studioLinks}}</section></main>{{footer}}</body></html>

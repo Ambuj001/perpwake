@@ -1,6 +1,8 @@
 # PerpWake
 
-PerpWake measures whether a price move on Binance or Bybit could support a one-sided trade on Arcus after latency, spread, available size and fees. The agent evaluates incoming public quotes, immediately journals its paper decisions, and independently reproduces the journal from the saved packets for five cryptocurrencies (**BTC, ETH, SOL, XRP and DOGE**) and the separate **NVDA** equity-linked perpetual.
+PerpWake compares executable prices across perpetual DEXs. **Relay** evaluates two strategies: a long and short on two DEXs, or a one-sided DEX position informed by Binance and Bybit. The public scanner shows estimated spreads after costs. The local connector supports monitoring, shadow sessions and owner-authorized orders on eligible funded accounts. [Live scanner](https://perpwake.vercel.app/terminal.html#opportunities) · [Six-market forward observation](docs/evidence/relay-six-market-forward.json) · [Relay setup](harness/README.md#relay-arbitrage)
+
+The original Arcus recorder independently reproduces its decisions for BTC, ETH, SOL, XRP, DOGE and the NVDA equity-linked perpetual.
 
 [Owner setup and requirements](docs/operator-setup.md) · [Hosted session reader](https://perpwake.vercel.app) · [How the three sponsors work](docs/sponsor-agent.md) · [End-product diagram](docs/end-product.svg) · [Architecture and research](HACKATHON-PRD.md) · [ETHGlobal audit and AI attribution](docs/event-audit.md) · [Design references](docs/design-references.md) · [MIT license](LICENSE)
 

@@ -1,0 +1,37 @@
+// Plain one-unit contracts only. A shared ticker alone is insufficient for equities or scaled meme contracts.
+export const coinBases = Object.freeze([
+  "BTC",
+  "ETH",
+  "SOL",
+  "XRP",
+  "DOGE",
+  "NEAR",
+  "HYPE",
+  "ZEC",
+  "ENA",
+  "PENGU",
+  "SUI",
+  "LINK",
+  "BNB",
+  "TAO",
+  "AAVE",
+  "UNI",
+  "ONDO",
+  "STRK",
+  "WLD",
+  "ADA",
+  "AVAX",
+  "ZRO",
+  "ARB",
+  "INJ",
+  "DYDX",
+  "WLFI",
+]);
+export const equityBases = Object.freeze([
+  "NVDA",
+  "AMD",
+  "ANT",
+  "RKLB",
+  "SKHY",
+]);
+export const scannerBases = Object.freeze([...coinBases, ...equityBases]);

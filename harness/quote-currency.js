@@ -31,6 +31,8 @@ export function openConversion(update) {
             ? {
                 bid,
                 ask,
+                bidSize: Number(p.data.b[0][1]),
+                askSize: Number(p.data.a[0][1]),
                 eventUs: ms * 1000,
                 receivedAtMs: Date.now(),
                 valid: true,

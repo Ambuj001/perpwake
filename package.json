@@ -26,7 +26,8 @@
     "agent:receipt": "node src/sponsors/receipt.js",
     "reader:export": "node src/export-reader.js",
     "agent:owner": "node src/owner.js",
-    "agent:balances": "node src/sponsors/balance-change.js"
+    "agent:balances": "node src/sponsors/balance-change.js",
+    "agent:arbitrage": "node harness/arb-scan.js"
   },
   "dependencies": {
     "@hiero-ledger/sdk": "2.91.0",

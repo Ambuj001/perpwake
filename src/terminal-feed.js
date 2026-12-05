@@ -1,9 +1,9 @@
-import { bybitSymbol, normalize, terminalSymbols } from "./market-data.js";
+import { bybitSymbol, normalize, scannerSymbols } from "./market-data.js";
 
 export function openMarket(market, onBook, onStatus, listedArcusMarket = false) {
-  if (!listedArcusMarket && !Object.hasOwn(terminalSymbols, market))
+  if (!listedArcusMarket && !Object.hasOwn(scannerSymbols, market))
     throw Error("Unsupported market");
-  const symbol = terminalSymbols[market];
+  const symbol = scannerSymbols[market];
   const sources = [
     [
       "Arcus",

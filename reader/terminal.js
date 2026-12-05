@@ -1,9 +1,11 @@
+import {marketLogo,venueLogo} from "./assets/market-logo.js";
 import {studioLinks} from "./studio-profiles.js";
 import { pixelWake } from "./assets/pixel-wake.js";
 import { fillTape } from "./assets/fill-tape.js";
 const $ = (id) => document.getElementById(id);
 pixelWake($("workspaceWake"));
 const pages = {
+  opportunities:"Arbitrage scanner",
   directory:"Arcus markets",
   live: "Live market",
 
@@ -666,7 +668,9 @@ function liveFrame() {
   }
   const cells = $("liveQuotes").querySelectorAll("tbody td");
   rows.flat().forEach((v, i) => {
-    if (cells[i].textContent !== String(v)) cells[i].textContent = v;
+    if(i%7===0){
+      if(cells[i].dataset.venue!==v){const label=document.createElement("span");label.className="market-name";label.append(marketLogo(v,venueLogo(v)),v);cells[i].replaceChildren(label);cells[i].dataset.venue=v;}
+    }else if (cells[i].textContent !== String(v)) cells[i].textContent = v;
   });
   if (lastChartSecond === row[0]) return;
   lastChartSecond = row[0];
@@ -722,9 +726,12 @@ function draw() {
   stopTape = null;
   const page = Object.hasOwn(pages, location.hash.slice(1))
     ? location.hash.slice(1)
-    : "directory";
+    : "opportunities";
   $("arcusDirectory").hidden=page!=="directory";
-  $("screen").hidden=page==="directory";
+  $("screen").hidden=["opportunities","directory"].includes(page);
+  $("opportunityScreen").hidden=page!=="opportunities";
+  $("notice").hidden=page==="opportunities";
+  window.dispatchEvent(new Event("routevisibility"));
   $("sectionName").textContent = pages[page];
   $("tabs").innerHTML = Object.entries(pages)
     .map(
@@ -746,6 +753,7 @@ function draw() {
     if(page==="market" && !series()[index])index=series().length-1;
   }
   $("symbol").parentElement.hidden = !["live", "market"].includes(page);
+  if(page==="opportunities"){stopLive();return;}
   if(page==="directory"){stopLive();$("notice").textContent="Exchange listings · refreshed every 15 seconds";return;}
   if (page === "live") {
     startLive();

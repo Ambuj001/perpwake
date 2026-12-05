@@ -1,3 +1,4 @@
+import {marketLogo} from "./market-logo.js";
 // The initial snapshot establishes a baseline. A refresh can include several
 // fills with the same exchange timestamp, so compare trade and order IDs too.
 export function fillTape(target) {
@@ -25,7 +26,10 @@ export function fillTape(target) {
         row.className = "new-fill";
       for (const v of [new Date(time / 1000).toISOString().slice(11, 23),
         f.marketDisplayName, f.side, f.size, f.price, f.role])
-        row.insertCell().textContent = v ?? "—";
+        { const cell=row.insertCell();
+          if(v===f.marketDisplayName && v){const name=document.createElement("span");name.className="market-name";name.append(marketLogo(v,"https://branding.arcus.xyz/markets/branding/"+encodeURIComponent(v.replace(/-USD$/,""))+".png"),v);cell.append(name);}
+          else cell.textContent=v??"—";
+        }
     }
     if (sorted.length) {
       const newest = Number(sorted[0].createdAt);

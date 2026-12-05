@@ -1,3 +1,4 @@
+import { scannerBases, equityBases } from "../src/arb-markets.js";
 // Guided launch shares the studio's owner, profile, harness and risk configuration.
 const $ = (id) => document.getElementById(id);
 const captions = [
@@ -8,6 +9,7 @@ const captions = [
   "Deployment",
 ];
 const purposeNames = {
+  orders: "Trade on dedicated mainnet accounts",
   observe: "Monitor signals",
   shadow: "Simulate trades on live books",
   reduce: "Trade · reduce an existing position",
@@ -59,6 +61,8 @@ export function initLaunch({
     $("launchPairStatus").textContent = ready()
       ? "Harness paired"
       : "Connector code required";
+    $("arbModeRow").hidden = $("arbFields").hidden =
+      profiles[selected()].id !== "relay";
     $("launchStrategy").value = profiles[selected()].id;
     $("stageProgress").replaceChildren(
       ...captions.map((c, i) => {
@@ -71,10 +75,13 @@ export function initLaunch({
   }
   function routeOptions() {
     const plan = getPlan(profiles[selected()]);
-    const prior = linked || plan.venue || "arcus";
+    const relay = profiles[selected()].id === "relay";
+    const prior = linked || plan.venue || (relay ? "scanner" : "arcus");
     $("launchVenue").replaceChildren(
-      new Option("Arcus", "arcus"),
-      ...venues.map(
+      ...(relay
+        ? [new Option("Multi-DEX scanner", "scanner")]
+        : [new Option("Arcus", "arcus")]),
+      ...(relay ? [] : venues).map(
         (v) =>
           new Option(
             v.name +
@@ -88,16 +95,38 @@ export function initLaunch({
       (o) => o.value === prior,
     )
       ? prior
-      : "arcus";
+      : relay
+        ? "scanner"
+        : "arcus";
   }
   function controls() {
     const plan = getPlan(profiles[selected()]);
+    const relay = profiles[selected()].id === "relay";
+    if (relay) {
+      for (const [id, key, def] of [
+        ["arbPersistence", "persistence", 400],
+        ["arbLatency", "latency", 200],
+        ["arbFunding", "funding", 1],
+      ])
+        $(id).value = plan[key] ?? def;
+    }
     const fields = [...document.querySelectorAll("#config [name]")];
     $("launchFields").replaceChildren(
       ...fields
         .filter(
           (f) =>
             !["name", "strategy"].includes(f.name) &&
+            (!relay ||
+              ![
+                "fee",
+                "rest",
+                "lev",
+                "order",
+                "market",
+                ...($("arbMode").value === "paired"
+                  ? ["direction", "condition"]
+                  : []),
+              ].includes(f.name)) &&
             (f.name !== "source" || plan.strategy === "Copy public fills"),
         )
         .map((f) => {
@@ -106,6 +135,9 @@ export function initLaunch({
           label.hidden = false;
           field.disabled = false;
           field.value = plan[f.name] ?? f.value;
+          if (relay && f.name === "allocation")
+            label.firstChild.textContent = "Allocation · USD";
+          if (relay && f.name === "fresh") field.min = "100";
           return label;
         }),
     );
@@ -126,7 +158,12 @@ export function initLaunch({
       wanted = purpose.value || plan.purpose || "shadow";
     purpose.replaceChildren(
       ...Object.entries(purposeNames)
-        .filter(([v]) => id !== "arcus" || ["observe", "shadow"].includes(v))
+        .filter(([v]) =>
+          id === "scanner"
+            ? ["observe", "shadow", "orders"].includes(v)
+            : v !== "orders" &&
+              (id !== "arcus" || ["observe", "shadow"].includes(v)),
+        )
         .map(([v, n]) => new Option(n, v)),
     );
     purpose.value = [...purpose.options].some((o) => o.value === wanted)
@@ -138,6 +175,63 @@ export function initLaunch({
       id === "arcus"
         ? "Public Arcus books · " + plan.market
         : "Checking venue contracts…";
+    $("arbAccounts").hidden = true;
+    if (id === "scanner") {
+      const pairs = [
+        "ALL",
+        ...scannerBases.filter(
+          (b) => $("arbMode").value === "lead" || !equityBases.includes(b),
+        ),
+      ];
+      $("launchPair").replaceChildren(
+        ...pairs.map(
+          (s) => new Option(s === "ALL" ? "Scan all mapped markets" : s, s),
+        ),
+      );
+      const current = plan.market?.split("-")[0];
+      if (pairs.includes(current)) $("launchPair").value = current;
+      const configured = venues.filter((v) => v.allowArbitrage);
+      const count = $("arbMode").value === "paired" ? 2 : 1;
+      const orderOption = purpose.querySelector('[value="orders"]');
+      const checkMarket = () => {
+        orderOption.disabled =
+          configured.length < count ||
+          equityBases.includes($("launchPair").value);
+        if (orderOption.disabled && purpose.value === "orders")
+          purpose.value = "shadow";
+        $("arbAccounts").hidden = purpose.value !== "orders";
+      };
+      $("launchPair").onchange = checkMarket;
+      checkMarket();
+      if (orderOption.disabled && purpose.value === "orders")
+        purpose.value = "shadow";
+      $("arbAccounts")
+        .querySelector("div")
+        .replaceChildren(
+          ...configured.map((v) => {
+            const label = document.createElement("label"),
+              input = document.createElement("input");
+            input.type = "checkbox";
+            input.value = v.id;
+            label.append(input, v.name);
+            return label;
+          }),
+        );
+      purpose.onchange = () => {
+        $("arbAccounts").hidden =
+          venue() !== "scanner" || purpose.value !== "orders";
+      };
+      purpose.onchange();
+      $("routeState").textContent =
+        configured.length < count
+          ? "Public feeds available · live orders require " +
+            count +
+            " linked, enabled DEX account" +
+            (count > 1 ? "s" : "")
+          : "Public feeds and dedicated accounts available";
+      return;
+    }
+    purpose.onchange = null;
     if (id === "arcus") return;
     try {
       const r = await venueCall("markets", { venue: id });
@@ -170,7 +264,10 @@ export function initLaunch({
     if (dialog.open) return;
     $("launchPurpose").replaceChildren();
     stage = 0;
-    linked = getPlan(profiles[selected()]).venue || "arcus";
+    linked =
+      getPlan(profiles[selected()]).venue ||
+      (profiles[selected()].id === "relay" ? "scanner" : "arcus");
+    $("arbMode").value = getPlan(profiles[selected()]).arbMode || "paired";
     routeOptions();
     report("");
     refresh();
@@ -239,6 +336,8 @@ export function initLaunch({
   );
   $("launchStrategy").onchange = (e) => {
     selectProfile(profiles.findIndex((p) => p.id === e.target.value));
+    linked = "";
+    $("arbMode").value = getPlan(profiles[selected()]).arbMode || "paired";
     refresh();
   };
   $("launchProvider").onchange = (e) => {
@@ -301,6 +400,48 @@ export function initLaunch({
         const p = profiles[selected()],
           id = venue(),
           purpose = $("launchPurpose").value;
+        if (id === "scanner") {
+          if (
+            !["arbPersistence", "arbLatency", "arbFunding"].every((field) =>
+              $(field).reportValidity(),
+            )
+          )
+            return;
+          const plan = {
+            ...readPlan(),
+            venue: id,
+            market: $("launchPair").value + "-USD",
+            arbMode: $("arbMode").value,
+            purpose,
+            provider: harness(),
+            latency: +$("arbLatency").value,
+            persistence: +$("arbPersistence").value,
+            funding: +$("arbFunding").value,
+          };
+          const input = {
+            profile: p.id,
+            plan,
+            purpose,
+            provider: harness(),
+            venues: [...$("arbAccounts").querySelectorAll("input:checked")].map(
+              (v) => v.value,
+            ),
+          };
+          await authenticate();
+          if (purpose === "orders") {
+            const t = await venueCall("arbticket", input);
+            input.ticket = t.ticket;
+            input.signature = await sign(t.message);
+          }
+          if (owner() !== genOwner) throw Error("Owner changed during setup.");
+          const result = await venueCall("arbstart", input);
+          if (owner() === genOwner) {
+            savePlan(p, plan);
+            started(result.session);
+            dialog.close();
+          }
+          return;
+        }
         if (id !== "arcus" && (!grant || !routeInfo || !$("launchPair").value))
           throw Error("Connect this venue and choose a listed contract.");
         const plan = {

@@ -23,7 +23,7 @@
           <label>Instrument<select id="symbol"></select></label>
         </div>
         <p id="notice" role="status">Loading recorded books…</p>
-        <section id="arcusDirectory" class="wrap directory"><div><h2>Arcus markets</h2><input type="search" aria-label="Filter Arcus markets" placeholder="Search name, symbol or sector"></div><output role="status">Loading Arcus markets…</output><div class="market-scroll"><table><thead><tr><th>Market</th><th>Product</th><th>Name</th><th>Status</th><th>Mark price</th><th>24h notional</th><th>Open interest</th><th>Trading</th></tr></thead><tbody></tbody></table></div></section><script type="module" src="./assets/arcus-directory.js"></script><div id="screen"></div>
+        <div id="opportunityScreen">{{routeBoard}}</div><section id="arcusDirectory" hidden class="wrap directory"><div><h2>Arcus markets</h2><input type="search" aria-label="Filter Arcus markets" placeholder="Search name, symbol or sector"></div><output role="status">Loading Arcus markets…</output><div class="market-scroll"><table><thead><tr><th>Market</th><th>Product</th><th>Name</th><th>Status</th><th>Mark price</th><th>24h notional</th><th>Open interest</th><th>Trading</th></tr></thead><tbody></tbody></table></div></section><script type="module" src="./assets/arcus-directory.js"></script><div id="screen"></div>
       </section>
     </main>
     {{footer}}

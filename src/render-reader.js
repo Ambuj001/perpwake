@@ -1,3 +1,4 @@
+import {scannerBases} from "./arb-markets.js";
 import {studioLinks} from "../reader/studio-profiles.js";
 const source = "https://github.com/Ambuj001/perpwake";
 const numbers = new Intl.NumberFormat("en-US");
@@ -21,7 +22,7 @@ const head =
 const footer =
   '<footer><div class="wrap foot">' +
   brand +
-  '<span>Perpetual market research</span><a href="' +
+  '<span>Perpetual markets</span><a href="' +
   source +
   '">GitHub ↗</a></div></footer>';
 
@@ -116,6 +117,13 @@ export function renderPage(template, filename, recordings) {
       " · " +
       time(latest.audit.firstMs) +
       " UTC",
+    routeBoard: `<section class="route-board" aria-label="Live arbitrage scanner" data-route-board>
+      <div class="route-header"><div><span class="eyeline">Live market scanner</span><h2>Price differences</h2></div>
+      <label class="base-picker"><span class="base-logo"></span><select aria-label="Scanner instrument">${scannerBases.map(x=>'<option>'+x+'</option>').join('')}</select></label></div>
+      <div class="mode-buttons" role="group" aria-label="Route type"><button type="button" data-mode="paired" aria-pressed="true">DEX to DEX</button><button type="button" data-mode="lead" aria-pressed="false">One-sided</button></div>
+      <div class="route-results"></div><p class="route-state" role="status">Connecting to exchanges…</p>
+      <details><summary>How the estimate works</summary><p>Prices use the top of each live book. The estimate includes fees on entry and exit, closing spread, slippage and a funding allowance. Actual fills and funding can differ. One-sided positions carry market risk.</p></details>
+      </section><script type="module" src="./assets/route-board.js"></script>`,
     studioLinks: studioLinks(),
     metrics,
     recordings: archive,

@@ -164,7 +164,7 @@ export function initStudio({
       b.setAttribute("aria-pressed", String(i === selected)),
     );
     $("chatTitle").textContent = p.name;
-    $("profileMode").textContent = p.mode;
+    $("profileMode").textContent = p.id==="relay"?"DEX arbitrage":p.mode;
     $("profileBrief").textContent = p.brief;
     $("profileStats").replaceChildren(
       ...[
@@ -243,7 +243,7 @@ export function initStudio({
   function paintSession() {
     const s = localSession,
       running = s && s.phase !== "ended";
-    $("runLocal").textContent = getPlan(profiles[selected]).venue && getPlan(profiles[selected]).venue!=="arcus" ? "Set up venue session" : "Start local shadow session";
+    $("runLocal").textContent = (getPlan(profiles[selected]).venue || (profiles[selected].id==="relay"?"scanner":"arcus"))!=="arcus" ? "Set up session" : "Start local shadow session";
     $("runLocal").disabled = changing || Boolean(running);
     $("stopLocal").hidden = !running;
     $("stopLocal").disabled = changing;
@@ -252,7 +252,7 @@ export function initStudio({
           s.phase,
           s.provider,
           s.market,
-          s.purpose === "test" ? "Testnet order" : s.purpose === "reduce" ? "Reduce only" : s.purpose === "observe" ? "Monitor" : "Shadow $" + Number(s.cash).toFixed(2),
+          s.purpose === "orders" ? "Mainnet orders" : s.purpose === "test" ? "Testnet order" : s.purpose === "reduce" ? "Reduce only" : s.purpose === "observe" ? "Monitor" : "Shadow $" + Number(s.cash).toFixed(2),
           s.reviews + "/3 reviews",
           s.posture,
         ].join(" · ")
@@ -279,12 +279,12 @@ export function initStudio({
       return;
     }
     const saved=getPlan(profiles[selected]);
-    if(saved.venue && saved.venue!=="arcus"){
+    if(saved.venue==="scanner" || profiles[selected].id==="relay" && !saved.venue && action==="start" || saved.venue && saved.venue!=="arcus"){
       if(action==="start"){launch.open();return;}
       if(!launch.hasGrant()) return;
       const scope=key();
-      try {const result=await launch.venueCall(action,{profile:profiles[selected].id});if(scope===key()){localSession=result.session;paintSession();}}
-      catch(e){if(scope===key && action!=="status")$("localStatus").textContent=e.message;}return;
+      try {const result=await launch.venueCall(saved.venue==="scanner"?"arb"+action:action,{profile:profiles[selected].id});if(scope===key()){localSession=result.session;paintSession();}}
+      catch(e){if(scope===key() && action!=="status")$("localStatus").textContent=e.message;}return;
     }
     const scope = key(),
       code = token,
@@ -392,7 +392,7 @@ export function initStudio({
     }
   };
   $("agentNotes").oninput = (e) => write({ notes: e.target.value });
-  $("configureAgent").onclick = () => configure(profiles[selected]);
+  $("configureAgent").onclick = () => profiles[selected].id==="relay"?launch.open():configure(profiles[selected]);
   $("chatConnection").onclick = () => {
     choosePane("harness");
     $("provider").focus();
@@ -485,7 +485,7 @@ export function initStudio({
       const external=plan.venue && plan.venue!=="arcus";
       const [context, market] = await Promise.all([
         getContext(signal),
-        external ? (launch.hasGrant() ? launch.venueCall("snapshot",{venue:plan.venue,pair:plan.pair}).catch(()=>null) : null) : listing?.product==="Spot"?null:sampleBooks(listing?.marketDisplayName || plan.market, signal),
+        external ? (launch.hasGrant() ? launch.venueCall(plan.venue==="scanner"?"arbstatus":"snapshot",{venue:plan.venue,pair:plan.pair}).catch(()=>null) : null) : listing?.product==="Spot"?null:sampleBooks(listing?.marketDisplayName || plan.market, signal),
       ]);
       if (key() !== scope || controller.signal.aborted) return;
       const result = await call(

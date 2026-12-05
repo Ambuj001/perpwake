@@ -5,10 +5,10 @@ export const profiles = [
     mode: "Cross-venue lead",
     color: "#2955b7",
     bg: "#c8dcff",
-    tagline: "Cross-venue pricing",
+    tagline: "DEX arbitrage",
     brief:
-      "Compare Arcus with Binance and Bybit. Look for a lead that survives fees, latency and available depth.",
-    question: "Does either reference venue lead Arcus after costs?",
+      "Trade a spread across two perp DEXs, or use Binance and Bybit to time one DEX position.",
+    question: "Which route has the best edge after costs?",
   },
   {
     id: "echo",
