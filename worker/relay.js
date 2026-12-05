@@ -1,14 +1,15 @@
 import {hostedProvider} from "./hosted-provider.js";
 import {modelReview,newModel} from "./model-review.js";
 import { arbDefaults, createLedger, validBook } from "../src/arbitrage.js";
-import { instrumentFeed } from "../harness/arb-scan.js";
+import { openArbFeed } from "../src/arb-feed.js";
 
 // All hosted BTC sessions share public subscriptions. Each owns its own ledger.
 let stream;
 let subscribers = 0;
 export function runRelay(config, state, persist) {
-  const ledger = createLedger(config, state.ledger);
-  stream ??= instrumentFeed("BTC");
+  // Standard Lighter marketable orders carry at least 300 ms of venue delay.
+  const ledger = createLedger({...config,latency:Math.max(config.latency,300)}, state.ledger);
+  stream ??= openArbFeed("BTC", {lighterBtc:true});
   subscribers++;
 
   let provider;
@@ -16,11 +17,11 @@ export function runRelay(config, state, persist) {
   let savedAt = 0;
   const timer = setInterval(() => {
     const now = Date.now();
-    const books = [...stream.feed.books.values()].filter(q => ["Aster","Lighter"].includes(q.venue));
+    const books = [...stream.books.values()].filter(q => ["Aster","Lighter"].includes(q.venue));
     const paused = state.halt === "owner pause";
     const quotes=books.filter(q=>validBook(q,now,config.fresh)).map(({venue,bid,ask,time})=>({venue,bid,ask,time}));
     const approved=!paused && (state.provider ? provider?.check(quotes,now) : modelReview(state,quotes,now));
-    ledger.advance(books, stream.feed.fx, now, "paired", () => approved, false);
+    ledger.advance(books, stream.fx, now, "paired", () => approved, false);
     const snapshot = ledger.checkpoint();
     const marker = JSON.stringify([snapshot.entries,snapshot.closes,snapshot.cash,snapshot.halt,snapshot.positions]);
     if (now - savedAt < 5000 && marker === previous) return;

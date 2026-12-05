@@ -48,7 +48,8 @@ export function setupHosted(getOwner,getPlan){
         out.textContent="Checkpoint SHA-256 · "+data.digest;
       }else{
         const s=data.state;
-        out.textContent=s?[s.halt || "Running",(s.provider?(s.review?.decision || "Awaiting provider review"):s.model?.review?.decision) || (s.model?"Waiting for both books":"Rules only"),s.model?.review && s.model.review.samples+" samples in range",s.venues?.join(" / "),s.observedAt && new Date(s.observedAt).toLocaleTimeString()].filter(Boolean).join(" · "):"No hosted session.";
+        const quotes=(s?.quotes || []).map(q=>q.venue+" "+q.bid+" / "+q.ask+" at "+new Date(q.time).toISOString().slice(11,23)+" UTC");
+        out.textContent=s?[s.halt || "Running",(s.provider?(s.review?.decision || "Awaiting provider review"):s.model?.review?.decision) || (s.model?"Waiting for both books":"Rules only"),s.model?.review && s.model.review.samples+" samples in range",...quotes,s.observedAt && "Checked "+new Date(s.observedAt).toLocaleTimeString()].filter(Boolean).join(" · "):"No hosted session.";
       }
     }catch(e){if(getOwner()===owner)out.textContent=e.message;}finally{busy=false;}
   }

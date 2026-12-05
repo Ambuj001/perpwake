@@ -26,7 +26,7 @@ function stream(url, subscribe, read, clear) {
     socket.onmessage = (e) => {
       if (!stopped) {
         try {
-          read(JSON.parse(e.data));
+          read(JSON.parse(e.data), socket);
         } catch {
           clear();
         }
@@ -46,7 +46,7 @@ function stream(url, subscribe, read, clear) {
     socket.close();
   };
 }
-export function openArbFeed(base, { feeFloor = 6 } = {}) {
+export function openArbFeed(base, { feeFloor = 6, lighterBtc = false } = {}) {
   if (!scannerBases.includes(base)) throw Error("Unmapped underlying");
   const books = new Map(),
     fx = {},
@@ -120,6 +120,24 @@ export function openArbFeed(base, { feeFloor = 6 } = {}) {
   const connect = (venue, url, sub, read) =>
     stops.push(stream(url, sub, read, () => books.delete(venue)));
   if (!equityBases.includes(base)) {
+    if (lighterBtc && base === "BTC") {
+      connect("Lighter", "wss://mainnet.zklighter.elliot.ai/stream",
+        { type: "subscribe", channel: "ticker/1" }, (message, socket) => {
+          if (message.type === "ping") {
+            socket.send(JSON.stringify({ type: "pong" }));
+            return;
+          }
+          if (message.channel !== "ticker:1" ||
+              !["subscribed/ticker", "update/ticker"].includes(message.type)) return;
+          const tick = message.ticker;
+          if (tick?.s !== "BTC" || !Number.isSafeInteger(tick.last_updated_at)) {
+            books.delete("Lighter");
+            return;
+          }
+          set("Lighter", "USDC", tick.b?.price, tick.a?.price, tick.b?.size,
+            tick.a?.size, tick.last_updated_at / 1000);
+        });
+    }
     stops.push(edgeBook(base,set,()=>books.delete("edgeX")));
     connect(
       "Hyperliquid",

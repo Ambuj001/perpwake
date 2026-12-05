@@ -4,6 +4,36 @@ export function connectFunds(){
   const el=id=>document.getElementById(id);
   let owner,version=0,review,busy=false;
   const form=el("transferForm");
+  let hederaVersion=0;
+  async function refreshHedera(){
+    const request=++hederaVersion;
+    const wallet=owner, output=el("hederaFunds");
+    el("refreshHedera").disabled=!wallet;
+    if(!wallet){output.textContent="Connect your Privy wallet to see balances.";return;}
+    output.textContent="Reading Hedera mainnet…";
+    const mirror="https://mainnet-public.mirrornode.hedera.com/api/v1";
+    const options={cache:"no-store",signal:AbortSignal.timeout(8000)};
+    try{
+      const response=await fetch(mirror+"/accounts/"+encodeURIComponent(wallet.address),options);
+      if(response.status===404)throw Error("No Hedera mainnet account found for this wallet.");
+      if(!response.ok)throw Error();
+      const account=await response.json();
+      if(account.deleted || !/^0\.0\.\d+$/.test(account.account) ||
+          !Number.isSafeInteger(account.balance?.balance))throw Error();
+      const token=await fetch(mirror+"/accounts/"+account.account+"/tokens?token.id=0.0.456858",options);
+      if(!token.ok)throw Error();
+      const {tokens}=await token.json();
+      if(!Array.isArray(tokens))throw Error();
+      const usdc=tokens.find(t=>t.token_id==="0.0.456858");
+      if(usdc && !Number.isSafeInteger(usdc.balance))throw Error();
+      if(request===hederaVersion)output.textContent=account.account+" · "+
+        formatUnits(BigInt(account.balance.balance),8)+" HBAR · "+
+        (usdc?formatUnits(BigInt(usdc.balance),6)+" USDC":"USDC unassociated");
+    }catch(error){
+      if(request===hederaVersion)output.textContent=error.message.startsWith("No Hedera")?error.message:"Hedera balances unavailable. Refresh to retry.";
+    }
+  }
+  el("refreshHedera").onclick=refreshHedera;
   function invalidate(){
     review=null;el("confirmTransfer").hidden=true;el("transferReview").textContent="";
     el("transferReceipt").hidden=true;
@@ -66,7 +96,7 @@ export function connectFunds(){
       el("fundStatus").textContent="Ethereum block "+BigInt(block).toLocaleString();
     }catch{if(id===version)el("walletAssets").textContent="Balance unavailable. Refresh to retry.";}
   }
-  window.addEventListener("ownerchange",e=>{invalidate();form.reset();owner=e.detail;refresh();});
+  window.addEventListener("ownerchange",e=>{invalidate();form.reset();owner=e.detail;refresh();refreshHedera();});
   el("copyFund").onclick=async()=>{try{await navigator.clipboard.writeText(owner.address);el("fundStatus").textContent="Receive address copied.";}catch{el("fundStatus").textContent="Select and copy the address above.";}};
   el("refreshFund").onclick=refresh;
   window.addEventListener("hashchange",()=>{if(location.hash==="#profile")refresh();});
