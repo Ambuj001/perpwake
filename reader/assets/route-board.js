@@ -148,6 +148,7 @@ for (const board of document.querySelectorAll("[data-route-board]")) {
       (button.onclick = () => {
         if(mode===button.dataset.mode)return;
         mode = button.dataset.mode;
+        board.querySelector("[data-saucer-shadow]").hidden = mode !== "spot";
         source?.close();source=null;clear("Changing market type…");connect();
         signature = "";
         for (const b of board.querySelectorAll("[data-mode]"))
@@ -166,4 +167,19 @@ for (const board of document.querySelectorAll("[data-route-board]")) {
   setInterval(() => {
     if (source && snapshot && Date.now() - lastTime > 2500) render();
   }, 500);
+}
+
+for (const panel of document.querySelectorAll("[data-saucer-shadow]")) {
+  const button=panel.querySelector("button"), output=panel.querySelector("output");
+  button.onclick=async()=>{
+    button.disabled=true;
+    output.textContent="Reading both pools at the same block…";
+    try{
+      const r=await fetch("/api/hedera-spot",{cache:"no-store"});
+      if(!r.ok)throw Error("Hedera quotes unavailable");
+      const sample=await r.json();
+      const rows=sample.rows.map(row=>row.route+" · "+(row.unavailable?"quote unavailable":row.marginBeforeGasUSDC.toFixed(4)+" USDC before gas"));
+      output.textContent="Block "+sample.block+" · "+rows.join(" | ");
+    }catch(e){output.textContent=e.message;}finally{button.disabled=false;}
+  };
 }
