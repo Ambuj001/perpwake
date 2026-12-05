@@ -1,9 +1,11 @@
+import {edgeBook} from "./edgex-market.js";
 import { openMarket } from "./terminal-feed.js";
 import { openConversion } from "../harness/quote-currency.js";
 import { scannerBases, equityBases } from "./arb-markets.js";
 
 export const publicVenues = [
   "Arcus",
+  "edgeX",
   "Hyperliquid",
   "Aster",
   "Paradex",
@@ -118,6 +120,7 @@ export function openArbFeed(base, { feeFloor = 6 } = {}) {
   const connect = (venue, url, sub, read) =>
     stops.push(stream(url, sub, read, () => books.delete(venue)));
   if (!equityBases.includes(base)) {
+    stops.push(edgeBook(base,set,()=>books.delete("edgeX")));
     connect(
       "Hyperliquid",
       "wss://api.hyperliquid.xyz/ws",
@@ -140,6 +143,10 @@ export function openArbFeed(base, { feeFloor = 6 } = {}) {
       },
     );
     const paradex = base + "-USD-PERP";
+    const updateParadex = (book) => {
+      if (book?.market === paradex)
+        set("Paradex", "USD", book.bid, book.ask, book.bid_size, book.ask_size, book.last_updated_at);
+    };
     connect(
       "Paradex",
       "wss://ws.api.prod.paradex.trade/v1",
@@ -149,20 +156,23 @@ export function openArbFeed(base, { feeFloor = 6 } = {}) {
         params: { channel: "bbo." + paradex },
         id: 1,
       },
-      (m) => {
-        const d = m.params?.data;
-        if (d?.market === paradex)
-          set(
-            "Paradex",
-            "USD",
-            d.bid,
-            d.ask,
-            d.bid_size,
-            d.ask_size,
-            d.last_updated_at,
-          );
-      },
+      (message) => updateParadex(message.params?.data),
     );
+    // Quiet markets can go a whole session without a BBO event. Preserve the venue timestamp.
+    let snapshotTimer;
+    async function refreshParadex() {
+      if (!books.has("Paradex") || Date.now() - books.get("Paradex").time > 2000) {
+        try {
+          const response = await fetch("https://api.prod.paradex.trade/v1/bbo/" + encodeURIComponent(paradex), {
+            signal: AbortSignal.timeout(3000), cache: "no-store",
+          });
+          if (response.ok && !genericStops) updateParadex(await response.json());
+        } catch { /* An unavailable snapshot cannot qualify a route. */ }
+      }
+      if (!genericStops) snapshotTimer = setTimeout(refreshParadex, 2500);
+    }
+    void refreshParadex();
+    stops.push(() => clearTimeout(snapshotTimer));
     const grvt = base + "_USDT_Perp";
     connect(
       "GRVT",

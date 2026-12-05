@@ -69,6 +69,7 @@ export function rankRoutes(books, fx, now, c = arbDefaults) {
         continue;
       const rate = conversion(other.currency, dex.currency, fx, now, c);
       if (!rate) continue;
+      if (c.trend && other.kind !== "reference") continue;
       for (const sign of [1, -1]) {
         if (other.kind === "dex" && sign < 0) continue; // Each ordered DEX pair already supplies one direction.
         const paired = other.kind === "dex";
@@ -77,7 +78,12 @@ export function rankRoutes(books, fx, now, c = arbDefaults) {
             ? other.bid * rate.bid - dex.ask
             : dex.bid - other.ask * rate.ask;
         const entry = sign > 0 ? dex.ask : dex.bid;
-        const gross = (10000 * value) / entry;
+        // Directional sessions measure observed momentum against the execution budget.
+        const observedTrend =
+          Number.isFinite(other.motion) && Number.isFinite(dex.motion)
+            ? Math.min(sign * other.motion, sign * dex.motion)
+            : 0;
+        const gross = c.trend ? observedTrend : (10000 * value) / entry;
         const fees = 2 * (dex.fee + (paired ? other.fee : 0));
         const closingSpread =
           5000 *
@@ -111,10 +117,12 @@ export function rankRoutes(books, fx, now, c = arbDefaults) {
           dexMove: dex.motion ?? null,
           leaderConfirmed:
             paired ||
-            (Number.isFinite(other.motion) &&
-              Number.isFinite(dex.motion) &&
-              sign * other.motion > 0 &&
-              sign * (other.motion - dex.motion) > 0),
+            (c.trend
+              ? observedTrend > 0
+              : Number.isFinite(other.motion) &&
+                Number.isFinite(dex.motion) &&
+                sign * other.motion > 0 &&
+                sign * (other.motion - dex.motion) > 0),
           gross,
           fees,
           cost,

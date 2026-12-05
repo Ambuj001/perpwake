@@ -12,14 +12,15 @@ function parameters(i) {
   const p = i.plan ?? {},
     base = String(p.market ?? "").split("-")[0];
   if (
-    i.profile !== "relay" ||
+    !["relay", "vector"].includes(i.profile) ||
+    (i.profile === "vector" && p.arbMode !== "lead") ||
     (base !== "ALL" && !scannerBases.includes(base)) ||
     !["codex", "claude", "compatible"].includes(i.provider) ||
     !["lead", "paired"].includes(p.arbMode) ||
     !["observe", "shadow", "orders"].includes(i.purpose)
   )
     fail("Choose a supported arbitrage market and mode.");
-  const c = { ...arbDefaults };
+  const c = { ...arbDefaults, trend: i.profile === "vector" };
   for (const [key, min, max] of [
     ["size", 1, 1000000],
     ["allocation", 1, 1000000],
@@ -59,6 +60,7 @@ function parameters(i) {
     fail("Choose the dedicated execution accounts.");
   return {
     base,
+    profile: i.profile,
     c,
     ids,
     mode: p.arbMode,
@@ -107,7 +109,7 @@ function receipt(j) {
 }
 export async function arbSession(action, i, ask) {
   const owner = checkGrant(i),
-    key = owner + "/relay",
+    key = owner + "/" + (i.profile ?? "relay"),
     old = sessions.get(key);
   if (action === "arbstatus") return { session: old ? receipt(old) : null };
   if (action === "arbstop") {
@@ -124,7 +126,9 @@ export async function arbSession(action, i, ask) {
   if (action === "arbticket") {
     const id = randomUUID();
     const message =
-      "PerpWake · mainnet arbitrage authorization\nDedicated accounts: " +
+      "PerpWake · mainnet " +
+      (params.profile === "vector" ? "trend" : "arbitrage") +
+      " authorization\nDedicated accounts: " +
       params.ids.join(", ") +
       "\nTwo-DEX orders can fill separately. Reduce-only recovery can trade either leg.\n" +
       spec +
@@ -318,13 +322,24 @@ export async function arbSession(action, i, ask) {
       ask(
         j.provider,
         {
-          mode: "Cross-venue lead",
-          context: { purpose: j.purpose, route: r, limits: j.c },
+          mode: j.c.trend ? "Autonomous directional" : "Cross-venue lead",
+          context: {
+            purpose: j.purpose,
+            route: r,
+            limits: j.c,
+            observations: rows
+              .filter(
+                (o) =>
+                  o.venue === r.venue && o.base === r.base && o.sign === r.sign,
+              )
+              .slice(0, 4),
+          },
           messages: [
             {
               role: "user",
-              content:
-                "Assess this specific route after costs. For a matched DEX pair answer long only to approve the quoted buy and simultaneous sell. For a one-sided lead permit only its indicated direction. Otherwise hold.",
+              content: j.c.trend
+                ? "Assess whether price momentum agrees across the selected references and the execution DEX. The observed move is historical, not a predicted return. Answer long, short or hold."
+                : "Assess this specific route after costs. For a matched DEX pair answer long only to approve the quoted buy and simultaneous sell. For a one-sided lead permit only its indicated direction. Otherwise hold.",
             },
           ],
         },

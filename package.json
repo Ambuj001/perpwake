@@ -27,7 +27,9 @@
     "reader:export": "node src/export-reader.js",
     "agent:owner": "node src/owner.js",
     "agent:balances": "node src/sponsors/balance-change.js",
-    "agent:arbitrage": "node harness/arb-scan.js"
+    "agent:arbitrage": "node harness/arb-scan.js",
+    "agent:install-mainnet": "sh harness/install-mainnet.sh",
+    "agent:mainnet-check": "node harness/check-mainnet.js"
   },
   "dependencies": {
     "@hiero-ledger/sdk": "2.91.0",

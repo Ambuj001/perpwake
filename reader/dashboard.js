@@ -461,7 +461,7 @@ function list() {
         "</h3><p>" +
         esc(a.market) +
         " · " +
-        esc(a.venue==="scanner"?(a.arbMode==="lead"?"One-sided · CEX signal":"DEX to DEX"):a.strategy) +
+        esc(a.studioId==="vector"?"Price trend":a.venue==="scanner"?(a.arbMode==="lead"?"One-sided · CEX signal":"DEX to DEX"):a.strategy) +
         " · " +
         esc(a.direction) +
         " · order cap " +
@@ -682,7 +682,7 @@ function newSlot() {
 function defaultPlan(p) {
   const defaults = Object.fromEntries(fields.map(([k,,type,value]) => [k,
     String(Array.isArray(type) ? type[0] : value ?? "")]));
-  return {...defaults,...(p.id==="relay"?{venue:"scanner",arbMode:"paired",market:"ALL-USD",order:"Limit IOC"}:{}), studioId:p.id,name:p.name,strategy:p.mode,source:watched};
+  return {...defaults,...(["relay","vector"].includes(p.id)?{venue:"scanner",arbMode:p.id==="vector"?"lead":"paired",market:"ALL-USD",order:"Limit IOC"}:{}), studioId:p.id,name:p.name,strategy:p.mode,source:watched};
 }
 const planFor = p => agents.findLast(a => a.studioId===p.id) || defaultPlan(p);
 function showDraft() {
@@ -745,6 +745,7 @@ window.addEventListener("ownerchange", async ({ detail }) => {
   $("vaultTitle").textContent=detail?"Connected wallet":"Connect wallet";
   $("walletPicker").hidden=Boolean(detail);
   $("changeWallet").hidden=!detail;
+  $("liveAccounts").hidden=!detail; $("liveAccounts").open=false;
   $("bank").open=false;
   $("deploy").hidden=$("moneyActions").hidden=$("switchFunding").hidden=true;
   $("amount").value="";

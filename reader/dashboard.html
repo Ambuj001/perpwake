@@ -107,10 +107,10 @@
         <header><div><small id="launchStep"></small><h2 id="launchTitle">Connections</h2></div><button id="launchClose" type="button" aria-label="Close setup">×</button></header>
         <div id="stageProgress" aria-label="Setup progress"></div>
         <section data-stage><h3>Owner wallet</h3><button id="launchOwner" type="button">Connect EVM wallet</button>
-          <h3>Exchange accounts</h3><p id="venueConnection">Arcus public feed available</p>
+          <h3>Exchange accounts</h3><p id="venueConnection">Link a dedicated DEX account for mainnet trading.</p><details><summary>Supported mainnet exchanges</summary><p>Hyperliquid, Lighter, Aster, edgeX, GRVT and Paradex.</p></details>
           <label for="launchCode">Local connector code</label><input type="password" autocomplete="off" id="launchCode">
           <button type="button" id="linkVenues">Link perp DEX APIs</button>
-          <a href="https://github.com/Ambuj001/perpwake/blob/main/harness/README.md#perpetual-exchange-accounts" target="_blank" rel="noreferrer">Configure local API access ↗</a></section>
+          <a href="https://github.com/Ambuj001/perpwake/blob/main/harness/README.md#mainnet-setup" target="_blank" rel="noreferrer">Configure local API access ↗</a></section>
         <section data-stage hidden><label>Trading strategy<select id="launchStrategy"></select></label><label id="arbModeRow">Arbitrage mode<select id="arbMode"><option value="paired">DEX to DEX</option><option value="lead">One-sided · CEX signal</option></select></label></section>
         <section data-stage hidden><label>Model harness<select id="launchProvider"><option value="codex">Codex</option><option value="claude">Claude Code</option><option value="compatible">My model endpoint</option></select></label>
           <p>From your PerpWake folder, run <code>npm run agent:connect</code>.</p><label>Connector code<input type="password" id="launchHarnessCode" autocomplete="off"></label><button type="button" id="launchPairButton">Pair harness</button>
@@ -132,7 +132,8 @@
         <p id="walletStatus" role="status"></p>
         <button type="button" id="changeWallet" hidden>Change wallet</button>
         <button type="button" id="leaveQR" hidden>Disconnect WalletConnect</button>
-        <details id="bank" hidden><summary>Manage test funds</summary>
+        <details id="liveAccounts" hidden><summary>Mainnet trading accounts</summary><p>Fund your dedicated account on each DEX. Link it under Set up agent → Exchange accounts.</p><a href="https://github.com/Ambuj001/perpwake/blob/main/harness/README.md#mainnet-setup">Account setup ↗</a><p><small>Updated December 5, 2026</small></p></details>
+        <details id="bank" hidden><summary>Sepolia test funds</summary>
           <p id="vaultInfo" role="status"></p>
           <button id="switchFunding" hidden>Switch to Sepolia</button>
           <button id="deploy" hidden>Create test vault</button>

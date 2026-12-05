@@ -2,12 +2,14 @@
 import { readFile, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { verifyMessage } from "viem";
 
 // Adapters that expose authenticated taker fees, order lookup and linear IOC orders in the pinned CCXT version.
-export const arbitrageVenues = new Set(["aster","hyperliquid","paradex"]);
+export {mainnetVenues as arbitrageVenues} from "./mainnet-orders.js";
+import {mainnetVenues as arbitrageVenues,configureMainnet} from "./mainnet-orders.js";
 export const venueNames = {
+  edgex:"edgeX",
   hyperliquid: "Hyperliquid",
   dydx: "dYdX",
   lighter: "Lighter",
@@ -109,7 +111,8 @@ export async function clientFor(id, owner) {
     fail("Local venue owner changed.");
   const v = config.venues?.[id] || {};
   const key = owner + "/" + id;
-  if (!clients.has(key)) {
+  const fingerprint = createHash("sha256").update(JSON.stringify(v)).digest("hex");
+  if (clients.get(key)?.fingerprint !== fingerprint) {
     const ccxt = (await import("ccxt")).default;
     const options = {
       enableRateLimit: true,
@@ -127,12 +130,14 @@ export async function clientFor(id, owner) {
     ]) {
       if (typeof v[field] === "string") options[field] = v[field];
     }
-    const client = new ccxt[id](options);
+    const client = id==="edgex"?new (await import("./edgex.js")).EdgeX(v):new ccxt[id](options);
+    if(!v.sandbox && v.allowArbitrage)configureMainnet(client,v);
     if (v.sandbox) client.setSandboxMode(true);
-    clients.set(key, client);
+    clients.set(key, { client, fingerprint });
   }
   return {
-    client: clients.get(key),
+    client: clients.get(key).client,
+    feeBudget:v.takerFeeBudgetBps,
     configured: Boolean(config.venues?.[id]),
     allowEntry:
       id === "hyperliquid" && v.sandbox === true && v.allowTestOrders === true,

@@ -63,6 +63,7 @@ export function initLaunch({
       : "Connector code required";
     $("arbModeRow").hidden = $("arbFields").hidden =
       profiles[selected()].id !== "relay";
+    if(profiles[selected()].id==="vector"){$("arbMode").value="lead";$("arbFields").hidden=false;}
     $("launchStrategy").value = profiles[selected()].id;
     $("stageProgress").replaceChildren(
       ...captions.map((c, i) => {
@@ -75,13 +76,13 @@ export function initLaunch({
   }
   function routeOptions() {
     const plan = getPlan(profiles[selected()]);
-    const relay = profiles[selected()].id === "relay";
+    const relay = ["relay","vector"].includes(profiles[selected()].id);
     const prior = linked || plan.venue || (relay ? "scanner" : "arcus");
     $("launchVenue").replaceChildren(
       ...(relay
-        ? [new Option("Multi-DEX scanner", "scanner")]
+        ? [new Option("Perp DEX network", "scanner")]
         : [new Option("Arcus", "arcus")]),
-      ...(relay ? [] : venues).map(
+      ...(relay ? [] : venues.filter(v=>v.id!=="edgex")).map(
         (v) =>
           new Option(
             v.name +
@@ -101,7 +102,7 @@ export function initLaunch({
   }
   function controls() {
     const plan = getPlan(profiles[selected()]);
-    const relay = profiles[selected()].id === "relay";
+    const relay = ["relay","vector"].includes(profiles[selected()].id);
     if (relay) {
       for (const [id, key, def] of [
         ["arbPersistence", "persistence", 400],
@@ -224,13 +225,14 @@ export function initLaunch({
       purpose.onchange();
       $("routeState").textContent =
         configured.length < count
-          ? "Public feeds available · live orders require " +
+          ? "Mainnet orders require " +
             count +
             " linked, enabled DEX account" +
             (count > 1 ? "s" : "")
           : "Public feeds and dedicated accounts available";
       return;
     }
+    $("launchPair").onchange=null;
     purpose.onchange = null;
     if (id === "arcus") return;
     try {
@@ -266,7 +268,7 @@ export function initLaunch({
     stage = 0;
     linked =
       getPlan(profiles[selected()]).venue ||
-      (profiles[selected()].id === "relay" ? "scanner" : "arcus");
+      (["relay","vector"].includes(profiles[selected()].id) ? "scanner" : "arcus");
     $("arbMode").value = getPlan(profiles[selected()]).arbMode || "paired";
     routeOptions();
     report("");
@@ -332,7 +334,7 @@ export function initLaunch({
     }
   };
   $("launchStrategy").replaceChildren(
-    ...profiles.map((p) => new Option(p.name + " · " + p.mode, p.id)),
+    ...profiles.map((p) => new Option(p.name + " · " + p.tagline, p.id)),
   );
   $("launchStrategy").onchange = (e) => {
     selectProfile(profiles.findIndex((p) => p.id === e.target.value));

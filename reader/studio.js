@@ -164,7 +164,7 @@ export function initStudio({
       b.setAttribute("aria-pressed", String(i === selected)),
     );
     $("chatTitle").textContent = p.name;
-    $("profileMode").textContent = p.id==="relay"?"DEX arbitrage":p.mode;
+    $("profileMode").textContent = p.tagline;
     $("profileBrief").textContent = p.brief;
     $("profileStats").replaceChildren(
       ...[
@@ -243,7 +243,7 @@ export function initStudio({
   function paintSession() {
     const s = localSession,
       running = s && s.phase !== "ended";
-    $("runLocal").textContent = (getPlan(profiles[selected]).venue || (profiles[selected].id==="relay"?"scanner":"arcus"))!=="arcus" ? "Set up session" : "Start local shadow session";
+    $("runLocal").textContent = (getPlan(profiles[selected]).venue || (["relay","vector"].includes(profiles[selected].id)?"scanner":"arcus"))!=="arcus" ? "Set up session" : "Start local shadow session";
     $("runLocal").disabled = changing || Boolean(running);
     $("stopLocal").hidden = !running;
     $("stopLocal").disabled = changing;
@@ -280,7 +280,7 @@ export function initStudio({
       return;
     }
     const saved=getPlan(profiles[selected]);
-    if(saved.venue==="scanner" || profiles[selected].id==="relay" && !saved.venue && action==="start" || saved.venue && saved.venue!=="arcus"){
+    if(saved.venue==="scanner" || ["relay","vector"].includes(profiles[selected].id) && !saved.venue && action==="start" || saved.venue && saved.venue!=="arcus"){
       if(action==="start"){launch.open();return;}
       if(!launch.hasGrant()) return;
       const scope=key();
@@ -393,7 +393,7 @@ export function initStudio({
     }
   };
   $("agentNotes").oninput = (e) => write({ notes: e.target.value });
-  $("configureAgent").onclick = () => profiles[selected].id==="relay"?launch.open():configure(profiles[selected]);
+  $("configureAgent").onclick = () => ["relay","vector"].includes(profiles[selected].id)?launch.open():configure(profiles[selected]);
   $("chatConnection").onclick = () => {
     choosePane("harness");
     $("provider").focus();
@@ -486,7 +486,7 @@ export function initStudio({
       const external=plan.venue && plan.venue!=="arcus";
       const [context, market] = await Promise.all([
         getContext(signal),
-        external ? (launch.hasGrant() ? launch.venueCall(plan.venue==="scanner"?"arbstatus":"snapshot",{venue:plan.venue,pair:plan.pair}).catch(()=>null) : null) : listing?.product==="Spot"?null:sampleBooks(listing?.marketDisplayName || plan.market, signal),
+        external ? (launch.hasGrant() ? launch.venueCall(plan.venue==="scanner"?"arbstatus":"snapshot",{profile:p.id,venue:plan.venue,pair:plan.pair}).catch(()=>null) : null) : listing?.product==="Spot"?null:sampleBooks(listing?.marketDisplayName || plan.market, signal),
       ]);
       if (key() !== scope || controller.signal.aborted) return;
       const result = await call(

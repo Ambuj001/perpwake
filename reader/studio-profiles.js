@@ -5,9 +5,9 @@ export const profiles = [
     mode: "Cross-venue lead",
     color: "#2955b7",
     bg: "#c8dcff",
-    tagline: "DEX arbitrage",
+    tagline: "Find price gaps",
     brief:
-      "Trade a spread across two perp DEXs, or use Binance and Bybit to time one DEX position.",
+      "Best for price gaps. Relay buys on the cheaper DEX and shorts on the pricier one. In one-sided mode, it trades on one DEX when Binance or Bybit moves first.",
     question: "Which route has the best edge after costs?",
   },
   {
@@ -27,9 +27,9 @@ export const profiles = [
     mode: "Autonomous directional",
     color: "#974422",
     bg: "#f8d3b9",
-    tagline: "Directional trading",
+    tagline: "Follow price trends",
     brief:
-      "Read changes in reference prices. Seek agreement on direction and hold when the evidence is weak.",
+      "Best for following a trend. Vector watches one market across exchanges. When prices move together, it looks to buy on a rise or short on a fall.",
     question: "Do we have enough evidence for a directional trade?",
   },
 ];

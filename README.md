@@ -2,6 +2,8 @@
 
 PerpWake compares executable prices across perpetual DEXs. **Relay** evaluates two strategies: a long and short on two DEXs, or a one-sided DEX position informed by Binance and Bybit. The public scanner shows estimated spreads after costs. The local connector supports monitoring, shadow sessions and owner-authorized orders on eligible funded accounts. [Live scanner](https://perpwake.vercel.app/terminal.html#opportunities) · [31-market forward test](docs/evidence/relay-universe-forward.json) · [Six-market observation](docs/evidence/relay-six-market-forward.json) · [Relay setup](harness/README.md#relay-arbitrage)
 
+**December 5, 2026 · Mainnet connector update.** Relay looks for price gaps. Vector follows a rise or fall confirmed across venues. Both can use dedicated Hyperliquid, Lighter, Aster, edgeX, GRVT and Paradex accounts after private checks and an owner signature. [Account setup and verification](harness/README.md#mainnet-setup)
+
 The original Arcus recorder independently reproduces its decisions for BTC, ETH, SOL, XRP, DOGE and the NVDA equity-linked perpetual.
 
 [Owner setup and requirements](docs/operator-setup.md) · [Hosted session reader](https://perpwake.vercel.app) · [How the three sponsors work](docs/sponsor-agent.md) · [End-product diagram](docs/end-product.svg) · [Architecture and research](HACKATHON-PRD.md) · [ETHGlobal audit and AI attribution](docs/event-audit.md) · [Design references](docs/design-references.md) · [MIT license](LICENSE)

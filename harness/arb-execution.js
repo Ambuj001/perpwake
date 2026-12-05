@@ -1,3 +1,4 @@
+import { mainnetBalance, mainnetChecks, submitIOC } from "./mainnet-orders.js";
 // A signed deployment reserves a dedicated venue account. A lost acknowledgement keeps its journal locked.
 import { open, mkdir, unlink } from "node:fs/promises";
 import { join } from "node:path";
@@ -25,7 +26,10 @@ export async function prepareExecution(
   }
   try {
     for (const id of [...new Set(ids)].sort()) {
-      const { client, allowArbitrage, sandbox } = await connect(id, owner);
+      const { client, allowArbitrage, sandbox, feeBudget } = await connect(
+        id,
+        owner,
+      );
       if (!allowArbitrage || sandbox)
         fail(
           "Use dedicated mainnet API accounts with allowArbitrage enabled. Testnet books cannot authorize mainnet orders.",
@@ -58,20 +62,20 @@ export async function prepareExecution(
       if (
         !market ||
         !(market.contractSize > 0) ||
-        !["USD", "USDC", "USDT"].includes(market.settle) ||
-        !client.has.fetchOrder ||
-        !client.has.fetchTradingFee ||
-        !client.features?.swap?.linear?.createOrder?.timeInForce?.IOC
+        !["USD", "USDC", "USDT"].includes(market.settle)
       )
         fail("This account lacks a verifiable IOC or fee route.");
-      await flatTestAccount(client);
-      const fee = await client.fetchTradingFee(market.symbol);
+      const fee = { taker: await mainnetChecks(client, market, feeBudget) };
+      await flatTestAccount(
+        client,
+        client.id === "lighter" ? market.symbol : undefined,
+      );
       if (!Number.isFinite(fee.taker)) fail("Account trading fee unavailable.");
       const v = { id, client, market, fee: fee.taker * 10000, path };
       venues[venueNames[id]] = v;
       // Persist the equity baseline across launches. The dedicated account cannot be shared with other strategies.
-      const balance = await client.fetchBalance({ type: "swap" }),
-        eq = Number(balance.total?.[market.settle]),
+      const balance = await mainnetBalance(client, market),
+        eq = balance.equity,
         riskPath = path + ".risk";
       const prior = await readFile(riskPath, "utf8")
         .then(JSON.parse)
@@ -91,7 +95,7 @@ export async function prepareExecution(
         fail("Account risk limit reached.");
       v.riskPath = riskPath;
       v.risk = risk;
-      v.free = Number(balance.free?.[market.settle]);
+      v.free = balance.free;
       if (!(v.free > 0)) fail("Dedicated venue collateral unavailable.");
     }
   } catch (e) {
@@ -150,21 +154,7 @@ export async function prepareExecution(
       reduceOnly,
     });
     if (!valid()) return 0;
-    const order = await client.createOrder(m.symbol, "limit", side, units, px, {
-      timeInForce: "IOC",
-      reduceOnly,
-    });
-    if (!order.id) throw Error("Missing venue receipt");
-    let final = order;
-    for (
-      let i = 0;
-      i < 5 &&
-      !["closed", "canceled", "expired", "rejected"].includes(final.status);
-      i++
-    ) {
-      await new Promise((r) => setTimeout(r, 200));
-      final = await client.fetchOrder(order.id, m.symbol);
-    }
+    const final = await submitIOC(client, m, side, units, px, reduceOnly);
     if (
       !["closed", "canceled", "expired", "rejected"].includes(final.status) ||
       !Number.isFinite(final.filled) ||
@@ -189,7 +179,17 @@ export async function prepareExecution(
   }
   async function qtyAt(v) {
     const rows = await v.client.fetchPositions([v.market.symbol]);
-    if(!Array.isArray(rows) || rows.some(p=>p.symbol===v.market.symbol && (p.contracts==null || !Number.isFinite(Number(p.contracts)) || Number(p.contracts)<0)))throw Error("Ambiguous position size");
+    if (
+      !Array.isArray(rows) ||
+      rows.some(
+        (p) =>
+          p.symbol === v.market.symbol &&
+          (p.contracts == null ||
+            !Number.isFinite(Number(p.contracts)) ||
+            Number(p.contracts) < 0),
+      )
+    )
+      throw Error("Ambiguous position size");
     return rows
       .filter((p) => p.symbol === v.market.symbol && Number(p.contracts) > 0)
       .map((p) => ({ side: p.side, qty: p.contracts * v.market.contractSize }));
@@ -239,15 +239,15 @@ export async function prepareExecution(
             fxReady = true;
           try {
             for (const v of Object.values(venues)) {
-              const bal = await v.client.fetchBalance({ type: "swap" }),
-                eq = Number(bal.total?.[v.market.settle]);
+              const bal = await mainnetBalance(v.client, v.market),
+                eq = bal.equity;
               const next = riskSnapshot(
                 v.risk,
                 eq,
                 c.allocation,
                 new Date().toISOString().slice(0, 10),
               );
-              v.free = Number(bal.free?.[v.market.settle]);
+              v.free = bal.free;
               if (!Number.isFinite(v.free)) throw Error("Missing collateral");
               if (JSON.stringify(next) !== JSON.stringify(v.risk)) {
                 const tmp = v.riskPath + "." + randomUUID();

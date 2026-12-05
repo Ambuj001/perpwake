@@ -23,14 +23,15 @@ export async function recordTestRisk(owner, plan, equity) {
   await writeFile(tmp,JSON.stringify(next),{mode:0o600}); await rename(tmp,path);
   if(next.loss>=Number(plan.loss) || next.drawdownPercent>=Number(plan.drawdown)) fail("Venue account loss or drawdown limit reached.");
 }
-export async function flatTestAccount(client) {
+export async function flatTestAccount(client,symbol) {
   const [positions, orders] = await Promise.all([
     client.fetchPositions(),
-    client.fetchOpenOrders(),
+    client.fetchOpenOrders(symbol),
   ]);
-  if (positions.some((p) => contracts(p) > 0) || orders.length)
+  if (!Array.isArray(positions) || !Array.isArray(orders) ||
+      positions.some((p) => p?.contracts == null || Number(p.contracts) !== 0) || orders.length)
     fail(
-      "Use a flat testnet account with no outstanding orders for an opening session.",
+      "Use a dedicated account with verified zero positions and no outstanding orders.",
     );
 }
 export async function testEntry(
