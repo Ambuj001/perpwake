@@ -9,6 +9,7 @@ services:
     environment:
       SHADOW_DB: /data/shadow.sqlite
       SHADOW_OWNERS: "0x4e61883b3455730f9e5ea7396a1792e8c6104b43"
+      PUBLIC_RELAY: "${PUBLIC_RELAY:-0}"
       SHADOW_BUDGET_USD: "10000"
     ports:
       - "127.0.0.1:8788:8080"

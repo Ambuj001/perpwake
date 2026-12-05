@@ -464,7 +464,7 @@ function list() {
         esc(a.drawdown) + "%" + (a.mandate ? " · " + esc(a.mandate.provider) + " " + esc(a.mandate.posture) +
           " through " + esc(new Date(a.mandate.until).toLocaleTimeString()) : "") +
         '</p><div class="controls">' +
-        (a.venue && a.venue!=="arcus" ? ["Manage venue agent"] : [
+        (a.venue && a.venue!=="arcus" ? (a.studioId==="relay"?["Manage venue agent","Start hosted BTC shadow","Hosted status","Pause hosted shadow"]:["Manage venue agent"]) : [
           "Edit",
           "Start worker",
           "Worker status",
@@ -763,7 +763,8 @@ $("agents").onclick = (e) => {
     a = agents.find((x) => x.slot === row.dataset.slot);
   if (!a) return;
   if(action==="Manage venue agent"){studio.openSetup(a.studioId);return;}
-  if (["Start worker", "Worker status", "Pause worker"].includes(action)) {
+  const hosted=["Start hosted BTC shadow","Hosted status","Pause hosted shadow"].includes(action);
+  if (hosted || ["Start worker", "Worker status", "Pause worker"].includes(action)) {
     const result = row.querySelector(".decision");
     (async () => {
       try {
@@ -772,15 +773,16 @@ $("agents").onclick = (e) => {
         const command = {
           domain: "perpwake.vercel.app/shadow",
           owner: owner.address,
-          slot: a.slot,
+          slot: hosted ? "9"+a.slot : a.slot,
           time: Date.now(),
           nonce: crypto.randomUUID(),
           action: {
+            "Start hosted BTC shadow":"start","Hosted status":"status","Pause hosted shadow":"pause",
             "Start worker": "start",
             "Worker status": "status",
             "Pause worker": "pause",
           }[action],
-          config,
+          config: hosted ? {kind:"hosted-relay",size:a.size,allocation:config.allocation,drawdown:a.drawdown,loss:a.loss} : config,
         };
         const message = JSON.stringify(command),
           hex =
@@ -804,7 +806,7 @@ $("agents").onclick = (e) => {
         studio.refresh();
         signalState(result, j.state ? j.state.halt || "running" : "absent");
         result.textContent = j.state
-          ? "Shadow worker · " +
+          ? (hosted ? "BTC · Aster / Lighter · fresh books " + (j.state.venues?.length || 0) + "/2 · " : "Shadow worker · ") +
             (j.state.halt || "running") +
             " · settled balance " +
             usd(j.state.cash) +

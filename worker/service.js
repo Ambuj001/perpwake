@@ -1,3 +1,4 @@
+import {runRelay,relayConfig} from "./relay.js";
 import http from "node:http";
 import { DatabaseSync } from "node:sqlite";
 import { verifyMessage } from "viem";
@@ -9,11 +10,9 @@ db.exec(
 );
 const allow = (process.env.SHADOW_OWNERS || "").toLowerCase().split(","),
   jobs = new Map();
-const schedules = await fetch(
-  "https://api.arcus.xyz/v1/markets/feeSchedules",
-).then((r) => r.json());
-function start(id, c, s) {
-  const runner = runMarket(c, s, schedules, (event, now) => {
+let schedules;
+async function start(id, c, s) {
+  const persist = (event, now) => {
     db.exec("BEGIN IMMEDIATE");
     try {
       if (event) {
@@ -33,7 +32,13 @@ function start(id, c, s) {
       db.exec("ROLLBACK");
       throw e;
     }
-  });
+  };
+  let runner;
+  if(c.kind==="hosted-relay") runner=runRelay(c,s,persist);
+  else {
+    schedules ??= await fetch("https://api.arcus.xyz/v1/markets/feeSchedules",{signal:AbortSignal.timeout(8000)}).then(r=>r.json());
+    runner=runMarket(c,s,schedules,persist);
+  }
   jobs.set(id, { s, stop: runner.stop });
 }
 for (const r of db.prepare("SELECT * FROM agents").all()) {
@@ -51,7 +56,7 @@ for (const r of db.prepare("SELECT * FROM agents").all()) {
     JSON.stringify(s),
     r.id,
   );
-  start(r.id, JSON.parse(r.config), s);
+  await start(r.id, JSON.parse(r.config), s);
 }
 http
   .createServer(async (req, res) => {
@@ -70,13 +75,15 @@ http
         m = JSON.parse(message);
       if (
         m.domain !== "perpwake.vercel.app/shadow" ||
-        !allow.includes(m.owner.toLowerCase()) ||
+        (!allow.includes(m.owner.toLowerCase()) && !(process.env.PUBLIC_RELAY === "1" && m.config?.kind === "hosted-relay")) ||
         !Number.isSafeInteger(m.time) ||
         Math.abs(Date.now() - m.time) > 60000 ||
         !/^\d{1,40}$/.test(m.slot) ||
         !(await verifyMessage({ address: m.owner, message, signature }))
       )
         throw Error("Invalid owner command");
+      if(!["start","status","pause"].includes(m.action) || typeof m.nonce!=="string" || m.nonce.length>80)throw Error("Invalid command");
+      if(m.config?.kind==="hosted-relay")m.config=relayConfig(m.config);
       db.prepare("INSERT INTO commands VALUES(?)").run(m.nonce);
       const id = m.owner.toLowerCase() + ":" + m.slot,
         old = jobs.get(id);
@@ -88,7 +95,9 @@ http
       )
         throw Error("Create a new slot for changed settings");
       if (m.action === "start" && !old) {
-        validate(m.config);
+        const relay=m.config.kind==="hosted-relay";
+        if(relay && jobs.size >= 32)throw Error("Worker at capacity");
+        if(!relay)validate(m.config);
         const budget = Number(process.env.SHADOW_BUDGET_USD || 10000);
         const allocated = db
           .prepare("SELECT config FROM agents WHERE id LIKE ?")
@@ -102,13 +111,13 @@ http
           allocated + Number(m.config.allocation) > budget
         )
           throw Error("Insufficient unallocated shadow USD");
-        const s = initial(m.config);
+        const s = relay ? {cash:m.config.allocation,events:0,halt:null} : initial(m.config);
         db.prepare("INSERT INTO agents VALUES(?,?,?)").run(
           id,
           JSON.stringify(m.config),
           JSON.stringify(s),
         );
-        start(id, m.config, s);
+        try {await start(id,m.config,s);} catch(e){db.prepare("DELETE FROM agents WHERE id=?").run(id);throw e;}
       } else if (m.action === "pause" && old) {
         old.s.halt ??= "owner pause";
         old.s.pending = null;

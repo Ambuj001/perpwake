@@ -138,12 +138,12 @@ export function rankRoutes(books, fx, now, c = arbDefaults) {
 
 // One portfolio per run. Both legs are marked at executable exit prices on every update.
 // No liquidity on the other leg means no paired simulated entry. Fees are charged per fill.
-export function createLedger(config = {}) {
+export function createLedger(config = {}, saved) {
   const c = { ...arbDefaults, ...config },
-    positions = new Map(),
+    positions = new Map(saved?.positions),
     streak = new Map(),
-    lastAction = new Map(),
-    history = [];
+    lastAction = new Map(saved?.lastAction),
+    history = saved?.history ?? [];
   let cash = +c.allocation,
     peak = cash,
     dayStart = cash,
@@ -158,6 +158,10 @@ export function createLedger(config = {}) {
     paired: { aboveCost: 0, signal: 0, persisted: 0 },
     lead: { aboveCost: 0, signal: 0, persisted: 0 },
   };
+  if (saved) {
+    ({cash, peak, dayStart, day, halt, qualified, entries, closes, lastEquity} = saved);
+    Object.assign(gates, saved.gates);
+  }
   function record(now, action, r, qty, amount) {
     history.push({
       time: now,
@@ -420,6 +424,10 @@ export function createLedger(config = {}) {
   }
   return {
     advance,
+    checkpoint: () => ({
+      cash, peak, dayStart, day, halt, qualified, entries, closes, lastEquity, gates,
+      positions: [...positions], lastAction: [...lastAction], history,
+    }),
     summary: () => ({
       cash,
       equity: lastEquity,

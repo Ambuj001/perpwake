@@ -29,7 +29,7 @@ async function publicClients() {
   }
   return marketsReady;
 }
-function instrumentFeed(base) {
+export function instrumentFeed(base) {
   const feed = openArbFeed(base),
     closes = [];
   let stopped = false;

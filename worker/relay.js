@@ -1,0 +1,39 @@
+import { arbDefaults, createLedger, validBook } from "../src/arbitrage.js";
+import { instrumentFeed } from "../harness/arb-scan.js";
+
+// All hosted BTC sessions share public subscriptions. Each owns its own ledger.
+let stream;
+let subscribers = 0;
+export function runRelay(config, state, persist) {
+  const ledger = createLedger(config, state.ledger);
+  stream ??= instrumentFeed("BTC");
+  subscribers++;
+  let previous = "";
+  let savedAt = 0;
+  const timer = setInterval(() => {
+    const now = Date.now();
+    const books = [...stream.feed.books.values()].filter(q => ["Aster","Lighter"].includes(q.venue));
+    const paused = state.halt === "owner pause";
+    ledger.advance(books, stream.feed.fx, now, "paired", () => !paused, false);
+    const snapshot = ledger.checkpoint();
+    const marker = JSON.stringify([snapshot.entries,snapshot.closes,snapshot.cash,snapshot.halt,snapshot.positions]);
+    if (now - savedAt < 5000 && marker === previous) return;
+    Object.assign(state,{ledger:snapshot,cash:snapshot.cash,events:snapshot.entries+snapshot.closes,
+      halt:snapshot.halt || (paused ? "owner pause" : null),pos:snapshot.positions.length || null,
+      observedAt:now,venues:books.filter(q=>validBook(q,now,config.fresh)).map(q=>q.venue)});
+    persist(previous && previous !== marker ? "shadow ledger updated" : null,now);
+    previous=marker;
+    savedAt=now;
+  },100);
+  return {stop(){clearInterval(timer);if (--subscribers === 0){stream.close();stream=null;}}};
+}
+export function relayConfig(input) {
+  const c = {kind:"hosted-relay",market:"BTC",...arbDefaults};
+  for (const [field,min,max] of [["size",1,10000],["allocation",1,10000],["drawdown",0.01,100],["loss",0.01,10000]]) {
+    const n=Number(input[field]);
+    if (!Number.isFinite(n) || n<min || n>max) throw Error("Invalid "+field);
+    c[field]=n;
+  }
+  if(c.size>c.allocation)throw Error("Order size exceeds allocation");
+  return c;
+}
