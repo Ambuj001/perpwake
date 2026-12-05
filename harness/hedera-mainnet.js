@@ -46,9 +46,9 @@ async function ownerAccount(owner) {
     moreTokens: Boolean(balances.links?.next),
   };
 }
-export async function hederaAction(action, input) {
+export async function hederaAction(action, input, checkpoint) {
   const owner = input.owner.toLowerCase();
-  const settingsFile = join(homedir(), ".config/perpwake/hedera-mainnet.json");
+  const settingsFile = (checkpoint && process.env.RELAY_HCS_CONFIG) || join(homedir(), ".config/perpwake/hedera-mainnet.json");
   let settings = {};
   try {
     const info = await stat(settingsFile);
@@ -110,11 +110,11 @@ export async function hederaAction(action, input) {
     }
     return { ...info, journals };
   }
-  const digest = await inspect(input.file);
+  const digest = checkpoint ? checkpoint.digest : await inspect(input.file);
   if (!digest)
     fail("Only completed journals for the signed-in owner can be published.");
   const payload = JSON.stringify({
-    schema: "perpwake.execution.v1",
+    schema: checkpoint ? "perpwake.shadow.checkpoint.v1" : "perpwake.execution.v1",
     sha256: digest,
   });
   if (action === "verify") {
@@ -207,7 +207,7 @@ export async function hederaAction(action, input) {
           fees: [new CustomFixedFee().setAmount(0)],
         }),
       ]);
-    const path = join(directory, input.file + ".hcs");
+    const path = checkpoint ? checkpoint.receiptPath : join(directory, input.file + ".hcs");
     const pending = {
       transaction: txid.toString(),
       topic,

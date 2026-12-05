@@ -1,3 +1,4 @@
+import {hostedProvider} from "./hosted-provider.js";
 import {modelReview,newModel} from "./model-review.js";
 import { arbDefaults, createLedger, validBook } from "../src/arbitrage.js";
 import { instrumentFeed } from "../harness/arb-scan.js";
@@ -10,6 +11,7 @@ export function runRelay(config, state, persist) {
   stream ??= instrumentFeed("BTC");
   subscribers++;
 
+  let provider;
   let previous = "";
   let savedAt = 0;
   const timer = setInterval(() => {
@@ -17,7 +19,7 @@ export function runRelay(config, state, persist) {
     const books = [...stream.feed.books.values()].filter(q => ["Aster","Lighter"].includes(q.venue));
     const paused = state.halt === "owner pause";
     const quotes=books.filter(q=>validBook(q,now,config.fresh)).map(({venue,bid,ask,time})=>({venue,bid,ask,time}));
-    const approved=!paused && modelReview(state,quotes,now);
+    const approved=!paused && (state.provider ? provider?.check(quotes,now) : modelReview(state,quotes,now));
     ledger.advance(books, stream.feed.fx, now, "paired", () => approved, false);
     const snapshot = ledger.checkpoint();
     const marker = JSON.stringify([snapshot.entries,snapshot.closes,snapshot.cash,snapshot.halt,snapshot.positions]);
@@ -29,7 +31,7 @@ export function runRelay(config, state, persist) {
     previous=marker;
     savedAt=now;
   },100);
-  return {attach(){state.model??=newModel();persist("hosted model enabled",Date.now());},stop(){clearInterval(timer);if (--subscribers === 0){stream.close();stream=null;}}};
+  return {detach(){provider?.stop();provider=null;},attach(kind,key){provider?.stop();state.provider=kind==="native"?null:kind;state.review=null;provider=state.provider?hostedProvider(kind,key,state,persist):null;state.model??=newModel();persist("hosted model enabled",Date.now());},stop(){provider?.stop();clearInterval(timer);if (--subscribers === 0){stream.close();stream=null;}}};
 }
 export function relayConfig(input) {
   const c = {kind:"hosted-relay",market:"BTC",...arbDefaults};

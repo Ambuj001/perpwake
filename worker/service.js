@@ -1,4 +1,6 @@
 import {runRelay,relayConfig} from "./relay.js";
+import {hederaAction} from "../harness/hedera-mainnet.js";
+import {resolve,dirname,join} from "node:path";
 import {createHash} from "node:crypto";
 import https from "node:https";
 import {readFileSync} from "node:fs";
@@ -86,20 +88,29 @@ const serve = async (req, res) => {
         !(await verifyMessage({ address: m.owner, message, signature }))
       )
         throw Error("Invalid owner command");
-      if(!["start","status","pause","model","checkpoint"].includes(m.action) || typeof m.nonce!=="string" || m.nonce.length>80)throw Error("Invalid command");
+      if(!["start","status","pause","model","checkpoint","hcsticket","hcspublish"].includes(m.action) || typeof m.nonce!=="string" || m.nonce.length>80)throw Error("Invalid command");
       if(m.config?.kind==="hosted-relay")m.config=relayConfig(m.config);
       db.prepare("INSERT INTO commands VALUES(?)").run(m.nonce);
       const id = m.owner.toLowerCase() + ":" + m.slot,
         old = jobs.get(id);
+      const provider=m.provider || "native";
+      const credential=JSON.parse(raw).credential;
       if(m.action==="model"){
+        if(!["native","openai","anthropic"].includes(provider) || (provider!=="native" && (typeof credential!=="string" || credential.length<12 || credential.length>2048)))throw Error("Select a provider and enter your provider API key.");
         if(m.config?.kind!=="hosted-relay" || (old && !old.attach))throw Error("Select hosted Relay.");
-        if(old)old.attach();
+        if(old)old.attach(provider,credential);
         else m.action="startModel";
+      }
+      if(m.action==="hcsticket" || m.action==="hcspublish"){
+        if(!old?.s.checkpoint || old.s.checkpoint!==m.digest)throw Error("Export a current checkpoint first.");
+        const input={owner:m.owner.toLowerCase(),file:m.digest,signature:m.receiptSignature,nonce:m.receiptNonce};
+        const proof={digest:m.digest,receiptPath:join(dirname(resolve(process.env.SHADOW_DB || "shadow.sqlite")),m.digest+".hcs")};
+        return res.end(JSON.stringify(await hederaAction(m.action==="hcsticket"?"ticket":"publish",input,proof)));
       }
       if(m.action==="checkpoint"){
         if(!old?.attach)throw Error("Hosted Relay unavailable.");
         const events=db.prepare("SELECT time,event,state FROM journal WHERE id=? ORDER BY rowid DESC LIMIT 32").all(id).reverse().map(row=>({time:row.time,event:row.event,model:JSON.parse(row.state).model?.review}));
-        const journal=JSON.stringify({schema:"perpwake.shadow.checkpoint.v1",owner:m.owner.toLowerCase(),slot:m.slot,network:"shadow",observedAt:old.s.observedAt,quotes:old.s.quotes,events,model:old.s.model,state:old.s.ledger});
+        const journal=JSON.stringify({schema:"perpwake.shadow.checkpoint.v1",owner:m.owner.toLowerCase(),slot:m.slot,network:"shadow",observedAt:old.s.observedAt,quotes:old.s.quotes,events,provider:old.s.provider,review:old.s.review,model:old.s.model,state:old.s.ledger});
         const digest=createHash("sha256").update(journal).digest("hex");
         old.s.checkpoint=digest;
         db.prepare("UPDATE agents SET state=? WHERE id=?").run(JSON.stringify(old.s),id);
@@ -135,7 +146,7 @@ const serve = async (req, res) => {
           JSON.stringify(m.config),
           JSON.stringify(s),
         );
-        try {await start(id,m.config,s);if(m.action==="startModel")jobs.get(id).attach();} catch(e){db.prepare("DELETE FROM agents WHERE id=?").run(id);throw e;}
+        try {await start(id,m.config,s);if(m.action==="startModel")jobs.get(id).attach(provider,credential);} catch(e){db.prepare("DELETE FROM agents WHERE id=?").run(id);throw e;}
       } else if (m.action === "pause" && old) {
         old.detach?.();
         old.s.halt ??= "owner pause";
