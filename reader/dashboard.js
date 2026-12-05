@@ -21,6 +21,7 @@ function openWallet() {
   walletDialog.showModal();
 }
 $("walletMenu").onclick = openWallet;
+$("enterAccount").onclick=e=>{e.preventDefault();openWallet();};
 $("connectHint").onclick = event => { event.preventDefault(); openWallet(); };
 walletDialog.querySelector(".close-wallet").onclick = () => walletDialog.close();
 walletDialog.addEventListener("click", event => {
@@ -953,7 +954,7 @@ $("emailConnect").onclick = async () => {
         chainId: 11155111,
       },
     });
-    await magic.auth.loginWithMagicLink({ email: $("email").value });
+    await magic.auth.loginWithEmailOTP({ email: $("email").value });
     offerEmail(magic.rpcProvider);
   } catch {
     $("walletStatus").textContent = "Email wallet connection did not complete.";

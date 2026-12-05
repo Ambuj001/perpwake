@@ -12,7 +12,7 @@ function offer(name, provider) {
   list.add(new Option(String(name).slice(0, 80), String(wallets.length)));
   wallets.push(provider);
   if (wallets.length === 1) {
-    document.getElementById("browserOption").hidden = false;
+    if(document.getElementById("browserOption"))document.getElementById("browserOption").hidden = false;
     button.disabled = false;
   }
 }
@@ -34,10 +34,21 @@ function reset() {
   status.textContent = "";
   status.removeAttribute("title");
 }
-document.getElementById("changeWallet").onclick=reset;
+async function login(action, data={}) {
+  const r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...data})});
+  if(!r.ok)throw Error("Sign-in failed");
+  return r.json();
+}
+async function logout() {
+  await login("logout");
+  reset();
+  localStorage.setItem("perpwake.logout",String(Date.now()));
+}
+window.addEventListener("storage",e=>{if(e.key==="perpwake.logout")reset()});
+if(document.getElementById("changeWallet"))document.getElementById("changeWallet").onclick=()=>logout().catch(()=>status.textContent="Sign-out failed. Retry.");
 list.addEventListener("change", reset);
 button.addEventListener("click", () => connect(wallets[Number(list.value)]));
-async function connect(provider) {
+async function connect(provider, restore=false) {
   reset();
   const version = revision;
   if (!provider) return;
@@ -45,13 +56,14 @@ async function connect(provider) {
   status.textContent = "Waiting for the selected wallet…";
   try {
     const paired = provider === relay && Boolean(relay?.session);
-    if (!paired) await provider.request({ method: "eth_requestAccounts" });
+    if (!paired && !restore) await provider.request({ method: "eth_requestAccounts" });
     if (version !== revision) return;
     const events = ["accountsChanged", "chainChanged", "disconnect"];
     if (provider.on && provider.removeListener) {
+      const changed = () => { reset(); void logout().catch(()=>{}); };
       unsubscribe = () =>
-        events.forEach((event) => provider.removeListener(event, reset));
-      events.forEach((event) => provider.on(event, reset));
+        events.forEach((event) => provider.removeListener(event, changed));
+      events.forEach((event) => provider.on(event, changed));
     }
     const [accounts, chainValue] = paired
       ? [relay.accounts, relay.chainId]
@@ -84,6 +96,18 @@ async function connect(provider) {
       !/^0x[0-9a-f]+$/i.test(chain)
     )
       throw Error();
+    const address=accounts[0].toLowerCase();
+    const existing=await fetch("/api/login",{cache:"no-store"}).then(r=>r.json());
+    if(restore && existing.address!==address)return;
+    if(existing.address!==address){
+      const {message}=await login("challenge",{address});
+      const hex="0x"+Array.from(new TextEncoder().encode(message),b=>b.toString(16).padStart(2,"0")).join("");
+      const signature=await provider.request({method:"personal_sign",params:[hex,address]});
+      if(version!==revision)return;
+      const account=await login("verify",{signature});
+      if(account.address!==address)throw Error();
+    }
+    if(version!==revision)return;
     const id = BigInt(chain);
     const network =
       id === 296n
@@ -220,4 +244,23 @@ leave.addEventListener("click", async () => {
   } catch {
     status.textContent = "Disconnect in your wallet, then retry.";
   }
+});
+
+
+// Restore only a provider that already exposes the signed-in account.
+window.addEventListener("load",async()=>{
+  const initial=revision;
+  try {
+    const {address}=await fetch("/api/login",{cache:"no-store"}).then(r=>r.json());
+    if(!address)return;
+    for(const provider of wallets){
+      const accounts=await provider.request({method:"eth_accounts"});
+      if(revision!==initial)return;
+      if(accounts?.[0]?.toLowerCase()===address){
+        list.value=String(wallets.indexOf(provider));
+        await connect(provider,true);
+        break;
+      }
+    }
+  }catch{}
 });

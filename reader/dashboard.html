@@ -10,7 +10,8 @@
   </head>
   <body class="terminal">
     {{nav}}
-    <main class="work" id="main">
+    <section id="loginGate" class="wrap surface" style="margin:3rem auto;max-width:32rem"><h1>Sign in to PerpWake</h1><p>Access your agents and harness connections.</p><a class="button primary" href="./dashboard.html#vault" id="enterAccount">Continue</a></section>
+    <main hidden data-private-workspace class="work" id="main">
       <div class="mast">
         <div>
           <small>Agent workspace</small>
@@ -120,27 +121,7 @@
           <label>Deployment purpose<select id="launchPurpose"></select></label><fieldset id="arbAccounts" hidden><legend>Dedicated DEX accounts</legend><div></div></fieldset></section>
         <output id="launchStatus" role="status"></output><footer><button type="button" id="launchBack">Back</button><button type="button" id="launchNext">Continue</button></footer>
       </dialog>
-      <dialog id="vault" aria-labelledby="vaultTitle">
-        <button class="close-wallet" aria-label="Close wallet" type="button">×</button>
-        <h2 id="vaultTitle">Connect wallet</h2>
-        <div id="walletPicker">
-          <div id="browserOption" hidden><label for="wallet">Browser wallet</label><div class="controls"><select id="wallet"></select><button id="connectWallet" disabled>Connect</button></div></div>
-          <button id="connectQR" type="button">WalletConnect <span>QR or mobile ↗</span></button>
-          <details id="emailOption" hidden><summary>Use email</summary><label for="email">Email address</label><input id="email" type="email" autocomplete="email"><button id="emailConnect">Continue</button></details>
-          <div id="relaySettings" hidden><label for="relayProject">Public Reown project ID</label><input id="relayProject" maxlength="32" spellcheck="false" autocomplete="off"><a href="https://dashboard.reown.com/" target="_blank" rel="noreferrer">Get project ID ↗</a></div>
-        </div>
-        <p id="walletStatus" role="status"></p>
-        <button type="button" id="changeWallet" hidden>Change wallet</button>
-        <button type="button" id="leaveQR" hidden>Disconnect WalletConnect</button>
-        <details id="liveAccounts" hidden><summary>Mainnet trading accounts</summary><p>Fund your dedicated account on each DEX. Link it under Set up agent → Exchange accounts.</p><a href="https://github.com/Ambuj001/perpwake/blob/main/harness/README.md#mainnet-setup">Account setup ↗</a><p><small>Updated December 5, 2026</small></p></details>
-        <details id="bank" hidden><summary>Sepolia test funds</summary>
-          <p id="vaultInfo" role="status"></p>
-          <button id="switchFunding" hidden>Switch to Sepolia</button>
-          <button id="deploy" hidden>Create test vault</button>
-          <div id="moneyActions" hidden><button id="copyVault" type="button">Copy vault address</button><label for="amount">Amount in test ETH</label><input id="amount" type="number" min="0" step="any" inputmode="decimal"><div class="controls"><button id="fund">Deposit</button><button id="recover">Withdraw</button></div></div>
-          <p id="transaction" role="status"></p>
-        </details>
-      </dialog>
+
       <section class="panel setup" id="setup">
         <h2>Strategy settings</h2>
         <p>
@@ -160,6 +141,27 @@
         <div id="agents"></div>
       </section>
     </main>
+<dialog id="vault" aria-labelledby="vaultTitle">
+        <button class="close-wallet" aria-label="Close wallet" type="button">×</button>
+        <h2 id="vaultTitle">Connect wallet</h2>
+        <div id="walletPicker">
+          <div id="browserOption" hidden><label for="wallet">Browser wallet</label><div class="controls"><select id="wallet"></select><button id="connectWallet" disabled>Connect</button></div></div>
+          <button id="connectQR" type="button">WalletConnect <span>QR or mobile ↗</span></button>
+          <details id="emailOption" hidden><summary>Use email</summary><label for="email">Email address</label><input id="email" type="email" autocomplete="email"><button id="emailConnect">Continue</button></details>
+          <div id="relaySettings" hidden><label for="relayProject">Public Reown project ID</label><input id="relayProject" maxlength="32" spellcheck="false" autocomplete="off"><a href="https://dashboard.reown.com/" target="_blank" rel="noreferrer">Get project ID ↗</a></div>
+        </div>
+        <p id="walletStatus" role="status"></p>
+        <button type="button" id="changeWallet" hidden>Sign out</button>
+        <button type="button" id="leaveQR" hidden>Disconnect WalletConnect</button>
+        <details id="liveAccounts" hidden><summary>Mainnet trading accounts</summary><p>Fund your dedicated account on each DEX. Link it under Set up agent → Exchange accounts.</p><a href="https://github.com/Ambuj001/perpwake/blob/main/harness/README.md#mainnet-setup">Account setup ↗</a><p><small>Updated December 5, 2026</small></p></details>
+        <details id="bank" hidden><summary>Sepolia test funds</summary>
+          <p id="vaultInfo" role="status"></p>
+          <button id="switchFunding" hidden>Switch to Sepolia</button>
+          <button id="deploy" hidden>Create test vault</button>
+          <div id="moneyActions" hidden><button id="copyVault" type="button">Copy vault address</button><label for="amount">Amount in test ETH</label><input id="amount" type="number" min="0" step="any" inputmode="decimal"><div class="controls"><button id="fund">Deposit</button><button id="recover">Withdraw</button></div></div>
+          <p id="transaction" role="status"></p>
+        </details>
+      </dialog>
     {{footer}}
   </body>
 </html>

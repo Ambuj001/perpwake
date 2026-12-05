@@ -1,6 +1,6 @@
 import { arbSession } from "./arb-session.js";
 import { venueAction } from "./venue-run.js";
-import { VenueError } from "./venues.js";
+import { VenueError, checkGrant } from "./venues.js";
 import { sessionAction } from "./session.js";
 // A single-user companion. Credentials stay with the user's installed CLI.
 import http from "node:http";
@@ -138,7 +138,7 @@ const server = http.createServer(async (req, res) => {
   Object.entries({
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Private-Network": "true",
-    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type, X-PerpWake-Owner, X-PerpWake-Session",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Cache-Control": "no-store",
     "Content-Type": "application/json",
@@ -146,6 +146,12 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") return end(204, null);
   if (req.method !== "POST" || req.headers.authorization !== "Bearer " + token)
     return end(403, { error: "Pairing code expired or incorrect." });
+  let authenticatedOwner;
+  if (!["/venues/challenge", "/venues/unlock"].includes(req.url)) {
+    try {
+      authenticatedOwner=checkGrant({owner:req.headers["x-perpwake-owner"],grant:req.headers["x-perpwake-session"]});
+    } catch {return end(401,{error:"Sign in and pair your owner profile first."});}
+  }
   if (req.url === "/connect") {
     const available = await Promise.all(
       providers.map(async (name) => {
@@ -158,7 +164,7 @@ const server = http.createServer(async (req, res) => {
         }
       }),
     );
-    return end(200, { providers: available.filter(Boolean) });
+    return end(200, { owner:authenticatedOwner, providers: available.filter(Boolean) });
   }
   const sessionRoute = /^\/session\/(start|stop|status)$/.exec(req.url);
   const venueRoute = /^\/venues\/(arbstart|arbticket|arbstatus|arbstop|challenge|unlock|markets|snapshot|ticket|start|stop|status)$/.exec(req.url);
@@ -173,6 +179,8 @@ const server = http.createServer(async (req, res) => {
         return end(413, { error: "Context too large." });
     }
     const input = JSON.parse(raw);
+    if(authenticatedOwner && input.owner && String(input.owner).toLowerCase()!==authenticatedOwner)return end(403,{error:"Profile changed. Pair again."});
+    if(authenticatedOwner)input.owner=authenticatedOwner;
     if(venueRoute?.[1].startsWith("arb"))return end(200, await arbSession(venueRoute[1],input,run));
     if (venueRoute) return end(200, await venueAction(venueRoute[1], input, run));
     if (sessionRoute)

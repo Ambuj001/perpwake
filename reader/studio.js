@@ -9,13 +9,19 @@ const elem = (tag, text, cls) => {
   return node;
 };
 const bridge = "http://127.0.0.1:18789";
+let identity=null;
 async function call(path, token, payload, signal) {
+  if(!["/venues/challenge","/venues/unlock"].includes(path)){
+    const account=await fetch("/api/login",{cache:"no-store",signal}).then(r=>r.json());
+    if(!identity || identity.owner!==account.address)throw Error("Sign in and pair this profile again.");
+  }
   let response;
   try {
     response = await fetch(bridge + path, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        ...(identity?{"X-PerpWake-Owner":identity.owner,"X-PerpWake-Session":identity.grant}:{}),
         Authorization: "Bearer " + token,
       },
       body: JSON.stringify(payload),
@@ -111,6 +117,7 @@ export function initStudio({
       profiles[selected].id,
     ].join(".");
   const read = () => {
+    if(!getOwner())return {};
     try {
       return JSON.parse(localStorage.getItem(key())) || {};
     } catch {
@@ -118,6 +125,7 @@ export function initStudio({
     }
   };
   function write(change) {
+    if(!getOwner())return;
     try {
       localStorage.setItem(key(), JSON.stringify({ ...read(), ...change }));
     } catch {
@@ -129,8 +137,18 @@ export function initStudio({
   async function pairCode(code) {
     if (!code) throw Error("Enter the code from npm run agent:connect.");
     const scope=key();
+    const owner=getOwner()?.toLowerCase();
+    if(!owner){openWallet();throw Error("Sign in with email or wallet first.");}
+    const site=await fetch("/api/login",{cache:"no-store"}).then(r=>r.json());
+    if(site.address!==owner)throw Error("Sign in again before pairing.");
+    const {message}=await call("/venues/challenge",code,{owner},AbortSignal.timeout(12000));
+    const signature=await sign(message);
+    if(scope!==key())throw Error("Profile changed during pairing.");
+    const {grant}=await call("/venues/unlock",code,{owner,signature},AbortSignal.timeout(12000));
+    if(scope!==key())throw Error("Profile changed during pairing.");
+    identity={owner,grant};
     const result=await call("/connect",code,{},AbortSignal.timeout(12000));
-    if(scope!==key()) throw Error("Profile or wallet changed during pairing.");
+    if(result.owner!==owner || scope!==key())throw Error("Update your connector and pair the signed-in profile.");
     token=code;installed=result.providers;pairText="Connector paired.";render();
   }
   const launch=initLaunch({
@@ -402,6 +420,7 @@ export function initStudio({
     cancel();
     localSession = null;
     changing = false;
+    identity=null;
     token = "";
     installed = [];
     pairText = "Disconnected.";
@@ -419,22 +438,16 @@ export function initStudio({
     pairText = "Checking installed harnesses…";
     render();
     try {
-      const result = await call(
-        "/connect",
-        code,
-        {},
-        AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
-      );
-      if (controller.signal.aborted) return;
-      token = code;
-      installed = result.providers;
+      await pairCode(code);
+      if(controller.signal.aborted)return;
       $("pairCode").value = "";
       pairText = connected()
         ? "Paired. Send a message to check model access."
         : "Selected connection is unavailable. Check the endpoint settings or CLI installation.";
     } catch (e) {
       if (!controller.signal.aborted) {
-        token = "";
+        identity=null;
+    token = "";
         installed = [];
         pairText = e.message;
       }
@@ -545,7 +558,8 @@ export function initStudio({
       cancel();
       localSession = null;
       changing = false;
-      token = "";
+      identity=null;
+    token = "";
       installed = [];
       pairText = "";
       $("pairCode").value = "";
