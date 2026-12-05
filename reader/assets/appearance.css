@@ -578,3 +578,22 @@ thead th,
 .desk-jumps a { padding: 7px 13px; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); color: var(--ink); font-size: 14px; }
 .desk-jumps a:hover, .desk-jumps a:focus-visible { background: var(--pale); }
 @media (max-width: 650px) { .workspace-wake { display: none; } }
+
+/* Workspace hierarchy and account control */
+.work .mast h1, .deskhead h1 {font-size:clamp(32px,3.3vw,48px);line-height:1.08;letter-spacing:-.045em}
+.work h2, .desk .panel h2 {font-size:clamp(19px,1.6vw,24px);line-height:1.25}
+.work .tile strong,.desk .tile strong {font-size:clamp(19px,1.7vw,26px);line-height:1.25}
+.work .controls {justify-content:flex-start}
+.work p,.desk .panel p {line-height:1.5}
+.nav .wallet-trigger {margin-inline-start:-6px;background:var(--action);color:var(--on-action);border:0;border-radius:24px;padding:8px 16px;min-height:38px;font:600 14px "DM Sans",sans-serif;cursor:pointer}
+#vault {position:fixed;inset:var(--wallet-top,60px) var(--wallet-right,16px) auto auto;margin:0;width:min(430px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - var(--wallet-top,60px) - 12px);overflow:auto;padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);box-shadow:0 15px 50px #1123412b}
+#vault::backdrop {background:#0d183426}
+#vault h2 {margin:2px 38px 8px 0}
+#vault .close-wallet {float:right;background:var(--canvas);color:var(--ink);border:1px solid var(--line);border-radius:50%;width:34px;height:34px;padding:0;font-size:21px}
+#vault .controls {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-block:12px}
+#vault .controls>* {min-width:0;margin:0;min-height:40px;font:500 14px "DM Sans",sans-serif}
+#vault p {margin-block:8px}
+#vault #bank {border-top:1px solid var(--line);padding-top:12px}
+@media(max-width:960px){.nav:has(.wallet-trigger){flex-wrap:wrap;gap:8px;padding-top:10px}.nav:has(.wallet-trigger) nav{order:3;width:100%;min-height:42px;overflow-x:auto;white-space:nowrap}.nav .wallet-trigger{margin-inline-start:0}}
+@media(max-width:420px){#vault{padding:16px}#vault .controls{grid-template-columns:minmax(0,1fr)}}
+#vault {box-sizing:border-box;right:clamp(12px,var(--wallet-right,16px),max(12px,calc(100vw - min(430px,100vw - 24px) - 12px)))}

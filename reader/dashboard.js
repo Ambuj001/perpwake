@@ -8,6 +8,24 @@ const $ = (id) => document.getElementById(id),
       ? Number(n).toLocaleString("en-US", { maximumFractionDigits: d })
       : "—";
 pixelWake($("workspaceWake"));
+const walletDialog = $("vault");
+function openWallet() {
+  if (walletDialog.open) return;
+  const rect = $("walletMenu").getBoundingClientRect();
+  walletDialog.style.setProperty("--wallet-right", Math.max(12, innerWidth - rect.right) + "px");
+  walletDialog.style.setProperty("--wallet-top", Math.max(12, rect.bottom + 8) + "px");
+  walletDialog.showModal();
+}
+$("walletMenu").onclick = openWallet;
+$("connectHint").onclick = event => { event.preventDefault(); openWallet(); };
+walletDialog.querySelector(".close-wallet").onclick = () => walletDialog.close();
+walletDialog.addEventListener("click", event => {
+  const r = walletDialog.getBoundingClientRect();
+  if (event.target === walletDialog && (event.clientX < r.left || event.clientX > r.right ||
+      event.clientY < r.top || event.clientY > r.bottom)) walletDialog.close();
+});
+if (location.hash === "#vault") openWallet();
+window.addEventListener("hashchange", () => { if (location.hash === "#vault") openWallet(); });
 const esc = (v) =>
   String(v ?? "—").replace(
     /[&<>"']/g,

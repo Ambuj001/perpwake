@@ -19,7 +19,7 @@
           <a href="#setup">Set up an agent ↓</a>
       </div>
       <nav class="desk-jumps" aria-label="Agent desk sections">
-        <a href="#account">Account</a><a href="#ledger-panel">Activity</a><a href="#vault">Wallet</a><a href="#setup">Agent setup</a><a href="#agents">My agents</a>
+        <a href="#account">Account</a><a href="#ledger-panel">Activity</a><a href="#setup">Agent setup</a><a href="#agents">My agents</a>
       </nav>
       <section id="account">
         <form id="tracker">
@@ -76,11 +76,12 @@
           >Full history on ArcusScan ↗</a
         >
       </section>
-      <section class="panel" id="vault">
-        <h2>Operating wallet</h2>
+      <dialog id="vault" aria-labelledby="vaultTitle">
+        <button class="close-wallet" aria-label="Close wallet" type="button">×</button>
+        <h2 id="vaultTitle">Operating wallet</h2>
         <p>
           Connect your owner wallet to manage a dedicated Sepolia Safe. Funding
-          and allocations use test ETH. Arcus balances above belong to the
+          and allocations use test ETH. Arcus balances belong to the
           tracked account.
         </p>
         <div class="controls">
@@ -111,7 +112,7 @@
           </div>
           <p id="transaction" role="status"></p>
         </div>
-      </section>
+      </dialog>
       <section class="panel setup" id="setup">
         <h2>Set up a shadow agent</h2>
         <p>

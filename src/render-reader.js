@@ -43,7 +43,9 @@ export function renderPage(template, filename, recordings) {
     brand +
     '<nav aria-label="Primary">' +
     nav +
-    '</nav><button type="button" id="appearance" aria-label="Dark mode" aria-pressed="false">☼ Light</button></div></header>';
+    '</nav><button type="button" id="appearance" aria-label="Dark mode" aria-pressed="false">☼ Light</button>' +
+    (filename === "dashboard.html" ? '<button id="walletMenu" class="wallet-trigger" aria-haspopup="dialog" aria-controls="vault">Wallet</button>' : "") +
+    '</div></header>';
   const latest = recordings[0];
   const markets = new Set(
     recordings.flatMap((r) => Object.keys(r.audit.sponsored)),
