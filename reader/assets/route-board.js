@@ -69,7 +69,7 @@ for (const board of document.querySelectorAll("[data-route-board]")) {
           const row = element("div", null, "route-row");
           const val = element("div", null, "route-value");
           val.append(
-            element("span", "Est. after costs"),
+            element("span", mode==="spot" ? "Gross spread" : "Est. after costs"),
             element(
               "strong",
               (r.net > 0 ? "+" : "") + r.net.toFixed(1) + " bp",
@@ -78,7 +78,7 @@ for (const board of document.querySelectorAll("[data-route-board]")) {
           row.append(
             leg(r.sign > 0 ? "Buy" : "Short", r.venue, r.entry, r.currency),
             leg(
-              mode === "lead" ? "Reference" : "Short",
+              mode === "lead" ? "Reference" : mode==="spot" ? "Sell" : "Short",
               r.peer,
               r.peerPrice ?? r.reference,
               r.peerCurrency ?? r.currency,
@@ -92,7 +92,7 @@ for (const board of document.querySelectorAll("[data-route-board]")) {
     report(
       fresh +
         " fresh feeds · " +
-        (!rows.length
+        (mode==="spot" ? (rows.length?"$50 depth · fees and rebalancing excluded":"Waiting for two fresh USD spot books at $50 depth") : !rows.length
           ? "Waiting for comparable books"
           : rows[0].net >= 2
             ? mode === "lead" && !rows[0].leaderConfirmed
@@ -113,7 +113,7 @@ for (const board of document.querySelectorAll("[data-route-board]")) {
     if (source || !visible()) return;
     clear("Connecting to exchanges…");
     source = new EventSource(
-      "/api/arbitrage?base=" + encodeURIComponent(select.value),
+      "/api/arbitrage?base=" + encodeURIComponent(select.value)+"&mode="+mode,
     );
     source.onmessage = (e) => {
       try {
@@ -146,7 +146,9 @@ for (const board of document.querySelectorAll("[data-route-board]")) {
   board.querySelectorAll("[data-mode]").forEach(
     (button) =>
       (button.onclick = () => {
+        if(mode===button.dataset.mode)return;
         mode = button.dataset.mode;
+        source?.close();source=null;clear("Changing market type…");connect();
         signature = "";
         for (const b of board.querySelectorAll("[data-mode]"))
           b.setAttribute("aria-pressed", String(b === button));

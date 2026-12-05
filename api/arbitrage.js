@@ -1,3 +1,4 @@
+import {openSpotFeed,spotRoutes} from "../src/spot-routes.js";
 import {
   arbDefaults,
   rankRoutes,
@@ -12,7 +13,8 @@ export default async function handler(req, res) {
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-store, no-transform");
   res.write("retry: 1000\n\n");
-  const feed = openArbFeed(base);
+  const spot = req.query.mode === "spot";
+  const feed = spot ? openSpotFeed(base) : openArbFeed(base,{lighterBtc:base==="BTC"});
   // The BTC monitor shows Lighter REST snapshots. Receipt time is not an exchange timestamp.
   const monitor = base === "BTC" && req.query.view === "monitor";
   let lighter, poll, stopped = false;
@@ -35,13 +37,14 @@ export default async function handler(req, res) {
         if (res.destroyed || res.writableNeedDrain) return;
         const now = Date.now(),
           books = [...feed.books.values()],
-          routes = rankRoutes(books, feed.fx, now);
+          routes = spot ? [] : rankRoutes(books, feed.fx, now);
         res.write(
           "data: " +
             JSON.stringify({
               base,
               now,
-              venues: publicVenues.map((venue) => {
+              spot: spot ? spotRoutes(books,now,validBook) : [],
+              venues: (spot ? ["Coinbase","Kraken"] : base==="BTC" ? [...publicVenues,"Lighter"] : publicVenues).map((venue) => {
                 const b = feed.books.get(venue);
                 return {
                   name: venue,
