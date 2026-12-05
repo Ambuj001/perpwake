@@ -33,11 +33,13 @@
   },
   "dependencies": {
     "@hiero-ledger/sdk": "2.91.0",
+    "@privy-io/react-auth": "3.52.2",
     "@safe-global/safe-deployments": "^1.37.68",
     "@walletconnect/ethereum-provider": "2.26.1",
     "ccxt": "4.5.96",
     "cheerio": "^1.2.0",
-    "magic-sdk": "^33.14.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
     "viem": "2.58.8"
   },
   "devDependencies": {

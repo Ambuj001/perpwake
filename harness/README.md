@@ -16,6 +16,10 @@ A model can propose a 15-minute shadow entry mandate. Review and save it as a ne
 
 In the terminal that runs the connector, set `PERPWAKE_MODEL_BASE_URL` to the provider's complete API base (for example `http://127.0.0.1:11434/v1`), `PERPWAKE_MODEL` to your installed or hosted model ID, and optionally `PERPWAKE_MODEL_API_KEY`. Start the connector and select **My model endpoint**. Requests use the chat-completions message format. Remote endpoints require HTTPS. The provider receives the same selected conversation and wallet context as the CLI harnesses. API keys stay in the connector environment. Pairing confirms configuration; a successful reply confirms inference.
 
+### Email sign-in
+
+PerpWake uses Privy email codes and embedded Ethereum wallets. In the [Privy dashboard](https://dashboard.privy.io/), enable email login and Ethereum embedded wallets, add the production origin, and use **Continue with email** in the Terminal. The production app ID is public. For another deployment, set `PRIVY_APP_ID` to that deployment’s Privy app ID before building. The email user signs the same PerpWake owner challenge as an external wallet. A new provider can give a returning email a different wallet address. Existing agents remain associated with their original address.
+
 ### Connect Codex
 
 From the PerpWake checkout, run `npm ci --ignore-scripts`, then `codex login status`. If a login is needed, run `codex login`. Start `npm run agent:connect` and leave this terminal open. In **Terminal → Set up agent**, connect the EVM owner, choose a strategy, select **Codex**, and enter the connector's code. **Send** in the agent conversation verifies inference. The same connector supports Claude Code and the model endpoint described above.

@@ -942,21 +942,19 @@ $("agents").onclick = (e) => {
     return hash;
   });
 };
-const key = process.env.MAGIC_PUBLISHABLE_KEY;
-$("emailOption").hidden=!key;
+const privyId = process.env.PRIVY_APP_ID;
+$("emailConnect").hidden = !privyId;
 $("emailConnect").onclick = async () => {
+  const trigger=$("emailConnect");
+  trigger.disabled=true;
+  walletDialog.close();
   try {
-    if (!$("email").value || !$("email").reportValidity()) return;
-    const { Magic } = await import("magic-sdk");
-    const magic = new Magic(key, {
-      network: {
-        rpcUrl: "https://ethereum-sepolia-rpc.publicnode.com",
-        chainId: 11155111,
-      },
-    });
-    await magic.auth.loginWithEmailOTP({ email: $("email").value });
-    offerEmail(magic.rpcProvider);
+    const {emailWallet}=await import("./email-wallet.js");
+    const {provider,logout}=await emailWallet(privyId);
+    if(!walletDialog.open)walletDialog.showModal();
+    await offerEmail(provider,logout);
   } catch {
-    $("walletStatus").textContent = "Email wallet connection did not complete.";
-  }
+    if(!walletDialog.open)walletDialog.showModal();
+    $("walletStatus").textContent="Email sign-in did not finish. Try again.";
+  } finally {trigger.disabled=false;}
 };

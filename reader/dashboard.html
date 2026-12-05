@@ -147,7 +147,7 @@
         <div id="walletPicker">
           <div id="browserOption" hidden><label for="wallet">Browser wallet</label><div class="controls"><select id="wallet"></select><button id="connectWallet" disabled>Connect</button></div></div>
           <button id="connectQR" type="button">WalletConnect <span>QR or mobile ↗</span></button>
-          <details id="emailOption" hidden><summary>Use email</summary><label for="email">Email address</label><input id="email" type="email" autocomplete="email"><button id="emailConnect">Continue</button></details>
+          <button type="button" id="emailConnect" hidden>Continue with email</button>
           <div id="relaySettings" hidden><label for="relayProject">Public Reown project ID</label><input id="relayProject" maxlength="32" spellcheck="false" autocomplete="off"><a href="https://dashboard.reown.com/" target="_blank" rel="noreferrer">Get project ID ↗</a></div>
         </div>
         <p id="walletStatus" role="status"></p>

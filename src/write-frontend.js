@@ -40,7 +40,7 @@ export async function writeFrontend(output, recordings) {
     define: {
       "process.env.WALLETCONNECT_PROJECT_ID": JSON.stringify(process.env.WALLETCONNECT_PROJECT_ID || "a943047f37c2135631ff0183edb3bea3"),
       "process.env.SEPOLIA_RPC_URL": "undefined",
-      "process.env.MAGIC_PUBLISHABLE_KEY": JSON.stringify(process.env.MAGIC_PUBLISHABLE_KEY || ""),
+      "process.env.PRIVY_APP_ID": JSON.stringify(process.env.PRIVY_APP_ID || "cmxac9hdr02h70gjs6cl4wcjh"),
       "process.env.NODE_ENV": '"production"',
     },
   });

@@ -39,10 +39,14 @@ async function login(action, data={}) {
   if(!r.ok)throw Error("Sign-in failed");
   return r.json();
 }
+let emailLogout, emailProvider;
 async function logout() {
   await login("logout");
   reset();
   localStorage.setItem("perpwake.logout",String(Date.now()));
+  sessionStorage.removeItem("perpwake.emailOwner");
+  const endEmail=emailLogout; emailLogout=null;
+  if(endEmail)await endEmail();
 }
 window.addEventListener("storage",e=>{if(e.key==="perpwake.logout")reset()});
 if(document.getElementById("changeWallet"))document.getElementById("changeWallet").onclick=()=>logout().catch(()=>status.textContent="Sign-out failed. Retry.");
@@ -117,6 +121,8 @@ async function connect(provider, restore=false) {
           : id === 1n ? "Ethereum" : "Chain " + id;
     status.textContent = accounts[0].slice(0,6)+"…"+accounts[0].slice(-4)+" · "+network;
     status.title=accounts[0];
+    if(provider===emailProvider)sessionStorage.setItem("perpwake.emailOwner",address);
+    else sessionStorage.removeItem("perpwake.emailOwner");
     window.dispatchEvent(
       new CustomEvent("ownerchange", {
         detail: { address: accounts[0], provider, chain },
@@ -133,10 +139,12 @@ async function connect(provider, restore=false) {
   }
 }
 
-export function offerEmail(provider) {
+export async function offerEmail(provider,logoutProvider) {
+  emailLogout=logoutProvider;
+  emailProvider=provider;
   offer("Email wallet", provider);
   list.value = String(wallets.indexOf(provider));
-  button.click();
+  await connect(provider);
 }
 
 const qr = document.getElementById("connectQR");
@@ -253,6 +261,24 @@ window.addEventListener("load",async()=>{
   try {
     const {address}=await fetch("/api/login",{cache:"no-store"}).then(r=>r.json());
     if(!address)return;
+    const appId=process.env.PRIVY_APP_ID;
+    if(appId && sessionStorage.getItem("perpwake.emailOwner")===address){
+      const {emailWallet}=await import("./email-wallet.js");
+      const restored=await emailWallet(appId,true);
+      if(revision!==initial)return;
+      if(restored){
+        const accounts=await restored.provider.request({method:"eth_accounts"});
+        if(revision!==initial)return;
+        if(accounts?.[0]?.toLowerCase()===address){
+          emailLogout=restored.logout;
+          emailProvider=restored.provider;
+          offer("Email wallet",emailProvider);
+          list.value=String(wallets.indexOf(emailProvider));
+          await connect(emailProvider,true);
+          return;
+        }
+      }
+    }
     for(const provider of wallets){
       const accounts=await provider.request({method:"eth_accounts"});
       if(revision!==initial)return;
