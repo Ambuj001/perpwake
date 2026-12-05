@@ -204,3 +204,35 @@ export function quote(book, market, now = Date.now()) {
     sequence: book.nonce ?? book.timestamp,
   };
 }
+
+// Each session owns its subscription. A stopped session never tears down a sibling's socket.
+export async function venueBookStream(client, market, sandbox, update) {
+  const ccxt = (await import("ccxt")).default;
+  const Adapter = ccxt.pro?.[client.id];
+  if (!Adapter) return () => {};
+  const stream = new Adapter({
+    enableRateLimit: true,
+    options: { defaultType: "swap" },
+  });
+  if (!stream.has.watchOrderBook) return () => {};
+  if (sandbox) stream.setSandboxMode(true);
+  stream.setMarketsFromExchange(client);
+  let active = true;
+  async function consume() {
+    while (active) {
+      try {
+        const book = await stream.watchOrderBook(market.symbol);
+        if (active) update(quote(book, market));
+      } catch {
+        if (!active) return;
+        update(null);
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
+    }
+  }
+  void consume();
+  return () => {
+    active = false;
+    void stream.close().catch(() => {});
+  };
+}

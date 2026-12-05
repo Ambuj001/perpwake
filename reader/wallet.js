@@ -1,27 +1,29 @@
-const list = document.getElementById('wallet');
-const button = document.getElementById('connectWallet');
-const status = document.getElementById('walletStatus');
+const list = document.getElementById("wallet");
+const button = document.getElementById("connectWallet");
+const status = document.getElementById("walletStatus");
 const wallets = [];
 let revision = 0;
 let unsubscribe = () => {};
 
 function offer(name, provider) {
-  if (typeof provider?.request !== 'function' || wallets.includes(provider)) return;
+  if (typeof provider?.request !== "function" || wallets.includes(provider))
+    return;
   if (!wallets.length) list.replaceChildren();
   list.add(new Option(String(name).slice(0, 80), String(wallets.length)));
   wallets.push(provider);
   if (wallets.length === 1) {
     button.disabled = false;
-    status.textContent = 'Choose the wallet you want to connect.';
+    status.textContent = "Choose the wallet you want to connect.";
   }
 }
-window.addEventListener('eip6963:announceProvider', ({ detail }) => {
+window.addEventListener("eip6963:announceProvider", ({ detail }) => {
   if (detail?.info?.name) offer(detail.info.name, detail.provider);
 });
-window.dispatchEvent(new Event('eip6963:requestProvider'));
-offer('Phantom', window.phantom?.ethereum);
-offer('OKX Wallet', window.okxwallet?.ethereum ?? window.okxwallet);
-for (const provider of window.ethereum?.providers ?? [window.ethereum]) offer('Browser wallet', provider);
+window.dispatchEvent(new Event("eip6963:requestProvider"));
+offer("Phantom", window.phantom?.ethereum);
+offer("OKX Wallet", window.okxwallet?.ethereum ?? window.okxwallet);
+for (const provider of window.ethereum?.providers ?? [window.ethereum])
+  offer("Browser wallet", provider);
 
 function reset() {
   revision++;
@@ -29,99 +31,191 @@ function reset() {
   unsubscribe();
   unsubscribe = () => {};
   button.disabled = !wallets.length;
-  status.textContent = 'Choose Connect wallet to refresh the address and network.';
+  status.textContent =
+    "Choose Connect wallet to refresh the address and network.";
 }
-list.addEventListener('change', reset);
-button.addEventListener('click', () => connect(wallets[Number(list.value)]));
+list.addEventListener("change", reset);
+button.addEventListener("click", () => connect(wallets[Number(list.value)]));
 async function connect(provider) {
   reset();
   const version = revision;
   if (!provider) return;
   button.disabled = true;
-  status.textContent = 'Waiting for the selected wallet…';
+  status.textContent = "Waiting for the selected wallet…";
   try {
-    await provider.request({ method: 'eth_requestAccounts' });
+    const paired = provider === relay && Boolean(relay?.session);
+    if (!paired) await provider.request({ method: "eth_requestAccounts" });
     if (version !== revision) return;
-    const events = ['accountsChanged', 'chainChanged', 'disconnect'];
+    const events = ["accountsChanged", "chainChanged", "disconnect"];
     if (provider.on && provider.removeListener) {
-      unsubscribe = () => events.forEach(event => provider.removeListener(event, reset));
-      events.forEach(event => provider.on(event, reset));
+      unsubscribe = () =>
+        events.forEach((event) => provider.removeListener(event, reset));
+      events.forEach((event) => provider.on(event, reset));
     }
-    const [accounts, chain] = await Promise.all(['eth_accounts', 'eth_chainId'].map(method => provider.request({ method })));
+    const [accounts, chainValue] = paired
+      ? [relay.accounts, relay.chainId]
+      : await Promise.all(
+          ["eth_accounts", "eth_chainId"].map((method) =>
+            provider.request({ method }),
+          ),
+        );
+    const chain =
+      typeof chainValue === "number" &&
+      Number.isSafeInteger(chainValue) &&
+      chainValue > 0
+        ? "0x" + chainValue.toString(16)
+        : chainValue;
+    if (
+      paired &&
+      !Object.values(relay.session.namespaces).some((ns) =>
+        ns.accounts.some(
+          (a) =>
+            a.toLowerCase() ===
+            ("eip155:" + BigInt(chain) + ":" + accounts[0]).toLowerCase(),
+        ),
+      )
+    )
+      throw Error("Unapproved chain");
     if (version !== revision) return;
-    if (!Array.isArray(accounts) || !/^0x[0-9a-f]{40}$/i.test(accounts[0]) || !/^0x[0-9a-f]+$/i.test(chain)) throw Error();
+    if (
+      !Array.isArray(accounts) ||
+      !/^0x[0-9a-f]{40}$/i.test(accounts[0]) ||
+      !/^0x[0-9a-f]+$/i.test(chain)
+    )
+      throw Error();
     const id = BigInt(chain);
-    const network = id === 296n ? 'Hedera testnet' : id === 11155111n ? 'Sepolia' : 'Chain ' + id;
-    status.textContent = accounts[0] + ' · ' + network;
-    window.dispatchEvent(new CustomEvent('ownerchange',{detail:{address:accounts[0],provider,chain}}));
+    const network =
+      id === 296n
+        ? "Hedera testnet"
+        : id === 11155111n
+          ? "Sepolia"
+          : "Chain " + id;
+    status.textContent = accounts[0] + " · " + network;
+    window.dispatchEvent(
+      new CustomEvent("ownerchange", {
+        detail: { address: accounts[0], provider, chain },
+      }),
+    );
   } catch (error) {
-    if (version === revision) status.textContent = error?.code === 4001 ? 'Connection declined.' : 'Wallet unavailable. Unlock it and retry.';
+    if (version === revision)
+      status.textContent =
+        error?.code === 4001
+          ? "Connection declined."
+          : "Wallet unavailable. Unlock it and retry.";
   } finally {
     if (version === revision) button.disabled = false;
   }
 }
 
-export function offerEmail(provider){offer('Email wallet',provider);list.value=String(wallets.indexOf(provider));button.click()}
+export function offerEmail(provider) {
+  offer("Email wallet", provider);
+  list.value = String(wallets.indexOf(provider));
+  button.click();
+}
 
-const qr = document.getElementById('connectQR');
-const leave = document.getElementById('leaveQR');
-const relayInput = document.getElementById('relayProject');
-let relay, relayId, qrBusy = false;
+const qr = document.getElementById("connectQR");
+const leave = document.getElementById("leaveQR");
+const relayInput = document.getElementById("relayProject");
+let relay,
+  relayId,
+  qrBusy = false;
 const buildId = process.env.WALLETCONNECT_PROJECT_ID;
-try { relayInput.value = buildId || localStorage.getItem('perpwake.reown.project') || ''; }
-catch { relayInput.value = buildId; }
+try {
+  relayInput.value =
+    buildId || localStorage.getItem("perpwake.reown.project") || "";
+} catch {
+  relayInput.value = buildId;
+}
 
-qr.addEventListener('click', async () => {
+qr.addEventListener("click", async () => {
   if (qrBusy) return;
   const projectId = (buildId || relayInput.value).trim();
   if (!/^[a-f0-9]{32}$/i.test(projectId)) {
-    document.getElementById('relaySettings').hidden = false;
-    status.textContent = 'Enter a public Reown project ID to open the wallet picker.';
+    document.getElementById("relaySettings").hidden = false;
+    status.textContent =
+      "Enter a public Reown project ID to open the wallet picker.";
     relayInput.focus();
     return;
   }
-  try { localStorage.setItem('perpwake.reown.project', projectId); } catch {}
-  const dialog = qr.closest('dialog');
+  try {
+    localStorage.setItem("perpwake.reown.project", projectId);
+  } catch {}
+  const dialog = qr.closest("dialog");
   const reopen = dialog?.open;
   qrBusy = qr.disabled = true;
-  qr.dataset.pairingState="opening";
-  status.textContent = 'Opening WalletConnect…';
+  qr.dataset.pairingState = "opening";
+  status.textContent = "Opening WalletConnect…";
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      if (qr.dataset.pairingState !== "opening") return;
+      relay?.signer?.abortPairingAttempt();
+      relay?.modal?.close().catch(() => {});
+      reject(Error("Relay unavailable"));
+    }, 18000);
+  });
   try {
-    const { EthereumProvider } = await import('@walletconnect/ethereum-provider');
+    const { EthereumProvider } =
+      await import("@walletconnect/ethereum-provider");
     if (!relay || relayId !== projectId) {
       if (relay?.session) await relay.disconnect();
-      relay = await EthereumProvider.init({
-        projectId, optionalChains: [1, 11155111, 42161, 8453, 296, 295],
-        showQrModal: true, metadata: {
-          name: 'PerpWake', description: 'Connect your agent owner wallet',
-          url: location.origin, icons: [location.origin + '/assets/mark.svg']
-        }
-      });
+      relay = await Promise.race([
+        timeout,
+        EthereumProvider.init({
+          projectId,
+          optionalChains: [1, 11155111, 42161, 8453, 296, 295],
+          showQrModal: true,
+          metadata: {
+            name: "PerpWake",
+            description: "Connect your agent owner wallet",
+            url: location.origin,
+            icons: [location.origin + "/assets/mark.svg"],
+          },
+        }),
+      ]);
       relayId = projectId;
-      relay.on('display_uri', () => { qr.dataset.pairingState='awaiting-wallet'; status.textContent='Scan the QR code or choose a wallet to approve.'; });
-      relay.on('disconnect', () => { leave.hidden = true; qr.dataset.pairingState='disconnected'; });
+      relay.on("display_uri", () => {
+        qr.dataset.pairingState = "awaiting-wallet";
+        status.textContent = "Scan the QR code or choose a wallet to approve.";
+      });
+      relay.on("disconnect", () => {
+        leave.hidden = true;
+        qr.dataset.pairingState = "disconnected";
+      });
     }
-    if (reopen) { dialog.dataset.walletPairing="true"; dialog.close(); }
-    if (!relay.session) await relay.connect();
-    offer('WalletConnect', relay);
+    if (reopen) {
+      dialog.dataset.walletPairing = "true";
+      dialog.close();
+    }
+    if (!relay.session) await Promise.race([timeout, relay.connect()]);
+    offer("WalletConnect", relay);
     list.value = String(wallets.indexOf(relay));
     await connect(relay);
     leave.hidden = !relay.session;
     qr.dataset.pairingState = relay.session ? "connected" : "disconnected";
-    document.getElementById('relaySettings').hidden = true;
+    document.getElementById("relaySettings").hidden = true;
   } catch {
-    qr.dataset.pairingState='ended';
-    status.textContent = 'Pairing did not complete. Check your project ID and allowed website, then retry.';
-    document.getElementById('relaySettings').hidden = Boolean(buildId);
+    qr.dataset.pairingState = "ended";
+    status.textContent =
+      "WalletConnect could not pair. Check that Reown allows " +
+      location.origin +
+      " and retry.";
+    document.getElementById("relaySettings").hidden = Boolean(buildId);
   } finally {
-    if (reopen) { delete dialog.dataset.walletPairing; if(!dialog.open) dialog.showModal(); }
+    clearTimeout(timer);
+    if (reopen) {
+      delete dialog.dataset.walletPairing;
+      if (!dialog.open) dialog.showModal();
+    }
     qrBusy = qr.disabled = false;
   }
 });
-leave.addEventListener('click', async () => {
+leave.addEventListener("click", async () => {
   try {
     if (relay?.session) await relay.disconnect();
     leave.hidden = true;
     if (wallets[Number(list.value)] === relay) reset();
-  } catch { status.textContent = 'Disconnect in your wallet, then retry.'; }
+  } catch {
+    status.textContent = "Disconnect in your wallet, then retry.";
+  }
 });

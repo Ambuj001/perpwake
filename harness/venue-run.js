@@ -1,5 +1,10 @@
 import { referenceEdges, openConversion } from "./quote-currency.js";
-import { flatTestAccount, testEntry, testExit, recordTestRisk } from "./venue-orders.js";
+import {
+  flatTestAccount,
+  testEntry,
+  testExit,
+  recordTestRisk,
+} from "./venue-orders.js";
 import { randomUUID } from "node:crypto";
 import { verifyMessage } from "viem";
 import { initial, step } from "../worker/engine.js";
@@ -12,6 +17,7 @@ import {
   getContract,
   quote,
   venueAccess,
+  venueBookStream,
   VenueError,
 } from "./venues.js";
 
@@ -52,6 +58,7 @@ function log(j, message) {
 }
 function finish(j, reason) {
   j.closeConversion?.();
+  j.closeVenue?.();
   j.closeReferences?.();
   clearInterval(j.timer);
   j.abort.abort();
@@ -234,10 +241,9 @@ async function open(input, owner, id, ask) {
     fee = await client.fetchTradingFee(market.symbol);
     if (input.purpose === "test") {
       await flatTestAccount(client);
-      const balance=await client.fetchBalance({type:"swap"});
-      await recordTestRisk(owner,plan,Number(balance.total?.[market.settle]));
-    }
-    else await client.fetchPositions([market.symbol]);
+      const balance = await client.fetchBalance({ type: "swap" });
+      await recordTestRisk(owner, plan, Number(balance.total?.[market.settle]));
+    } else await client.fetchPositions([market.symbol]);
   }
   if (![fee.maker, fee.taker].every(Number.isFinite))
     fail("Trading fees unavailable for this contract.");
@@ -305,8 +311,22 @@ async function open(input, owner, id, ask) {
     prev,
     nextReview = 0,
     reviewing = false;
+  let streamed,
+    fallback,
+    lastFetch = 0;
+  j.closeVenue = await venueBookStream(client, market, sandbox, (q) => {
+    streamed = q;
+  });
+  async function latestBook() {
+    if (fresh(streamed, Date.now(), plan.fresh)) return streamed;
+    if (Date.now() - lastFetch > 700) {
+      lastFetch = Date.now();
+      fallback = quote(await client.fetchOrderBook(market.symbol), market);
+    }
+    return fresh(streamed, Date.now(), plan.fresh) ? streamed : fallback;
+  }
   const getFresh = async () => {
-    const b = quote(await client.fetchOrderBook(market.symbol), market);
+    const b = await latestBook();
     return fresh(b, Date.now(), plan.fresh) ? b : null;
   };
   const receipt = (o) => ({
@@ -345,16 +365,24 @@ async function open(input, owner, id, ask) {
         }
         return;
       }
-      const raw = await client.fetchOrderBook(market.symbol);
-      const b = quote(raw, market),
+      const b = await latestBook(),
         now = Date.now();
       if (j.abort.signal.aborted) return;
+      if (state.pos && j.purpose === "shadow") {
+        if (now >= j.until) state.halt ||= "session ended";
+        const event = step(plan, state, { now, b, maker, taker });
+        if (event) log(j, event);
+        if (state.halt && !state.pos) finish(j, state.halt);
+        return;
+      }
       const mids = [refs.Binance, refs.Bybit].map((q) =>
         fresh(q, now, plan.fresh) ? (q.bid + q.ask) / 2 : null,
       );
       if (!fresh(b, now, plan.fresh) || mids.includes(null)) {
         prev = undefined;
-        j.phase = "waiting for fresh books";
+        j.phase = !b
+          ? "waiting for timestamped venue book"
+          : "waiting for fresh books";
         return;
       }
       j.phase = "observing";
@@ -492,7 +520,7 @@ async function open(input, owner, id, ask) {
                     : null;
                 },
                 valid,
-                equity=>recordTestRisk(owner,plan,equity),
+                (equity) => recordTestRisk(owner, plan, equity),
               );
               if (order) {
                 j.order = receipt(order);
