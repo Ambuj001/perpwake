@@ -253,6 +253,7 @@ export function initStudio({
           s.provider,
           s.market,
           s.purpose === "orders" ? "Mainnet orders" : s.purpose === "test" ? "Testnet order" : s.purpose === "reduce" ? "Reduce only" : s.purpose === "observe" ? "Monitor" : "Shadow $" + Number(s.cash).toFixed(2),
+          ...(s.gates?[(s.gates.persisted??0)+" qualifying frames"]:[]),
           s.reviews + "/3 reviews",
           s.posture,
         ].join(" · ")

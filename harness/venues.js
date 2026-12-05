@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { verifyMessage } from "viem";
 
+// Adapters that expose authenticated taker fees, order lookup and linear IOC orders in the pinned CCXT version.
+export const arbitrageVenues = new Set(["aster","hyperliquid","paradex"]);
 export const venueNames = {
   hyperliquid: "Hyperliquid",
   dydx: "dYdX",
@@ -89,7 +91,7 @@ export async function venueAccess(action, input) {
         name,
         configured: Boolean(v),
         sandbox: Boolean(v?.sandbox),
-        allowArbitrage: v?.allowArbitrage===true && !v.sandbox,
+        allowArbitrage: arbitrageVenues.has(id) && v?.allowArbitrage===true && !v.sandbox,
         allowReduce: v?.allowArbitrage !== true && v?.allowReduce === true && reducible.has(id),
         allowEntry:
           id === "hyperliquid" &&
@@ -134,7 +136,7 @@ export async function clientFor(id, owner) {
     configured: Boolean(config.venues?.[id]),
     allowEntry:
       id === "hyperliquid" && v.sandbox === true && v.allowTestOrders === true,
-    allowArbitrage: v.allowArbitrage===true && !v.sandbox,
+    allowArbitrage: arbitrageVenues.has(id) && v.allowArbitrage===true && !v.sandbox,
     allowReduce: v.allowArbitrage !== true && v.allowReduce === true && reducible.has(id),
     sandbox: Boolean(v.sandbox),
   };

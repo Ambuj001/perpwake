@@ -15,6 +15,7 @@ export const arbDefaults = Object.freeze({
   loss: 25,
   maxHold: 60000,
   direction: "Long and short",
+  condition: "Either reference venue",
 });
 
 export function validBook(q, now, age) {
@@ -99,6 +100,13 @@ export function rankRoutes(books, fx, now, c = arbDefaults) {
           currency: dex.currency,
           entry,
           reference: sign > 0 ? other.bid * rate.bid : other.ask * rate.ask,
+          peerCurrency: other.currency,
+          peerPrice: sign > 0 ? other.bid : other.ask,
+          quoteSkewMs: Math.abs(other.time - dex.time),
+          receiptLagMs: {
+            venue: dex.received - dex.time,
+            peer: other.received - other.time,
+          },
           referenceMove: other.motion ?? null,
           dexMove: dex.motion ?? null,
           leaderConfirmed:
@@ -137,6 +145,11 @@ export function createLedger(config = {}) {
     entries = 0,
     closes = 0,
     lastEquity = cash;
+  // Frame counts identify the gates a quote passed. Adjacent frames can describe the same price gap.
+  const gates = {
+    paired: { aboveCost: 0, signal: 0, persisted: 0 },
+    lead: { aboveCost: 0, signal: 0, persisted: 0 },
+  };
   function record(now, action, r, qty, amount) {
     history.push({
       time: now,
@@ -189,6 +202,23 @@ export function createLedger(config = {}) {
     );
     for (const k of streak.keys()) if (!active.has(k)) streak.delete(k);
     for (const k of active) if (!streak.has(k)) streak.set(k, now);
+    for (const type of ["paired", "lead"]) {
+      if (mode !== "both" && mode !== type) continue;
+      const meets = rows.filter(
+        (r) => r.mode === type && r.net >= c.edge && r.depth >= c.size,
+      );
+      if (meets.length) gates[type].aboveCost++;
+      const candidates = meets.filter((r) => active.has(r.key));
+      if (candidates.length) gates[type].signal++;
+      if (
+        candidates.some(
+          (r) =>
+            now - streak.get(r.key) >= c.persistence + c.latency &&
+            r.time >= streak.get(r.key) + c.latency,
+        )
+      )
+        gates[type].persisted++;
+    }
     let equity = cash,
       known = true;
     const marks = new Map();
@@ -386,6 +416,7 @@ export function createLedger(config = {}) {
       cash,
       equity: lastEquity,
       halt,
+      gates,
       qualified,
       entries,
       closes,

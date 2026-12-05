@@ -1,21 +1,21 @@
-// Exchange marks use Arcus branding and the public logo URLs maintained by CCXT.
-const ids = {
-  Binance: "e9419b93-ccb0-46aa-9bff-c883f096274b",
-  Bybit: "97a5d0b3-de10-423d-90e1-6620960025ed",
-  Hyperliquid: "550769b3-d270-461e-9e02-8e8b8c0210b8",
-  Paradex: "84628770-784e-4ec4-a759-ec2fbb2244ea",
-  Aster: "5e5909d6-c4de-4435-992f-4339c80edbd7",
-  GRVT: "cff0d37c-e594-40cb-88b3-90650ddadc18",
-  ApeX: "8ba7fbfa-0dd0-4ab9-8b72-ff60abe08ac6",
-  Lighter: "5aa1158d-0734-49fc-9155-501d94b76a0b",
-  dYdX: "def0a54a-020a-4286-ba95-0f84e50a944d",
+// Square icons from the official exchange sites; CCXT provides the remaining venue marks.
+const marks = {
+  Arcus: "https://assets.arcus.xyz/arcus_logo.png",
+  Aster:
+    "https://static.asterdexstatic.com/cloud-futures/static/images/aster/favicon-32x32.png",
+  Hyperliquid: "https://app.hyperliquid.xyz/favicon-32x32.png",
+  Paradex: "https://app.paradex.trade/static/favicon-cyan.png",
+  Lighter: "https://app.lighter.xyz/favicon-32x32.png",
+  dYdX: "https://dydx.trade/favicon.svg",
+  Binance:
+    "https://github.com/user-attachments/assets/e9419b93-ccb0-46aa-9bff-c883f096274b",
+  Bybit:
+    "https://github.com/user-attachments/assets/97a5d0b3-de10-423d-90e1-6620960025ed",
+  GRVT: "https://github.com/user-attachments/assets/cff0d37c-e594-40cb-88b3-90650ddadc18",
+  ApeX: "https://github.com/user-attachments/assets/8ba7fbfa-0dd0-4ab9-8b72-ff60abe08ac6",
 };
 export function venueLogo(name) {
-  return name === "Arcus"
-    ? "https://assets.arcus.xyz/arcus_logo.png"
-    : ids[name]
-      ? "https://github.com/user-attachments/assets/" + ids[name]
-      : null;
+  return marks[name] ?? null;
 }
 export function marketLogo(name, url) {
   const mark = document.createElement("span");

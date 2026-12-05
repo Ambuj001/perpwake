@@ -1,6 +1,6 @@
 # PerpWake
 
-PerpWake compares executable prices across perpetual DEXs. **Relay** evaluates two strategies: a long and short on two DEXs, or a one-sided DEX position informed by Binance and Bybit. The public scanner shows estimated spreads after costs. The local connector supports monitoring, shadow sessions and owner-authorized orders on eligible funded accounts. [Live scanner](https://perpwake.vercel.app/terminal.html#opportunities) · [Six-market forward observation](docs/evidence/relay-six-market-forward.json) · [Relay setup](harness/README.md#relay-arbitrage)
+PerpWake compares executable prices across perpetual DEXs. **Relay** evaluates two strategies: a long and short on two DEXs, or a one-sided DEX position informed by Binance and Bybit. The public scanner shows estimated spreads after costs. The local connector supports monitoring, shadow sessions and owner-authorized orders on eligible funded accounts. [Live scanner](https://perpwake.vercel.app/terminal.html#opportunities) · [31-market forward test](docs/evidence/relay-universe-forward.json) · [Six-market observation](docs/evidence/relay-six-market-forward.json) · [Relay setup](harness/README.md#relay-arbitrage)
 
 The original Arcus recorder independently reproduces its decisions for BTC, ETH, SOL, XRP, DOGE and the NVDA equity-linked perpetual.
 

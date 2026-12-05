@@ -1,6 +1,7 @@
-import {pixelWake} from "./pixel-wake.js";
+import { pixelWake } from "./pixel-wake.js";
 import { marketLogo, venueLogo } from "./market-logo.js";
-const hero=document.getElementById("heroWake");if(hero)pixelWake(hero);
+const hero = document.getElementById("heroWake");
+if (hero) pixelWake(hero);
 function element(tag, value, cls) {
   const el = document.createElement(tag);
   if (value) el.textContent = value;
@@ -70,8 +71,8 @@ for (const board of document.querySelectorAll("[data-route-board]")) {
             leg(
               mode === "lead" ? "Reference" : "Short",
               r.peer,
-              r.reference,
-              r.currency,
+              r.peerPrice ?? r.reference,
+              r.peerCurrency ?? r.currency,
             ),
             val,
           );
@@ -85,7 +86,9 @@ for (const board of document.querySelectorAll("[data-route-board]")) {
         (!rows.length
           ? "Waiting for comparable books"
           : rows[0].net >= 2
-            ? (mode==="lead" && !rows[0].leaderConfirmed?"Price gap · awaiting reference movement":"Price gap above threshold · awaiting persistence")
+            ? mode === "lead" && !rows[0].leaderConfirmed
+              ? "Price gap · awaiting reference movement"
+              : "Price gap above threshold · awaiting persistence"
             : "Below entry threshold"),
     );
   }

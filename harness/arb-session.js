@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { arbDefaults, scannerBases } from "../src/arbitrage.js";
 import { startScanner } from "./arb-scan.js";
 import { prepareExecution } from "./arb-execution.js";
-import { checkGrant, fail, venueNames } from "./venues.js";
+import { checkGrant, fail, venueNames, arbitrageVenues } from "./venues.js";
 const sessions = new Map(),
   tickets = new Map(),
   starting = new Set();
@@ -54,7 +54,7 @@ function parameters(i) {
   if (
     i.purpose === "orders" &&
     (ids.length < (p.arbMode === "paired" ? 2 : 1) ||
-      ids.some((id) => !Object.hasOwn(venueNames, id)))
+      ids.some((id) => !arbitrageVenues.has(id)))
   )
     fail("Choose the dedicated execution accounts.");
   return {
@@ -78,6 +78,8 @@ function receipt(j) {
     reviews: j.reviews,
     purpose: j.purpose,
     mode: j.mode,
+    gates: s.gates[j.mode],
+    marketsScanned: s.marketsSeen.length,
     routes: j.scanner.rows.filter((r) => r.mode === j.mode).slice(0, 4),
     cash: j.purpose === "orders" ? null : s.cash,
     position: j.purpose === "orders" ? undefined : s.positions,

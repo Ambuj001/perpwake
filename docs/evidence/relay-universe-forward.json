@@ -1,0 +1,159 @@
+{
+  "start": "2026-12-05T10:02:06.058Z",
+  "end": "2026-12-05T10:04:21.122Z",
+  "model": {
+    "size": 50,
+    "allocation": 250,
+    "fresh": 1500,
+    "skew": 750,
+    "latency": 200,
+    "persistence": 400,
+    "edge": 2,
+    "slip": 1,
+    "funding": 1,
+    "cool": 10,
+    "drawdown": 5,
+    "loss": 25,
+    "maxHold": 60000,
+    "direction": "Long and short"
+  },
+  "feeFloorBps": 6,
+  "runs": [
+    {
+      "base": "ALL",
+      "samples": 1320,
+      "marketsSeen": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "DOGE",
+        "NEAR",
+        "HYPE",
+        "ZEC",
+        "ENA",
+        "PENGU",
+        "SUI",
+        "LINK",
+        "BNB",
+        "TAO",
+        "AAVE",
+        "UNI",
+        "ONDO",
+        "STRK",
+        "WLD",
+        "ADA",
+        "AVAX",
+        "ZRO",
+        "ARB",
+        "INJ",
+        "DYDX",
+        "WLFI",
+        "NVDA",
+        "AMD",
+        "ANT",
+        "RKLB",
+        "SKHY"
+      ],
+      "frames": {
+        "paired": 1262,
+        "lead": 1290
+      },
+      "positive": 563,
+      "venues": [
+        "Binance",
+        "Aster",
+        "Hyperliquid",
+        "GRVT",
+        "Arcus",
+        "Bybit",
+        "ApeX",
+        "Lighter"
+      ],
+      "best": {
+        "paired": {
+          "key": "ZEC/GRVT/Lighter/1",
+          "base": "ZEC",
+          "mode": "paired",
+          "venue": "GRVT",
+          "peer": "Lighter",
+          "sign": 1,
+          "currency": "USDT",
+          "entry": 806.35,
+          "reference": 808.9642882,
+          "referenceMove": 7.622621413931885,
+          "dexMove": -7.31293149394463,
+          "leaderConfirmed": true,
+          "gross": 32.42125875860398,
+          "fees": 24,
+          "cost": 32.921097303160266,
+          "net": -0.4998385445562832,
+          "depth": 249.9685,
+          "time": 1796464990000
+        },
+        "lead": {
+          "key": "ZEC/Lighter/Bybit/-1",
+          "base": "ZEC",
+          "mode": "lead",
+          "venue": "Lighter",
+          "peer": "Bybit",
+          "sign": -1,
+          "currency": "USDC",
+          "entry": 808.265,
+          "reference": 805.8523918905422,
+          "referenceMove": -7.5541327917472145,
+          "dexMove": -5.175074565590965,
+          "leaderConfirmed": true,
+          "gross": 29.84922159759211,
+          "fees": 12,
+          "cost": 15.006186089957973,
+          "net": 14.843035507634136,
+          "depth": 160.03647,
+          "time": 1796464994435
+        }
+      },
+      "ageMax": 1477,
+      "cash": 249.76261183226248,
+      "equity": 249.76261183226248,
+      "halt": "",
+      "gates": {
+        "paired": {
+          "aboveCost": 0,
+          "signal": 0,
+          "persisted": 0
+        },
+        "lead": {
+          "aboveCost": 563,
+          "signal": 172,
+          "persisted": 10
+        }
+      },
+      "qualified": 1,
+      "entries": 1,
+      "closes": 1,
+      "positions": [],
+      "history": [
+        {
+          "time": 1796464944888,
+          "action": "Open short",
+          "base": "ZEC",
+          "venue": "Lighter",
+          "peer": "Bybit",
+          "mode": "lead",
+          "qty": 0.06199223746840713,
+          "amount": -0.04
+        },
+        {
+          "time": 1796465004891,
+          "action": "Close",
+          "base": "ZEC",
+          "venue": "Lighter",
+          "peer": "Bybit",
+          "mode": "lead",
+          "qty": 0.06199223746840713,
+          "amount": -0.19738816773753196
+        }
+      ]
+    }
+  ]
+}
