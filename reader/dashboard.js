@@ -734,7 +734,7 @@ window.addEventListener("ownerchange", async ({ detail }) => {
   resetAgents(!owner);
   owner = detail;
   $("profileAddress").textContent=detail?.address || "Reconnect your wallet to manage this profile.";
-  $("vaultTitle").textContent=detail?"Connected wallet":"Connect wallet";
+  $("vaultTitle").textContent=detail?"Your account":"Sign in to PerpWake";
   $("walletPicker").hidden=Boolean(detail);
   $("changeWallet").hidden=!detail;
   studio.reset();
@@ -850,9 +850,9 @@ $("emailConnect").onclick = async () => {
   walletDialog.close();
   try {
     const {emailWallet}=await import("./email-wallet.js");
-    const {provider,logout}=await emailWallet(privyId);
+    const {provider,logout,getAccessToken}=await emailWallet(privyId);
     if(!walletDialog.open)walletDialog.showModal();
-    await offerEmail(provider,logout);
+    await offerEmail(provider,logout,getAccessToken);
   } catch {
     if(!walletDialog.open)walletDialog.showModal();
     $("walletStatus").textContent="Email sign-in did not finish. Try again.";

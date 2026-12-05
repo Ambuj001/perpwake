@@ -33,10 +33,11 @@ export default async function handler(req, res) {
                   name: venue,
                   fresh: Boolean(validBook(b, now, arbDefaults.fresh)),
                   last: b?.time,
+                  bid:b?.bid,ask:b?.ask,bidSize:b?.bidSize,askSize:b?.askSize,currency:b?.currency,
                 };
               }),
-              paired: routes.filter((r) => r.mode === "paired").slice(0, 4),
-              lead: routes.filter((r) => r.mode === "lead").slice(0, 4),
+              paired: routes.filter((r) => r.mode === "paired").slice(0, 5),
+              lead: routes.filter((r) => r.mode === "lead").slice(0, 5),
             }) +
             "\n\n",
         );

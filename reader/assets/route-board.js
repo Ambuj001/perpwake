@@ -38,6 +38,7 @@ for (const board of document.querySelectorAll("[data-route-board]")) {
   }
   function clear(message) {
     snapshot = null;
+    board.querySelector(".venue-depth-body").replaceChildren();
     signature = "";
     results.replaceChildren();
     report(message);
@@ -50,13 +51,21 @@ for (const board of document.querySelectorAll("[data-route-board]")) {
     }
     const rows = snapshot[mode],
       fresh = snapshot.venues.filter((v) => v.fresh).length;
+    const spread = v => 20000*(v.ask-v.bid)/(v.ask+v.bid);
+    const ranked = [...snapshot.venues].sort((a,b)=>Number(b.fresh)-Number(a.fresh) || (a.fresh ? spread(a)-spread(b) : (b.last||0)-(a.last||0))).slice(0,5);
+    board.querySelector(".venue-depth-body").replaceChildren(...ranked.map(v=>{
+      const tr=document.createElement("tr");
+      const fmt=n=>Number.isFinite(n)?n.toLocaleString("en",{maximumSignificantDigits:8}):"—";
+      for(const value of [v.name,v.currency||"—",fmt(v.bid),fmt(v.ask),fmt(spread(v)),fmt(v.bidSize),fmt(v.askSize),v.last?(v.fresh?"":"Stale · ")+Math.max(0,Math.round(snapshot.now-v.last))+" ms":"Waiting"])tr.append(element("td",value));
+      return tr;
+    }));
     const key = JSON.stringify(
       rows.map((r) => [r.key, r.entry, r.reference, r.net.toFixed(2)]),
     );
     if (signature !== key) {
       signature = key;
       results.replaceChildren(
-        ...rows.slice(0, 2).map((r) => {
+        ...rows.slice(0, 5).map((r) => {
           const row = element("div", null, "route-row");
           const val = element("div", null, "route-value");
           val.append(

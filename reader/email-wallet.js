@@ -1,7 +1,7 @@
 // Load the embedded-wallet SDK only when someone chooses email sign-in.
 import React, {useEffect} from "react";
 import {createRoot} from "react-dom/client";
-import {PrivyProvider, useLogin, usePrivy, useWallets} from "@privy-io/react-auth";
+import {getAccessToken, PrivyProvider, useLogin, usePrivy, useWallets} from "@privy-io/react-auth";
 
 let root, pending;
 function finish(error, value) {
@@ -31,7 +31,7 @@ function EmailLogin() {
     if (!wallet) return;
     let active = true;
     wallet.getEthereumProvider().then(provider => {
-      if (active) finish(null, {provider, logout});
+      if (active) finish(null, {provider, logout, getAccessToken});
     },error => { if(active) finish(error); });
     return () => { active = false; };
   },[ready,authenticated,login,logout,user,wallets,walletsReady]);

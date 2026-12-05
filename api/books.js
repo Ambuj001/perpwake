@@ -1,3 +1,5 @@
+import {openArbFeed} from "../src/arb-feed.js";
+import {scannerBases} from "../src/arb-markets.js";
 import { terminalSymbols } from "../src/market-data.js";
 import { openMarket } from "../src/terminal-feed.js";
 
@@ -34,7 +36,16 @@ export default async function handler(req, res) {
     if (dirty) schedule();
   };
   res.on("drain", drain);
-  const close = openMarket(market, q => {
+  const base=market.replace(/-USD$/,"");
+  const feed=scannerBases.includes(base) && market===base+"-USD" ? openArbFeed(base) : null;
+  const sample=feed && setInterval(()=>{
+    for(const venue of ["Arcus","Binance","Bybit","Aster","Hyperliquid"]){
+      const q=feed.books.get(venue);
+      books[venue]=q ? {...q,eventUs:q.time*1000,receivedAtMs:q.received,valid:true} : null;
+    }
+    schedule();
+  },200);
+  const close = feed ? ()=>{clearInterval(sample);feed.close();} : openMarket(market, q => {
     books[q.venue] = q.valid ? q : null;
     status[q.venue] = q.valid ? "receiving" : "invalid quote";
     schedule();

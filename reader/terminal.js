@@ -12,8 +12,8 @@ const pages = {
   orders:"Tracked wallet fills",
   hedge:"Spread calculator",
 };
-const venues = ["Arcus", "Binance", "Bybit"],
-  colors = ["var(--arc)", "var(--bin)", "var(--by)"];
+const venues = ["Arcus", "Binance", "Bybit","Aster","Hyperliquid"],
+  colors = ["var(--arc)", "var(--bin)", "var(--by)","#a75ab4","#009caa"];
 const utc = (t) => new Date(t).toISOString().slice(11, 23);
 const fmt = (n, d = 3) =>
   Number.isFinite(n)
@@ -192,7 +192,7 @@ function liveFrame() {
     $("screen").innerHTML = panel("Live best bids and offers", '<div id="liveQuotes">' +
       table(["Venue", "Feed", "Bid", "Bid size", "Ask", "Ask size", "Receive age"], venues.map(() => Array(7).fill("—"))) +
       '</div>') + panel("Midpoint · last two minutes",
-      '<p>Arcus (blue) · Binance (green) · Bybit (amber). Quotes older than three seconds leave a gap.</p><div id="livePlot"></div>');
+      '<p>Arcus (blue) · Binance (green) · Bybit (amber) · Aster (purple) · Hyperliquid (teal). Quotes older than three seconds leave a gap.</p><div id="livePlot"></div>');
   }
   const cells = $("liveQuotes").querySelectorAll("tbody td");
   rows.flat().forEach((v, i) => {

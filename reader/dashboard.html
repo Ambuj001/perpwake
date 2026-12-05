@@ -146,16 +146,12 @@
     </main>
 <dialog id="vault" aria-labelledby="vaultTitle">
         <button class="close-wallet" aria-label="Close wallet" type="button">×</button>
-        <h2 id="vaultTitle">Connect wallet</h2>
+        <h2 id="vaultTitle">Sign in to PerpWake</h2>
         <div id="walletPicker">
-          <div id="browserOption" hidden><label for="wallet">Browser wallet</label><div class="controls"><select id="wallet"></select><button id="connectWallet" disabled>Connect</button></div></div>
-          <button id="connectQR" type="button">WalletConnect <span>QR or mobile ↗</span></button>
-          <button type="button" id="emailConnect" hidden>Continue with email</button>
-          <div id="relaySettings" hidden><label for="relayProject">Public Reown project ID</label><input id="relayProject" maxlength="32" spellcheck="false" autocomplete="off"><a href="https://dashboard.reown.com/" target="_blank" rel="noreferrer">Get project ID ↗</a></div>
+          <button type="button" id="emailConnect" hidden>Continue with Privy email</button>
         </div>
         <p id="walletStatus" role="status"></p>
         <button type="button" id="changeWallet" hidden>Sign out</button>
-        <button type="button" id="leaveQR" hidden>Disconnect WalletConnect</button>
 
 
       </dialog>
