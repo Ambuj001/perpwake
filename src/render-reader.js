@@ -18,12 +18,34 @@ const navItems = [
 ];
 const head =
   '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f8f8f4"><link rel="icon" href="./assets/favicon.svg" type="image/svg+xml"><link rel="preload" href="./assets/dm.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="./reader.css"><script src="./assets/theme.js"></script>';
+// Team shown in the closing credits on every page.
+const team = [
+  ["Ambuj Tiwari", "Ambuj001"],
+  ["Ujjawal Tiwari", "ujjawal51"],
+  ["Saad Khan", "Saad18819"],
+];
 const footer =
-  '<footer><div class="wrap foot">' +
+  '<footer class="credits"><div class="wrap credits-inner">' +
+  '<div class="credits-about">' +
   brand +
-  '<span>Perpetual markets</span><a href="' +
+  '<p>Built for the <strong>ETHGlobal Agentic Markets</strong> hackathon.</p>' +
+  '<a class="credits-repo" href="' +
   source +
-  '">GitHub ↗</a></div></footer>';
+  '">View the code on GitHub <span aria-hidden="true">↗</span></a></div>' +
+  '<div class="credits-team"><span class="eyeline">Made by</span><ul>' +
+  team
+    .map(
+      ([name, user]) =>
+        '<li><a href="https://github.com/' +
+        user +
+        '"><span>' +
+        name +
+        "</span><small>@" +
+        user +
+        "</small></a></li>",
+    )
+    .join("") +
+  "</ul></div></div></footer>";
 
 export function renderPage(template, filename, recordings) {
   const nav = navItems
