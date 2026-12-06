@@ -70,6 +70,15 @@ export function fold(entries, owner) {
     const b = e.body;
     if (!b || b.v !== 1 || b.o !== owner) continue;
     const tx = { sequence: e.sequence, time: e.time, txId: e.txId, txUrl: e.txUrl };
+    // Two agent runs can fire at once (open tab, cron, MCP) before either record reaches the mirror.
+    // Apply the rules in Hedera order, so a duplicate or over-limit open is shown as skipped, not traded.
+    if (b.t === "open") {
+      const open = [...trades.values()].filter((t) => t.status === "open");
+      const dup = b.src === "agent" && open.some((t) => t.src === "agent" && t.coin === b.c && t.kind === b.k);
+      const full = (b.src === "agent" && open.length >= cfg.maxOpen) || open.length >= 10 || open.reduce((s, t) => s + t.size, 0) + b.n > BUDGET;
+      if (dup || full) { events.push({ ...tx, type: "skip", id: b.id, src: b.src, coin: b.c, side: b.s, kind: b.k, reason: dup ? "duplicate" : "limit", ts: b.ts }); continue; }
+    }
+    if (b.t === "close" && trades.get(b.id)?.status !== "open") continue; // second close of the same trade
     if (b.t === "open") trades.set(b.id, { id: b.id, kind: b.k, coin: b.c, side: b.s, size: b.n, entry: b.p, venues: b.vn, entryApr: b.a, src: b.src, openedAt: b.ts, openTx: tx, status: "open" });
     else if (b.t === "close" && trades.has(b.id)) Object.assign(trades.get(b.id), { status: "closed", exit: b.p, pnl: b.pnl, closedAt: b.ts, closeTx: tx, reason: b.r, closedBy: b.src });
     else if (b.t === "cfg") cfg = { ...DEFAULT_CFG, ...b.cfg };
