@@ -3,6 +3,12 @@
   "installCommand": "npm ci --include=dev --ignore-scripts --no-audit --no-fund",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true
+    }
+  },
   "functions": {
     "api/riskdesk.js": {
       "maxDuration": 30

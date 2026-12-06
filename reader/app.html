@@ -30,8 +30,10 @@
             <label>Strategy<select name="strategy"><option value="harvest">Funding harvest · trades the coin paying most funding</option><option value="carry">Hedged carry · short high, long low funding</option></select></label>
             <div class="tx-row"><label>Size per trade ($)<input name="size" type="number" min="50" max="5000" step="50"></label><label>Max open<input name="maxOpen" type="number" min="1" max="8"></label></div>
             <div class="tx-row"><label>Min funding (%/yr)<input name="minApr" type="number" min="1" max="200"></label><label>Take profit (%)<input name="tp" type="number" min="0.2" max="50" step="0.1"></label></div>
-            <div class="tx-row"><label>Stop loss (%)<input name="sl" type="number" min="0.2" max="50" step="0.1"></label><span></span></div>
+            <div class="tx-row"><label>Stop loss (%)<input name="sl" type="number" min="0.2" max="50" step="0.1"></label><label>Session loss limit ($)<input name="maxLoss" type="number" min="10" max="5000" step="10"></label></div>
+            <p class="tx-rules" id="agentRules">Locks profit once a trade is up 0.2% · sizes by signal · stops itself at the loss limit</p>
             <button type="submit" id="agentBtn" class="tx-btn tx-primary">Start agent</button>
+            <button type="button" id="pauseBtn" class="tx-link tx-pause" hidden>Pause, keep trades open</button>
             <p id="agentNote" class="tx-note" role="status"></p>
           </form>
         </section>
@@ -74,13 +76,19 @@
           <header><h2>Hedera transactions</h2><button type="button" class="tx-min" aria-label="Minimize">–</button></header>
           <div class="tx-body"><ol id="txFeed" class="tx-feed"></ol></div>
         </section>
-        <section class="tx-card" data-card="closed">
-          <header><h2>Closed trades</h2><button type="button" class="tx-min" aria-label="Minimize">–</button></header>
-          <div class="tx-body" id="closedTrades"></div>
+        <section class="tx-card" data-card="history" id="history">
+          <header><h2>History</h2><div class="tx-tabs" role="tablist"><button type="button" role="tab" data-tab="sessions" aria-selected="true">Sessions</button><button type="button" role="tab" data-tab="closed" aria-selected="false">Closed trades</button></div><button type="button" class="tx-min" aria-label="Minimize">–</button></header>
+          <div class="tx-body">
+            <div id="sessionsPane"><div id="agentTotals" class="tx-totals"></div><div id="sessions"></div></div>
+            <div id="closedPane" hidden><div id="closedTrades"></div></div>
+          </div>
         </section>
       </div>
     </div>
   </div>
-</main>{{footer}}
+</main>
+<div id="rcptToast" class="tx-toast" role="status" hidden><span id="rcptToastText"></span><button type="button" id="rcptToastView">View receipt</button><button type="button" class="tx-x" id="rcptToastX" aria-label="Dismiss">×</button></div>
+<div id="rcptModal" class="tx-modal" hidden><div class="tx-sheet" role="dialog" aria-modal="true" aria-labelledby="rcptTitle"><div id="rcptBody"></div></div></div>
+{{footer}}
 <script type="module" src="./assets/app.js"></script>
 </body></html>

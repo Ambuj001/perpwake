@@ -150,11 +150,15 @@ export const personalTools = [
     inputSchema: { type: "object", required: ["trade_id"], properties: { trade_id: { type: "string" } } },
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     async handler(a, ctx) { const r = await perform(needOwner(ctx), "close", { id: a.trade_id }, "mcp"); return { ...r, receipt: undefined, hedera_tx: r.receipt.transactionId, hashscan: r.receipt.hashscanUrl }; } },
-  { name: "set_agent", description: "Start or stop your PerpWake agent and set its rules. Strategy 'harvest' trades the coin paying the most funding on Hyperliquid; 'carry' opens hedged pairs across venues.",
-    inputSchema: { type: "object", required: ["running"], properties: { running: { type: "boolean" }, strategy: { type: "string", enum: ["harvest", "carry"] }, size_usd: { type: "number" }, max_open: { type: "integer" }, min_funding_apr: { type: "number" }, take_profit_pct: { type: "number" }, stop_loss_pct: { type: "number" } } },
+  { name: "set_agent", description: "Start or stop your PerpWake agent and set its rules. Strategy 'harvest' trades the coin paying the most funding on Hyperliquid; 'carry' opens hedged pairs across venues. The agent trails winners (locks profit once a trade is up 0.2% after fees), sizes trades by signal strength, and stops itself if a session loses more than max_loss_usd. Stopping with close_trades=true closes the agent's trades and produces a session receipt on Hedera.",
+    inputSchema: { type: "object", required: ["running"], properties: { running: { type: "boolean" }, strategy: { type: "string", enum: ["harvest", "carry"] }, size_usd: { type: "number" }, max_open: { type: "integer" }, min_funding_apr: { type: "number" }, take_profit_pct: { type: "number" }, stop_loss_pct: { type: "number" }, max_loss_usd: { type: "number" }, close_trades: { type: "boolean", description: "When stopping, also close the agent's open trades." } } },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
-    async handler(a, ctx) { const r = await perform(needOwner(ctx), "config", { running: a.running, strategy: a.strategy, size: a.size_usd, maxOpen: a.max_open, minApr: a.min_funding_apr, tp: a.take_profit_pct, sl: a.stop_loss_pct }, "mcp");
-      return { agent: r.cfg, hedera_tx: r.receipt.transactionId, hashscan: r.receipt.hashscanUrl, first_actions: r.firstTick?.actions?.map((x) => ({ type: x.type, coin: x.coin || x.trade?.coin, error: x.error })) }; } },
+    async handler(a, ctx) { const r = await perform(needOwner(ctx), "config", { running: a.running, strategy: a.strategy, size: a.size_usd, maxOpen: a.max_open, minApr: a.min_funding_apr, tp: a.take_profit_pct, sl: a.stop_loss_pct, maxLoss: a.max_loss_usd, closeTrades: a.close_trades }, "mcp");
+      return { agent: r.cfg, hedera_tx: r.receipt.transactionId, hashscan: r.receipt.hashscanUrl, closed: r.closed?.map((c) => ({ coin: c.coin, pnl: c.pnl, error: c.error })), first_actions: r.firstTick?.actions?.map((x) => ({ type: x.type, coin: x.coin || x.trade?.coin, error: x.error })) }; } },
+  { name: "get_my_sessions", description: "Your agent sessions (each Start→Stop run of the Funding harvest or Hedged carry agent) with stats: PnL, return, win rate, funding earned, fees, volume, best and worst trade, and the Hedera receipt once the session is finished.",
+    inputSchema: { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 20 } } },
+    async handler(a, ctx) { const s = await perform(needOwner(ctx), "state", {}, "mcp");
+      return { sessions: s.sessions.slice(0, a.limit || 10).map(({ tradeList, cfg, startTx, stopTx, receipt, ...rest }) => ({ ...rest, settings: cfg, start_tx: startTx?.txUrl, stop_tx: stopTx?.txUrl, receipt_tx: receipt?.txUrl || null, trades_detail: tradeList.slice(0, 12) })) }; } },
 ];
 
 // Minimal MCP (JSON-RPC 2.0) dispatcher shared by the HTTP endpoint and the stdio server.
