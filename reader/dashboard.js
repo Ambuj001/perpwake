@@ -448,6 +448,7 @@ function save() {
 }
 function list() {
   $("agents").innerHTML = agents
+    .filter(a=>!["echo","vector"].includes(a.studioId) && !["Copy public fills","Autonomous directional"].includes(a.strategy) && a.arbMode!=="lead")
     .map(
       (a) =>
         '<article data-slot="' +

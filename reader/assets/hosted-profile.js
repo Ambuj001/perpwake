@@ -15,7 +15,16 @@ export function setupHosted(getOwner,getPlan){
       if(!r.ok||!data.sample)throw Error();
       const age=Math.round((Date.now()-data.sample.time)/1000);
       out.textContent=(age>60?"Delayed":"Recording")+" · "+age+"s ago · block "+data.sample.block+" · "+data.sample.sizes.join(" / ")+" HBAR";
-      if(data.settlement)out.textContent+=" · Last settlement "+new Date(data.settlement.hour).toISOString();
+      if(data.settlement){
+        const heading=document.createElement("p");
+        heading.textContent="Settlement "+new Date(data.settlement.hour).toISOString()+" · Estimated USD after fees, modeled gas and delay. Pre-funded balances.";
+        out.append(heading);
+        for(const row of data.settlement.results){
+          const line=document.createElement("p");
+          line.textContent=row.sizeHBAR+" HBAR · long "+row.long+" / short "+row.short+" · "+row.estimatedNet.toFixed(3)+" USD";
+          out.append(line);
+        }
+      }else out.append(" · Awaiting a matched settlement");
     }catch{out.textContent="No verified HBAR worker snapshot available.";}
   };
   select("relay");
