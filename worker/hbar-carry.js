@@ -9,12 +9,32 @@ const lighter="https://mainnet.zklighter.elliot.ai/api/v1";
 const addr=id=>"0x"+id.toString(16).padStart(40,"0");
 const hbar=addr(1456986),usdc=addr(456858);
 const abi=parseAbi(["function getAmountsIn(uint256,address[]) view returns(uint256[])","function getAmountsOut(uint256,address[]) view returns(uint256[])"]);
+// One rejected or slow request must not cost a whole hourly settlement.
+export async function withRetry(task,{attempts=3,delays=[500,1500]}={}){
+  let last;
+  for(let i=0;i<attempts;i++){
+    try{return await task();}catch(e){last=e;if(i<attempts-1)await sleep(delays[Math.min(i,delays.length-1)]);}
+  }
+  throw last;
+}
 async function get(url,body){
   const options=body?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}:{};
-  const r=await fetch(url,{...options,signal:AbortSignal.timeout(8000)});
-  if(!r.ok)throw Error("Market data HTTP "+r.status);
-  return r.json();
+  return withRetry(async()=>{
+    const r=await fetch(url,{...options,signal:AbortSignal.timeout(8000)});
+    if(!r.ok)throw Error("Market data HTTP "+r.status+" "+new URL(url).host);
+    return r.json();
+  });
 }
+// Entry is the last snapshot before the hour; exit is the first one after it.
+export const settlementWindowMs=120000;
+export function settlementPair(previous,current,windowMs=settlementWindowMs){
+  if(!previous||!current)return null;
+  const hour=Math.floor(current.started/3600000)*3600000;
+  if(!(previous.time<hour&&current.started>=hour))return null;
+  if(hour-previous.time>windowMs||current.time-hour>windowMs)return {hour,skipped:"No snapshot within "+windowMs/1000+" s of the hour"};
+  return {hour,entry:previous,exit:current};
+}
+export const settlementTimeoutMs=20*60000;
 const hl=body=>get("https://api.hyperliquid.xyz/info",body);
 async function spot(block,size,buy){
   const name=buy?"getAmountsIn":"getAmountsOut";
@@ -51,19 +71,33 @@ async function settled(hour){
   if(!a||!b||!["long","short"].includes(a.direction))throw Error("Awaiting funding publication");
   return {lighter:(a.direction==="long"?1:-1)*Number(a.value),hyperRate:Number(b.fundingRate)};
 }
-export const carryStatus={sample:null,settlement:null};
+export const carryStatus={sample:null,settlement:null,skipped:null};
 export async function recordCarry(file){
   let previous, pending;
+  const skip=async(hour,reason)=>{
+    await appendFile(file,JSON.stringify({type:"settlement-skipped",hour,reason})+"\n");
+    carryStatus.skipped={hour,reason};
+    console.error("HBAR shadow: settlement "+new Date(hour).toISOString()+" skipped · "+reason);
+  };
   for(;;){
     try{
       const s=await snapshot();
       await appendFile(file,JSON.stringify({type:"quotes",...s})+"\n");
       carryStatus.sample={time:s.time,block:s.block,sizes:s.rows.map(r=>r.size)};
-      const hour=Math.floor(s.started/3600000)*3600000;
-      if(previous&&previous.time<hour&&hour-previous.time<30000&&s.time-hour<30000)pending={hour,entry:previous,exit:s};
+      const pair=settlementPair(previous,s);
+      if(pair?.skipped)await skip(pair.hour,pair.skipped);
+      else if(pair){
+        if(pending)await skip(pending.hour,"Replaced by a newer hour before funding was published");
+        pending=pair;
+      }
       previous=s;
       if(pending){
-        const funding=await settled(pending.hour);
+        let funding;
+        try{funding=await settled(pending.hour);}
+        catch(e){
+          if(Date.now()-pending.hour>settlementTimeoutMs){const lost=pending;pending=null;await skip(lost.hour,e.message);}
+          throw e;
+        }
         // Historical Hyperliquid funding supplies a rate; use observed midpoint as an oracle proxy.
         const results=[];
         for(const [i,a] of pending.entry.rows.entries()){
