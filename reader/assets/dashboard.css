@@ -185,3 +185,5 @@
 #watchDetail summary{cursor:pointer;font-weight:600}#profile #watchNote{margin-top:.5rem;font-size:.8rem}
 
 #strategyDesk:not([hidden]){display:grid;gap:.85rem;max-width:56rem;margin:1rem auto}#strategyDesk h2,#strategyDesk p{margin:0}#strategyDesk button{justify-self:start}
+
+#strategyDesk>header{display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem;flex-wrap:wrap}#strategyDesk>header button{flex:none}

@@ -6,6 +6,7 @@ const captions = [
   "Controls",
   "Deployment",
 ];
+const modelNames = {codex: "Codex", claude: "Claude Code", compatible: "My model endpoint", bedrock: "Amazon Bedrock"};
 const purposeNames = {
   orders: "Trade on dedicated mainnet accounts",
   observe: "Monitor signals",
@@ -22,6 +23,8 @@ export function initLaunch({
   getPlan,
   savePlan,
   harness,
+  availableModels,
+  instructions,
   setHarness,
   pair,
   ready,
@@ -175,7 +178,7 @@ export function initLaunch({
       ];
       $("launchPair").replaceChildren(
         ...pairs.map(
-          (s) => new Option(s === "ALL" ? "Scan all mapped markets" : s, s),
+          (s) => new Option(s === "ALL" ? "Automatic market selection" : s, s),
         ),
       );
       const current = plan.market?.split("-")[0];
@@ -254,7 +257,15 @@ export function initLaunch({
   function open() {
     if (dialog.open) return;
     if (!owner()){wallet();return;}
-    if (!ready() || !grant){location.hash="profile";$("pairCode").focus();return;}
+    if (!grant) {
+      location.hash = "profile";
+      document.querySelector('#profileTabs [data-view="watch"]').click();
+      return;
+    }
+    const models = availableModels();
+    $("launchModel").replaceChildren(...models.map(id => new Option(modelNames[id] || id, id)));
+    $("launchModel").value = models.includes(harness()) ? harness() : models[0] || "";
+    $("launchInstructions").value = getPlan(profiles[selected()]).instructions ?? instructions();
     $("launchPurpose").replaceChildren();
     stage = 0;
     linked =
@@ -267,6 +278,7 @@ export function initLaunch({
     dialog.showModal();
   }
   $("openSetup").onclick = open;
+  $("watchSetup").onclick = open;
   $("launchClose").onclick = () => dialog.close();
   function authenticate(){
     if(!grant || accountOwner!==owner() || !ready())throw Error("Pair your connector in Profile.");
@@ -296,8 +308,10 @@ export function initLaunch({
     report("");
     try {
       if (!genOwner) throw Error("Connect your EVM wallet first.");
-      if (!ready())
-        throw Error("Pair the selected harness to continue.");
+      if (!availableModels().includes($("launchModel").value))
+        throw Error("Configure Codex, Claude Code or a model endpoint on the paired connector.");
+      if (stage === 0) setHarness($("launchModel").value);
+      if (!ready()) throw Error("Pair the selected model to continue.");
       if (stage === 1) {
         for (const field of $("launchFields").querySelectorAll("[name]"))
           if (!field.reportValidity()) return;
@@ -335,10 +349,12 @@ export function initLaunch({
             latency: +$("arbLatency").value,
             persistence: +$("arbPersistence").value,
             funding: +$("arbFunding").value,
+            instructions: $("launchInstructions").value.trim(),
           };
           const input = {
             profile: p.id,
             plan,
+            instructions: plan.instructions,
             purpose,
             provider: harness(),
             venues: [...$("arbAccounts").querySelectorAll("input:checked")].map(

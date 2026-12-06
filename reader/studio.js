@@ -159,7 +159,7 @@ export function initStudio({
   });
   const launch=initLaunch({
     profiles,selected:()=>selected,selectProfile:i=>$("roster").children[i].click(),owner:getOwner,
-    wallet:openWallet,sign,getPlan,savePlan,harness:provider,setHarness(value){write({provider:value});render();},
+    wallet:openWallet,sign,getPlan,savePlan,harness:provider,availableModels:()=>installed,instructions:()=>read().notes || "",setHarness(value){write({provider:value});render();},
     ready:connected,pair:pairCode,api(path,payload){
       if(!token) throw Error("Enter the pairing code printed by the local connector.");
       return call(path,token,payload,AbortSignal.timeout(45000));
@@ -210,7 +210,7 @@ export function initStudio({
       (memory.messages?.length || 0) + " messages in local history.";
     $("forgetChat").disabled = !memory.messages?.length || Boolean(active);
     $("provider").value = provider();
-    $("providerHelp").textContent=({codex:"Sign in with codex login on the computer running your connector.",claude:"Open Claude Code on the connector computer and sign in.",compatible:"Set PERPWAKE_MODEL_BASE_URL and PERPWAKE_MODEL on the connector computer. Set the API key there if required."})[provider()];
+    $("providerHelp").textContent=({codex:"Sign in with codex login on the computer running your connector.",claude:"Open Claude Code on the connector computer and sign in.",bedrock:"Configure AWS credentials on the connector and set the Bedrock model ID. Pairing checks configuration. A model response verifies access.",compatible:"Set PERPWAKE_MODEL_BASE_URL and PERPWAKE_MODEL on the connector computer. Set the API key there if required."})[provider()];
     $("hcsCheck").disabled=!token;
     $("pairState").textContent =
       pairText ||
@@ -283,7 +283,9 @@ export function initStudio({
           s.purpose === "orders" ? "Mainnet orders" : s.purpose === "reduce" ? "Reduce only" : s.purpose === "observe" ? "Monitor" : "Shadow $" + Number(s.cash).toFixed(2),
           ...(s.gates?[(s.gates.persisted??0)+" qualifying frames"]:[]),
           s.reviews + "/3 reviews",
-          s.posture,
+          s.reviewState || s.posture,
+          ...(s.marketsScanned ? [s.marketsScanned + " markets scanned"] : []),
+          ...(s.selectedRoute ? [s.selectedRoute.split("/").slice(0, 3).join(" · ")] : []),
         ].join(" · ")
       : connected()
         ? "Ready to start."

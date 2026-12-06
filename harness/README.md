@@ -4,6 +4,12 @@ From an installed PerpWake checkout on Node 22+, run `npm run agent:local`. **Pr
 
 Price gaps ranks fresh paired DEX books with a $50 target and simulated delayed entries. HBAR ranks spot/perp and perp/perp funding scenarios using the last 24 matched hourly rates, size-specific quotes and a 48-hour projection. The meter reports modeled costs and keeps missing inputs visible. Stop ends the selected recording, even if a simulated BTC position remains open. Closing the browser or disconnecting Profile leaves the watches running while the connector and network remain available. Quitting the connector ends both. Journals are stored in `~/.config/perpwake/watch/<owner>/<session>.ndjson`.
 
+## Launch Relay with AI route selection
+
+From **Terminal → Strategies → Set up AI agent**, select a paired model, add your instructions, set hard limits and choose **Automatic market selection**. Relay rotates through mapped contracts and asks the model to select one of up to six routes that passed the market checks, or to hold. The chosen route must still qualify when the response arrives. The 15-minute local session allows up to three reviews. Model-directed funding carry remains a separate research path.
+
+Select **Amazon Bedrock** if your local connector is configured with AWS credentials and a permitted `PERPWAKE_BEDROCK_MODEL_ID`. The AWS client uses SigV4 on the connector. A successful response verifies inference access. Keep credentials in your AWS environment.
+
 ## Connect an optional local Claude or Codex harness
 
 Install Node 22+, clone this repository and run `npm run agent:connect` from its root. Run `npm ci --ignore-scripts` to install the connector dependencies. Install and sign into at least one current CLI on the same computer: [Claude Code](https://code.claude.com/docs/en/overview) or [Codex](https://developers.openai.com/codex/cli/). The CLI must support the flags in bridge.js.

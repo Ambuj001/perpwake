@@ -12,7 +12,7 @@ export function bedrockConfigured() {
   return Boolean(process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY);
 }
 
-export async function askBedrock(instructions, context) {
+export async function askBedrock(instructions, context, signal = AbortSignal.timeout(45000)) {
   if (!bedrockConfigured()) throw Error('MODEL_PENDING');
   const region = process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION || 'us-east-1';
   const modelId = process.env.PERPWAKE_BEDROCK_MODEL_ID || 'global.amazon.ergo-1.0';
@@ -24,7 +24,7 @@ export async function askBedrock(instructions, context) {
   try {
     const reply = await client.send(new ConverseCommand({modelId, system:[{text:instructions}],
       messages:[{role:'user',content:[{text:JSON.stringify(context)}]}],
-      inferenceConfig:{maxTokens:1500}}), {abortSignal:AbortSignal.timeout(45000)});
+      inferenceConfig:{maxTokens:1500}}), {abortSignal:signal});
     const text = reply.output?.message?.content?.map(part=>part.text || '').join('').trim();
     if (!text || text.length>2000) throw Error('INVALID_MODEL_REPLY');
     return text;
