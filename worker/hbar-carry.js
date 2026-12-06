@@ -1,4 +1,5 @@
 // Public-data shadow recorder. No signer or order endpoint is used.
+import {reviewCarry} from "./carry-review.js";
 import {appendFile} from "node:fs/promises";
 import {setTimeout as sleep} from "node:timers/promises";
 import {encodeFunctionData,decodeFunctionResult,parseAbi} from "viem";
@@ -80,7 +81,11 @@ export async function recordCarry(file){
             results.push({latencyAllowance,gasAllowance,estimatedNet,sizeHBAR:a.size,long,short,basis,fees,funding:payments[short]-payments[long],beforeGasLatencyAndRebalancing:basis-fees+payments[short]-payments[long]});
           }
         }
-        await appendFile(file,JSON.stringify({type:"settlement",hour:pending.hour,entry:pending.entry.time,exit:pending.exit.time,funding,results})+"\n");carryStatus.settlement={hour:pending.hour,results};pending=null;
+        await appendFile(file,JSON.stringify({type:"settlement",hour:pending.hour,entry:pending.entry.time,exit:pending.exit.time,funding,results})+"\n");const observation={hour:pending.hour,results};
+        carryStatus.settlement=observation;
+        pending=null;
+        // Review once after journal persistence. Model availability cannot block quotes or authorize orders.
+        void reviewCarry(observation).then(review=>{if(review)observation.review=review;}).catch(e=>console.error("Carry review:",e.message));
       }
     }catch(e){console.error("HBAR shadow:",e.message);}
     await sleep(10000);

@@ -19,6 +19,7 @@ export function setupHosted(getOwner,getPlan){
         const heading=document.createElement("p");
         heading.textContent="Settlement "+new Date(data.settlement.hour).toISOString()+" · Estimated USD after fees, modeled gas and delay. Pre-funded balances.";
         out.append(heading);
+        if(data.settlement.review){const review=document.createElement("p");review.textContent=data.settlement.review;out.append(review);}
         for(const row of data.settlement.results){
           const line=document.createElement("p");
           line.textContent=row.sizeHBAR+" HBAR · long "+row.long+" / short "+row.short+" · "+row.estimatedNet.toFixed(3)+" USD";
