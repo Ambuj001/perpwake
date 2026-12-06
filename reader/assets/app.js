@@ -38,6 +38,8 @@ function pnl(t) {
   return { price, funding, fees: fee, total: price + funding - fee, mark };
 }
 
+// Funding the trade earns (+) or pays (−) per day at the current rate.
+const perDay = (t) => { const apr = Number.isFinite(t.apr) ? t.apr : t.entryApr || 0; return t.kind === "carry" ? (t.size * apr) / 36500 : ((t.side === "long" ? 1 : -1) * -t.size * apr) / 36500; };
 const sideFee = (t) => { const fees = state?.fees || { hl: 0.045, lt: 0 }; return t.kind === "carry" ? t.size * (((fees[t.venues?.[0]] ?? 0) + (fees[t.venues?.[1]] ?? 0)) / 100) : t.size * (fees.hl / 100); };
 function track(t, p) {
   const net = ((p.total - sideFee(t)) / t.size) * 100;
@@ -75,7 +77,7 @@ function renderLive() {
     const detail = t.kind === "carry" ? `short ${VENUE[t.venues?.[0]] || ""} · long ${VENUE[t.venues?.[1]] || ""} · gap ${Number(t.entryApr).toFixed(1)}% → ${Number.isFinite(t.apr) ? t.apr.toFixed(1) : "–"}%/yr` : `entry ${px(t.entry)} → ${px(p.mark)}`;
     const tx = t.openTx?.txUrl ? `<a href="${esc(t.openTx.txUrl)}" target="_blank" rel="noopener noreferrer">tx ↗</a>` : '<span class="tx-wait">recording…</span>';
     return `<tr><td><b>${market}</b><small>${detail}</small></td><td class="n">${usd.format(t.size)}</td>
-      <td class="n ${p.total >= 0 ? "pos" : "neg"}"><b>${signed(p.total)}</b><small>${pct >= 0 ? "+" : ""}${pct.toFixed(2)}% · funding ${signed(p.funding)}</small>${armed ? `<small class="tx-trail">profit lock on · best ${pct2(peak)}</small>` : ""}</td>
+      <td class="n ${p.total >= 0 ? "pos" : "neg"}"><b>${signed(p.total)}</b><small>${pct >= 0 ? "+" : ""}${pct.toFixed(2)}% · funding ${signed(p.funding)} · ${signed(perDay(t))}/day</small>${armed ? `<small class="tx-trail">profit lock on · best ${pct2(peak)}</small>` : ""}</td>
       <td>${spark(t.id, p.total)}</td><td><small>${BY[t.src] || t.src} · ${age(t.openedAt)}</small>${tx}</td>
       <td class="n"><button type="button" class="tx-close" data-close="${esc(t.id)}" ${pending.has(t.id) && !t.openTx ? "disabled" : ""}>Close</button></td></tr>`;
   });
@@ -114,7 +116,8 @@ function renderState() {
 function currentIdeas() { const k = $("agentForm").strategy.value; return state.ideasBy?.[k] || state.ideas || []; }
 function renderIdeas() {
   const ideas = currentIdeas();
-  $("ideas").innerHTML = ideas.length ? `<ul class="tx-ideas">${ideas.map((a, i) => `<li><b>${esc(a.coin)}</b><span>${a.kind === "carry" ? "2-sided" : esc(a.side)}</span><small>${esc(a.why)}</small><button type="button" data-idea="${i}">Open</button></li>`).join("")}</ul>`
+  const full = state.slotsFull ? `<p class="tx-note">All ${state.cfg.maxOpen} slots are in use: the agent opens these when a trade closes.</p>` : "";
+  $("ideas").innerHTML = ideas.length ? full + `<ul class="tx-ideas">${ideas.map((a, i) => `<li><b>${esc(a.coin)}</b><span>${a.kind === "carry" ? "2-sided" : esc(a.side)}</span><small>${esc(a.why)}${a.size ? ` · ${usd.format(a.size)} · ~${usd.format((a.size * Math.abs(a.apr)) / 36500)}/day` : ""}</small><button type="button" data-idea="${i}">Open</button></li>`).join("")}</ul>`
     : `<p class="tx-empty">Nothing clears your rules right now. Lower “Min funding” to see more.</p>`;
 }
 function renderRest() {
@@ -189,6 +192,11 @@ function openReceipt(sid, refresh) {
 function showRules() {
   const f = $("agentForm"), k = f.strategy.value || state?.cfg.strategy || "carry";
   $("agentRules").textContent = `${RULES[k] || ""} · stops itself at −${usd.format(Number(f.maxLoss.value) || state?.cfg.maxLoss || 150)}`;
+  // Advisor: a losing one-sided session while a strong hedged gap exists → suggest switching.
+  const live = (state?.sessions || []).find((s) => s.status === "running"), best = state?.ideasBy?.carry?.[0];
+  const tip = k === "harvest" && best && (!live || live.total < 0)
+    ? `Tip: Two-Sided Funding removes price risk. Best gap now: ${best.coin} ${Math.abs(best.apr).toFixed(0)}%/yr (${best.why.split(" · gap")[0]}).` : "";
+  $("agentTip").textContent = tip; $("agentTip").hidden = !tip;
 }
 function closeReceipt() { $("rcptModal").hidden = true; delete $("rcptModal").dataset.sid; }
 
@@ -200,6 +208,17 @@ function chartPoint(equity) {
   else points[points.length - 1].v = equity;
   drawChart();
 }
+// The browser only samples equity while the Terminal is open. A closed-tab gap is squeezed into a short
+// dotted break (instead of a long fake straight line), with dots where trades closed while away (from Hedera).
+const GAP_MS = 60000, GAP_PX = 26;
+function chartSeries() {
+  if (points.length >= 2) return points;
+  // New device or cleared storage: seed from realized PnL recorded on Hedera.
+  let eq = state.budget;
+  const hist = state.trades.filter((t) => t.status === "closed" && t.closedAt).sort((a, b) => a.closedAt - b.closedAt)
+    .map((t) => ({ t: t.closedAt, v: (eq += t.pnl ?? 0) }));
+  return hist.length ? [{ t: hist[0].t - 2 * GAP_MS, v: state.budget }, ...hist, ...points] : points;
+}
 function drawChart() {
   const c = $("equityChart"), ctx = c.getContext("2d");
   const w = c.clientWidth, h = c.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
@@ -207,23 +226,45 @@ function drawChart() {
   c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
   const css = getComputedStyle(document.documentElement);
   const up = css.getPropertyValue("--violet").trim() || "#5df22c", down = css.getPropertyValue("--danger").trim() || "#ff6b5b", line = css.getPropertyValue("--line").trim(), muted = css.getPropertyValue("--muted").trim();
-  const base = state.budget;
-  const vals = points.map((p) => p.v).concat(base);
+  const base = state.budget, pts = chartSeries();
+  const vals = pts.map((p) => p.v).concat(base);
   let min = Math.min(...vals), max = Math.max(...vals);
   const pad = Math.max((max - min) * 0.15, 1); min -= pad; max += pad;
   const y = (v) => h - 18 - ((v - min) / (max - min)) * (h - 30);
   ctx.strokeStyle = line; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(0, y(base)); ctx.lineTo(w, y(base)); ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle = muted; ctx.font = "11px JB Mono, monospace"; ctx.fillText(usd.format(base), 6, y(base) - 4);
-  if (points.length < 2) { ctx.textAlign = "center"; ctx.fillText("Collecting live prices…", w / 2, h / 2 + 22); ctx.textAlign = "left"; return; }
-  const t0 = points[0].t, t1 = points[points.length - 1].t, x = (t) => ((t - t0) / Math.max(1, t1 - t0)) * (w - 70);
-  const last = points[points.length - 1].v, color = last >= base ? up : down;
+  if (pts.length < 2) { ctx.textAlign = "center"; ctx.fillText("Collecting live prices…", w / 2, h / 2 + 22); ctx.textAlign = "left"; $("chartLabel").textContent = ""; return; }
+  // Split into live runs; gaps get a fixed width so live time fills the chart.
+  const runs = [[pts[0]]];
+  for (let i = 1; i < pts.length; i++) (pts[i].t - pts[i - 1].t > GAP_MS ? runs.push([pts[i]]) : runs[runs.length - 1].push(pts[i]));
+  const liveMs = runs.reduce((s, r) => s + Math.max(r[r.length - 1].t - r[0].t, 4000), 0);
+  const scale = Math.max(0, w - 70 - (runs.length - 1) * GAP_PX) / liveMs;
+  let cursor = 0;
+  const placed = runs.map((r) => { const t0 = r[0].t, xs = r.map((p) => ({ x: cursor + (p.t - t0) * scale, y: y(p.v), t: p.t })); cursor += Math.max(r[r.length - 1].t - t0, 4000) * scale + GAP_PX; return xs; });
+  const lastPt = pts[pts.length - 1], color = lastPt.v >= base ? up : down;
   const grad = ctx.createLinearGradient(0, 0, 0, h); grad.addColorStop(0, color + "55"); grad.addColorStop(1, color + "00");
-  ctx.beginPath(); points.forEach((p, i) => (i ? ctx.lineTo(x(p.t), y(p.v)) : ctx.moveTo(x(p.t), y(p.v))));
-  ctx.lineTo(x(t1), h); ctx.lineTo(0, h); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
-  ctx.beginPath(); points.forEach((p, i) => (i ? ctx.lineTo(x(p.t), y(p.v)) : ctx.moveTo(x(p.t), y(p.v)))); ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x(t1), y(last), 4, 0, 7); ctx.fill();
-  ctx.fillText(usd.format(last), Math.min(x(t1) + 8, w - 66), y(last) + 4);
-  $("chartLabel").textContent = `${signed(last - base)} since start`;
+  for (const xs of placed) {
+    if (xs.length > 1) {
+      ctx.beginPath(); xs.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.lineTo(xs[xs.length - 1].x, h); ctx.lineTo(xs[0].x, h); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+      ctx.beginPath(); xs.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+    } else { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(xs[0].x, xs[0].y, 2.5, 0, 7); ctx.fill(); }
+  }
+  // Breaks: dotted connector + a dot per trade closed while the tab was shut.
+  const closes = state.trades.filter((t) => t.status === "closed" && t.closedAt);
+  ctx.lineWidth = 1.5;
+  for (let i = 1; i < placed.length; i++) {
+    const a = placed[i - 1][placed[i - 1].length - 1], b = placed[i][0];
+    ctx.strokeStyle = muted; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
+    const inGap = closes.filter((t) => t.closedAt > a.t && t.closedAt < b.t);
+    inGap.forEach((t, k) => { const f = (k + 1) / (inGap.length + 1), px = a.x + (b.x - a.x) * f, py = a.y + (b.y - a.y) * f;
+      ctx.fillStyle = (t.pnl ?? 0) >= 0 ? up : down; ctx.beginPath(); ctx.arc(px, py, 3, 0, 7); ctx.fill(); });
+  }
+  const end = placed[placed.length - 1][placed[placed.length - 1].length - 1];
+  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(end.x, end.y, 4, 0, 7); ctx.fill();
+  ctx.fillText(usd.format(lastPt.v), Math.min(end.x + 8, w - 66), end.y + 4);
+  const breaks = placed.length - 1;
+  $("chartLabel").textContent = points.length < 2 ? `${signed(lastPt.v - base)} realized · rebuilt from Hedera trade history`
+    : `${signed(lastPt.v - base)} since start${breaks ? ` · ${breaks} offline break${breaks > 1 ? "s" : ""}` : ""}`;
 }
 
 // ---------- data ----------
