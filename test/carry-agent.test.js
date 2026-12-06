@@ -64,3 +64,12 @@ test("journal messages stay under the HCS single-chunk limit", () => {
   assert.ok(Buffer.byteLength(JSON.stringify(body)) <= 1024);
   assert.equal(body.pos.length, 4);
 });
+
+test("journal entries carry their Hedera transaction id and HashScan link", async () => {
+  const { decode } = await import("../src/carry/journal.js");
+  const entry = decode({ sequence_number: 3, consensus_timestamp: "1796563572.838867185", payer_account_id: "0.0.11717182",
+    chunk_info: { initial_transaction_id: { account_id: "0.0.11717182", transaction_valid_start: "1796563566.824475319" } },
+    message: Buffer.from(JSON.stringify({ v: 1 })).toString("base64") });
+  assert.equal(entry.txId, "0.0.11717182-1796563566-824475319");
+  assert.equal(entry.txUrl, "https://hashscan.io/testnet/transaction/1796563572.838867185");
+});
