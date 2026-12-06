@@ -4,9 +4,6 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/agent/ens.js": {
-      "maxDuration": 25
-    },
     "api/riskdesk.js": {
       "maxDuration": 30
     },
@@ -25,7 +22,7 @@
     "api/shadow.js": {
       "includeFiles": "worker/nodaroo-public.pem"
     },
-    "api/agent/cycle.js": {
+    "api/agent/[route].js": {
       "maxDuration": 30,
       "regions": [
         "fra1"
