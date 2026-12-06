@@ -106,5 +106,5 @@ export async function runCycle({ feed, state, now = Date.now(), policy = POLICY,
   const open = kept.reduce((sum, p) => sum + p[6], 0);
   const next = { v: 1, n: prev.n + 1, at: nowSec, rz: round(realized, 4), eq: round(policy.budgetUsd + realized + open, 2),
     pos: kept, act: actions, top: list.slice(0, 3).map((c) => [c.coin, c.short, c.long, c.spread, c.net7Pct]), rv: String(note).slice(0, 90) };
-  return { state: next, candidates: list.slice(0, 12), eligible: eligible.length };
+  return { state: next, candidates: list.slice(0, 12), eligible: eligible.length, pairs: list.length, coins: new Set(feed.rows.map((r) => r.coin)).size };
 }
