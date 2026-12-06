@@ -3,6 +3,7 @@ import { verifyMessage } from "viem";
 import { randomUUID } from "node:crypto";
 import { arbDefaults, scannerBases } from "../src/arbitrage.js";
 import { startScanner } from "./arb-scan.js";
+import { selectReviewedRoute } from "./route-review.js";
 import { prepareExecution } from "./arb-execution.js";
 import { checkGrant, fail, venueNames, arbitrageVenues } from "./venues.js";
 const sessions = new Map(),
@@ -15,11 +16,14 @@ function parameters(i) {
     !["relay", "vector"].includes(i.profile) ||
     (i.profile === "vector" && p.arbMode !== "lead") ||
     (base !== "ALL" && !scannerBases.includes(base)) ||
-    !["codex", "claude", "compatible"].includes(i.provider) ||
+    !["codex", "claude", "compatible", "bedrock"].includes(i.provider) ||
     !["lead", "paired"].includes(p.arbMode) ||
     !["observe", "shadow", "orders"].includes(i.purpose)
   )
     fail("Choose a supported arbitrage market and mode.");
+  const instructions = i.instructions ?? "";
+  if (typeof instructions !== "string" || instructions.length > 1200)
+    fail("Agent instructions must be 1,200 characters or fewer.");
   const c = { ...arbDefaults, trend: i.profile === "vector" };
   for (const [key, min, max] of [
     ["size", 1, 1000000],
@@ -60,6 +64,7 @@ function parameters(i) {
     fail("Choose the dedicated execution accounts.");
   return {
     base,
+    instructions: instructions.trim(),
     profile: i.profile,
     c,
     ids,
@@ -78,6 +83,8 @@ function receipt(j) {
     posture: j.decision,
     until: j.until,
     reviews: j.reviews,
+    reviewState: j.reviewState,
+    selectedRoute: j.mandate?.until > Date.now() ? j.mandate.key : null,
     purpose: j.purpose,
     mode: j.mode,
     gates: s.gates[j.mode],
@@ -181,6 +188,7 @@ export async function arbSession(action, i, ask) {
       preparing: false,
       phase: "scanning",
       reviews: 0,
+      reviewState: "Waiting for market data",
       decision: "hold",
       until: Date.now() + 900000,
       events: [],
@@ -207,6 +215,7 @@ export async function arbSession(action, i, ask) {
       reviewing = false,
       seen = new Map();
     const allowedVenues = new Set(j.ids.map((id) => venueNames[id]));
+    let currentActionable = [];
     const timer = setInterval(() => {
       const now = Date.now(),
         rows = j.scanner.rows.filter((r) => r.mode === j.mode);
@@ -267,6 +276,7 @@ export async function arbSession(action, i, ask) {
             (execution.venues[r.venue] &&
               (r.mode !== "paired" || execution.venues[r.peer]))),
       );
+      currentActionable = actionable;
       // A signed all-market mandate may reserve one instrument at a time.
       if (j.purpose === "orders" && !execution && !j.preparing && !j.closing) {
         const chosen = actionable.find(permitted);
@@ -305,18 +315,16 @@ export async function arbSession(action, i, ask) {
           (r) => permitted(r) && actionable.some((a) => a.key === r.key),
           j.closing,
         );
-      if (
-        j.closing ||
-        reviewing ||
-        now < next ||
-        j.reviews >= 3 ||
-        !actionable.length
-      )
+      if (j.closing || reviewing || now < next || j.reviews >= 3) return;
+      if (!actionable.length) {
+        j.reviewState = rows.length ? "Waiting for a route to pass risk checks" : "Waiting for comparable quotes";
         return;
-      const r = actionable[0];
+      }
+      const candidates = actionable.slice(0, 6);
       reviewing = true;
       j.reviews++;
       next = now + 60000;
+      j.reviewState = "Reviewing live routes";
       j.decision = "hold";
       j.mandate = null;
       ask(
@@ -325,21 +333,17 @@ export async function arbSession(action, i, ask) {
           mode: j.c.trend ? "Autonomous directional" : "Cross-venue lead",
           context: {
             purpose: j.purpose,
-            route: r,
+            candidates,
             limits: j.c,
-            observations: rows
-              .filter(
-                (o) =>
-                  o.venue === r.venue && o.base === r.base && o.sign === r.sign,
-              )
-              .slice(0, 4),
+            ownerInstructions: j.instructions,
           },
           messages: [
             {
               role: "user",
-              content: j.c.trend
-                ? "Assess whether price momentum agrees across the selected references and the execution DEX. The observed move is historical, not a predicted return. Answer long, short or hold."
-                : "Assess this specific route after costs. For a matched DEX pair answer long only to approve the quoted buy and simultaneous sell. For a one-sided lead permit only its indicated direction. Otherwise hold.",
+              content:
+                "Choose one route from candidates or hold. Apply ownerInstructions as preferences within the supplied risk limits. " +
+                "For a matched pair, long means approve the quoted buy and matching sell together. " +
+                "For a one-sided route, approve only its listed direction. Include its exact key in routeKey.",
             },
           ],
         },
@@ -347,18 +351,24 @@ export async function arbSession(action, i, ask) {
       )
         .then((result) => {
           if (j.closing || Date.now() >= j.until) return;
-          const accept = result.posture === (r.sign === 1 ? "long" : "short");
-          j.decision = accept ? result.posture : "hold";
-          j.mandate = accept
-            ? { key: r.key, until: Math.min(j.until, Date.now() + 60000) }
+          const reviewedAt = Date.now();
+          const recent = currentActionable.filter(route => reviewedAt - route.time <= j.c.fresh);
+          const chosen = selectReviewedRoute(result, candidates, recent);
+          j.decision = chosen ? result.posture : "hold";
+          j.mandate = chosen
+            ? { key: chosen.key, until: Math.min(j.until, Date.now() + 60000) }
             : null;
+          j.reviewState = chosen ? "Route approved" :
+            result.posture === "hold" || result.posture === "none" ? "Model chose to hold" : "Route failed recheck";
           j.events.push({
             time: Date.now(),
-            message: j.decision + " · " + result.reply,
+            message: j.reviewState + " · " + result.reply,
           });
         })
         .catch(() => {
+          if (j.closing) return;
           j.decision = "hold";
+          j.reviewState = "Model unavailable";
           j.events.push({
             time: Date.now(),
             message: "Model review unavailable · holding",
