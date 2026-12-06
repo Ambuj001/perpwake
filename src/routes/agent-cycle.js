@@ -6,7 +6,7 @@ import { fetchFunding, VENUES } from "../carry/feeds.js";
 import { POLICY, runCycle } from "../carry/engine.js";
 import { createTopic, findTopic, fingerprint, publish, readHistory, signerFromEnv } from "../carry/journal.js";
 import { modelLabel, modelReviewer } from "../carry/review.js";
-import { verifyOwnerSession } from "../../api/login.js";
+import { sessionOwner, tickRunning } from "./agent-trade.js";
 
 const MIN_INTERVAL_S = 240;
 
@@ -27,7 +27,7 @@ async function authorized(req) {
   if (req.method !== "POST") return null;
   const origin = "https://" + req.headers.host;
   if (req.headers.origin !== origin) return null;
-  try { return "owner:" + (await verifyOwnerSession(req.headers.cookie)).address; } catch { return null; }
+  try { const owner = await sessionOwner(req); return owner ? "owner:" + owner : null; } catch { return null; }
 }
 
 export default async function handler(req, res) {
@@ -67,8 +67,9 @@ export default async function handler(req, res) {
     const body = compact({ ...cycle.state, by: actor.startsWith("owner:") ? "owner" : "cron" });
     body.fp = fingerprint({ state: body, candidates: cycle.candidates, health: feed.health }).slice(0, 16);
     const receipt = await publish(signer, liveTopic, body);
+    const users = actor === "cron" ? await tickRunning().catch((e) => [{ error: e.message }]) : [];
     return res.json({ ...base, topic: liveTopic, topicUrl: "https://hashscan.io/testnet/topic/" + liveTopic, mode: "published",
-      published: true, receipt, state: body, candidates: cycle.candidates });
+      published: true, receipt, state: body, candidates: cycle.candidates, userAgents: users });
   } catch (error) {
     return res.status(503).json({ error: "Agent cycle failed: " + (error.message || "unknown").slice(0, 120) });
   }

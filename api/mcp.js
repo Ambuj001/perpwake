@@ -1,6 +1,7 @@
 // PerpWake remote MCP server (Streamable HTTP, stateless, read-only tools).
 // Connect any MCP client to https://perpwake.vercel.app/api/mcp
 import { createServer, tools } from "../src/mcp/tools.js";
+import { ownerFromKey } from "../src/routes/agent-trade.js";
 
 const handle = createServer();
 
@@ -19,7 +20,8 @@ export default async function handler(req, res) {
   try { if (typeof body === "string") body = JSON.parse(body); }
   catch { return res.status(400).json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }); }
   const batch = Array.isArray(body);
-  const replies = (await Promise.all((batch ? body : [body]).map(handle))).filter(Boolean);
+  const ctx = { owner: ownerFromKey(req.query?.key || (req.headers.authorization || "").replace(/^Bearer /, "")) };
+  const replies = (await Promise.all((batch ? body : [body]).map((m) => handle(m, ctx)))).filter(Boolean);
   if (!replies.length) return res.status(202).end();
   return res.status(200).json(batch ? replies : replies[0]);
 }

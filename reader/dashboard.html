@@ -182,6 +182,7 @@
 
       </dialog>
     {{footer}}
+    <script>try{if(sessionStorage.getItem("pw.return"))addEventListener("ownerchange",function(e){var r=sessionStorage.getItem("pw.return");if(e.detail&&e.detail.address&&r){sessionStorage.removeItem("pw.return");setTimeout(function(){location.href=r},1200);}});}catch(e){}</script>
     <script type="module" src="./assets/live-agent.js"></script>
     <script type="module">import { mountFundingRadar } from "./assets/funding-radar.js"; const el = document.querySelector("#strategyDesk [data-funding-radar]"); if (el) mountFundingRadar(el, { limit: 12, controls: true });</script>
   </body>
