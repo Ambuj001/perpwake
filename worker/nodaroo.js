@@ -15,3 +15,5 @@ console.log("Relay TLS fingerprint",new X509Certificate(readFileSync(cert)).fing
 await import("./service.js");
 const {recordSpot}=await import("./hedera-session.js");
 void recordSpot(join(dir,"hedera-shadow-size-study-01.ndjson")).catch(error=>console.error("Spot session:",error.message));
+const {recordCarry}=await import("./hbar-carry.js");
+void recordCarry(join(dir,"hbar-carry.ndjson")).catch(error=>console.error("HBAR recorder:",error.message));
