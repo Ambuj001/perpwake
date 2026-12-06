@@ -28,7 +28,7 @@ export function setupHosted(getOwner,getPlan){
       if(data.skipped && (!data.settlement || data.skipped.hour>data.settlement.hour)){const note=document.createElement("p");note.textContent="Skipped "+new Date(data.skipped.hour).toISOString()+" · "+data.skipped.reason;out.append(note);}
     }catch{out.textContent="No verified HBAR worker snapshot available.";}
   };
-  const initialView=new URLSearchParams(location.search).get("strategy")==="carry"?"carry":"relay";
+  const initialView=new URLSearchParams(location.search).get("strategy")==="carry"?"carry":"watch";
   select(initialView);
   if(initialView==="carry")$("carryRead").click();
   window.addEventListener("ownerchange",()=>{digest=null;$("hostPublish").disabled=true;$("hostProof").textContent="";$("hostReport").textContent="";});

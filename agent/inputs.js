@@ -15,7 +15,7 @@ async function json(url,body){
 }
 const hl=body=>json("https://api.hyperliquid.xyz/info",body);
 const lighter="https://mainnet.zklighter.elliot.ai/api/v1/";
-export async function collect(){
+export async function collect(names){
   const now=Date.now(),end=Math.floor(now/1000);
   const inputs={
     hbarQuotes:snapshot,
@@ -32,7 +32,7 @@ export async function collect(){
     saucer:()=>sampleHedera(50),
     uniswap:()=>readUniswap(["ETH-USD"]),
   };
-  return Object.fromEntries(await Promise.all(Object.entries(inputs).map(async ([name,read])=>{
+  return Object.fromEntries(await Promise.all(Object.entries(inputs).filter(([name])=>!names || names.includes(name)).map(async ([name,read])=>{
     try{return [name,{data:await read(),t_fetch:Date.now()}];}
     catch(e){return [name,{data:null,t_fetch:Date.now(),error:e.message}];}
   })));
