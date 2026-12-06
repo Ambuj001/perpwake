@@ -25,6 +25,12 @@ Start with the dedicated public Hedera testnet account ID. Data collection, offl
 
 ## Report reader and evidence
 
+The public [agent page](https://perpwake.vercel.app/agent.html) has separate Hedera
+account and Sepolia ENS lookups. For ENS evidence, the name manager sets
+`agent-context` and `agent-endpoint[web]` on the team-controlled .eth name,
+then tests the lookup signed out and opens the resolved report. An unset
+record is not a successful name-to-agent demo.
+
 The reader exports a release only after replaying every supplied recording. At load time it checks the JSON file hashes, the report digest and the audit references. Those checks establish consistency with the published index. A visitor can download both files. Full replay requires the local raw session or its byte-identical archive. Each release is a dated snapshot. Publishing another completed run produces a new release.
 
 ```sh

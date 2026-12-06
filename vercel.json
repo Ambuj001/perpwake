@@ -4,6 +4,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
+    "api/agent/ens.js": {
+      "maxDuration": 25
+    },
     "api/riskdesk.js": {
       "maxDuration": 30
     },
