@@ -324,3 +324,26 @@
 }
 .work .context-market {display:flex;align-items:center;gap:12px;padding:10px 20px;border-bottom:1px solid var(--line);color:var(--muted);font-size:13px}
 #studio .context-market select {width:auto;max-width:65%;margin-left:auto}
+
+#studio .profile-preview {
+  cursor: default;
+}
+.profile-meta .preview-status {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  padding: .25rem .55rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: .73rem;
+  font-weight: 650;
+}
+@media (max-width: 620px) {
+  .profile-meta .preview-status {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: .25rem;
+  }
+}

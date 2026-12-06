@@ -11,13 +11,34 @@ export const profiles = [
     question: "Which route has the best edge after costs?",
   },
 ];
+// Preview cards stay outside the launchable profile list.
+export const studioCards = [
+  ...profiles,
+  {
+    id: "echo",
+    name: "Echo",
+    tagline: "Follow public wallet fills",
+    color: "#18645c",
+    bg: "#bce2d6",
+    preview: true,
+  },
+  {
+    id: "vector",
+    name: "Vector",
+    tagline: "Compare directional signals",
+    color: "#974422",
+    bg: "#f8d3b9",
+    preview: true,
+  },
+];
+
 // Parametric line studies: two coupled waves, reflected orbits, and a directional fan.
 export function drawPortrait(canvas, index) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const w = (canvas.width = 600),
     h = (canvas.height = 180),
-    p = profiles[index];
+    p = studioCards[index];
   ctx.fillStyle = p.bg;
   ctx.fillRect(0, 0, w, h);
   ctx.strokeStyle = p.color;
