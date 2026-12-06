@@ -4,7 +4,7 @@ import {bedrockEndpoint} from '../agent/bedrock.js';
 import {reviewScreen} from '../agent/decision.js';
 import {wethReference} from '../agent/reference.js';
 import {fundingWindow, score} from '../agent/score.js';
-import report from '../api/agent/report.js';
+import report from '../src/routes/agent-report.js';
 
 const now = 25 * 3600000;
 function market() {

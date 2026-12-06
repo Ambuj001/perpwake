@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { parseHyperliquid, parseLighter, parsePacifica, parseVariational, parseBinanceReference } from "../src/carry/feeds.js";
 import { candidates, runCycle, POLICY, pairCostPct } from "../src/carry/engine.js";
 import { parseVerdict } from "../src/carry/review.js";
-import { compact } from "../api/agent/cycle.js";
+import { compact } from "../src/routes/agent-cycle.js";
 
 const feed = (rows) => ({ rows, reference: {}, health: {} });
 const row = (venue, coin, apr, extra = {}) => ({ venue, coin, apr, ...extra });
