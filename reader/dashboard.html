@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     {{head}}
-    <title>Terminal · PerpWake</title>
+    <title>Workspace · PerpWake</title>
     <link rel="stylesheet" href="./assets/terminal.css" />
     <link rel="stylesheet" href="./assets/dashboard.css" />
     <link rel="stylesheet" href="./assets/studio.css" />
@@ -41,7 +41,7 @@
       <div class="mast">
         <div>
 
-          <p class="demo-kicker"><span></span> Relay workspace</p><h1>Terminal</h1>
+          <p class="demo-kicker"><span></span> Signed-in workspace</p><h1>Workspace</h1>
         </div>
 
           <button id="openSetup" type="button">Deploy Testnet Relay</button>
@@ -58,9 +58,10 @@
       <section class="desk-radar" aria-labelledby="deskRadarTitle"><header><div><small>Funding carry · read-only</small><h2 id="deskRadarTitle">Live funding radar</h2></div><a href="./terminal.html#funding">Open full radar ↗</a></header><div data-funding-radar></div></section></section>
       <section id="agentDesk" class="agent-desk"><section id="liveAgent" class="panel live-agent" aria-labelledby="liveAgentTitle"><header><div><small>Live agent · funding carry · shadow capital</small><h2 id="liveAgentTitle">Carry agent</h2></div><div class="la-actions"><output id="laNote" role="status"></output><a id="laTopic" target="_blank" rel="noopener noreferrer" hidden>HCS journal ↗</a><button id="laRun" type="button" disabled>Run cycle now</button></div></header>
           <p id="laStatus" class="la-status" role="status">Loading the agent…</p>
+    <ol id="laFlow" class="la-flow" aria-label="How the agent works, live"></ol>
           <div class="la-kpis" id="laKpis"></div>
           <div class="la-grid"><section><h3>Open pairs</h3><div id="laPositions" class="la-table"></div></section><section><h3>Best opportunities now</h3><div id="laTop" class="la-table"></div></section></div>
-          <section><h3>Decision journal · Hedera testnet</h3><ol id="laJournal" class="la-journal"></ol></section></section><div class="panel"><h2>My agents</h2><a href="#profile">Wallet &amp; funding ↗</a><div id="agents"></div></div>
+          <section><h3>Live transactions · Hedera testnet</h3><ol id="laJournal" class="la-journal"></ol></section></section><div class="panel"><h2>My agents</h2><a href="#profile">Wallet &amp; funding ↗</a><div id="agents"></div></div>
         <section class="panel btc-monitor"><header><div><small>BTC perpetual</small><h2>Venue spreads</h2></div><a href="./terminal.html#live">Market charts ↗</a></header>
           <p id="bookStatus" role="status">Waiting for books…</p><div id="pairedBooks"></div>
           <canvas id="spreadTrace" aria-label="Last minute of bid–ask spreads in basis points for Aster and Lighter"></canvas>
