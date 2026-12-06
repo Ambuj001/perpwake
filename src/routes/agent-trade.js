@@ -13,7 +13,7 @@ export const TRADE_MEMO = "perpwake-trades/v1";
 export const BUDGET = 10000;
 export const FEE = { hl: 0.045, lt: 0, pc: 0.04, vr: 0 };
 export const COINS = ["BTC", "ETH", "SOL", "HYPE", "XRP", "DOGE", "SUI", "AVAX", "LINK", "BNB", "HBAR", "ENA"];
-const DEFAULT_CFG = { running: false, strategy: "harvest", size: 1000, maxOpen: 3, minApr: 15, tp: 3, sl: 2 };
+const DEFAULT_CFG = { running: false, strategy: "harvest", size: 1000, maxOpen: 4, minApr: 15, tp: 1.5, sl: 1, maxLoss: 150 };
 const YEAR_H = 24 * 365;
 const r2 = (x) => Math.round(x * 100) / 100;
 
@@ -62,10 +62,13 @@ function pairApr(f, coin, s, l) {
 }
 
 // ---------- book ----------
+// A session runs from "Start agent" to "Stop" for one strategy. It is complete once it is
+// stopped and every trade the agent opened in it is closed; then a receipt is recorded on Hedera.
 export function fold(entries, owner) {
   const trades = new Map();
   let cfg = { ...DEFAULT_CFG };
-  const events = [];
+  const events = [], sessions = [];
+  let cur = null;
   for (const e of [...entries].sort((a, b) => a.sequence - b.sequence)) {
     const b = e.body;
     if (!b || b.v !== 1 || b.o !== owner) continue;
@@ -79,13 +82,32 @@ export function fold(entries, owner) {
       if (dup || full) { events.push({ ...tx, type: "skip", id: b.id, src: b.src, coin: b.c, side: b.s, kind: b.k, reason: dup ? "duplicate" : "limit", ts: b.ts }); continue; }
     }
     if (b.t === "close" && trades.get(b.id)?.status !== "open") continue; // second close of the same trade
-    if (b.t === "open") trades.set(b.id, { id: b.id, kind: b.k, coin: b.c, side: b.s, size: b.n, entry: b.p, venues: b.vn, entryApr: b.a, src: b.src, openedAt: b.ts, openTx: tx, status: "open" });
-    else if (b.t === "close" && trades.has(b.id)) Object.assign(trades.get(b.id), { status: "closed", exit: b.p, pnl: b.pnl, closedAt: b.ts, closeTx: tx, reason: b.r, closedBy: b.src });
-    else if (b.t === "cfg") cfg = { ...DEFAULT_CFG, ...b.cfg };
+    if (b.t === "rcpt") {
+      const s = sessions.find((x) => x.sid === b.sid);
+      if (!s || s.receipt) continue; // first receipt per session wins
+      s.receipt = { ...tx, stats: b.st };
+      events.push({ ...tx, type: "rcpt", id: "s" + b.sid, src: "system", strategy: s.strategy, pnl: b.st?.pnl, ts: b.ts });
+      continue;
+    }
+    if (b.t === "open") {
+      trades.set(b.id, { id: b.id, kind: b.k, coin: b.c, side: b.s, size: b.n, entry: b.p, venues: b.vn, entryApr: b.a, src: b.src, why: b.why, openedAt: b.ts, openTx: tx, status: "open" });
+      if (b.src === "agent") { const s = cur || sessions[sessions.length - 1]; if (s) { s.tradeIds.push(b.id); trades.get(b.id).sid = s.sid; } }
+    } else if (b.t === "close" && trades.has(b.id)) Object.assign(trades.get(b.id), { status: "closed", exit: b.p, pnl: b.pnl, closedAt: b.ts, closeTx: tx, reason: b.r, closedBy: b.src });
+    else if (b.t === "cfg") {
+      const next = { ...DEFAULT_CFG, ...b.cfg };
+      const end = (why) => Object.assign(cur, { to: b.ts, stopTx: tx, stoppedBy: b.src, stopWhy: why });
+      if (next.running && (!cur || cur.strategy !== next.strategy)) {
+        if (cur) end("switched");
+        cur = { sid: e.sequence, strategy: next.strategy, cfg: next, from: b.ts, startTx: tx, startedBy: b.src, tradeIds: [] };
+        sessions.push(cur);
+      } else if (next.running) cur.cfg = next;
+      else if (cur) { end(b.why || "stopped"); cur = null; }
+      cfg = next;
+    }
     const tr = trades.get(b.id);
-    events.push({ ...tx, type: b.t, id: b.id, src: b.src, coin: b.c || tr?.coin, side: b.s || tr?.side, kind: b.k || tr?.kind, pnl: b.pnl, reason: b.r, running: b.cfg?.running, strategy: b.cfg?.strategy, ts: b.ts });
+    events.push({ ...tx, type: b.t, id: b.id, src: b.src, coin: b.c || tr?.coin, side: b.s || tr?.side, kind: b.k || tr?.kind, pnl: b.pnl, reason: b.r || b.why, running: b.cfg?.running, strategy: b.cfg?.strategy, ts: b.ts });
   }
-  return { trades: [...trades.values()], cfg, events: events.reverse() };
+  return { trades: [...trades.values()], cfg, events: events.reverse(), sessions };
 }
 
 // Live PnL for one trade. Perps: price move + funding − fees. Carry pairs are hedged:
@@ -107,41 +129,103 @@ export function pnlOf(t, { mark, apr, nowMs = Date.now() }) {
   const fees = t.size * (FEE.hl / 100) * (t.status === "closed" ? 2 : 1);
   return { price: r2(price), funding: r2(funding), fees: r2(fees), total: r2(price + funding - fees), hours };
 }
+// One side's fee (charged again on close).
+const sideFee = (t) => t.kind === "carry" ? t.size * ((FEE[t.venues?.[0] || "hl"] + FEE[t.venues?.[1] || "lt"]) / 100) : t.size * (FEE.hl / 100);
+// What closing now would really book, as % of trade size (after the exit fee too).
+export const netPct = (t, p) => ((p.total - sideFee(t)) / t.size) * 100;
+
+// ---------- sessions & receipts ----------
+export function summarize(s, byId, nowMs = Date.now()) {
+  const list = s.tradeIds.map((id) => byId.get(id)).filter(Boolean);
+  const closed = list.filter((t) => t.status === "closed"), open = list.filter((t) => t.status === "open");
+  let price = 0, funding = 0, fees = 0, realized = 0, unrealized = 0, wins = 0, volume = 0, hold = 0;
+  for (const t of closed) {
+    const fee = sideFee(t) * 2, pnl = t.pnl ?? 0;
+    const pr = t.kind === "carry" ? 0 : ((t.side === "long" ? 1 : -1) * (t.exit - t.entry) / t.entry) * t.size;
+    price += pr; fees += fee; funding += pnl - pr + fee; realized += pnl; if (pnl > 0) wins++;
+    volume += t.size * 2 * (t.kind === "carry" ? 2 : 1); hold += (t.closedAt || nowMs) - t.openedAt;
+  }
+  for (const t of open) { unrealized += t.live?.total ?? 0; volume += t.size * (t.kind === "carry" ? 2 : 1); }
+  const status = s.to == null ? "running" : open.length ? "closing" : "complete";
+  const endAt = status === "complete" ? Math.max(s.to, ...closed.map((t) => t.closedAt || 0)) : null;
+  const ranked = [...closed].sort((a, b) => (b.pnl ?? 0) - (a.pnl ?? 0));
+  const pick = (t) => t && { coin: t.coin, side: t.side, kind: t.kind, pnl: r2(t.pnl ?? 0) };
+  const total = realized + unrealized;
+  return { sid: s.sid, strategy: s.strategy, cfg: s.cfg, status, from: s.from, to: s.to ?? null, endAt,
+    durationMin: Math.round(((endAt ?? s.to ?? nowMs) - s.from) / 600) / 100, trades: list.length, open: open.length, closed: closed.length,
+    wins, losses: closed.length - wins, winRate: closed.length ? Math.round((wins / closed.length) * 1000) / 10 : null,
+    realized: r2(realized), unrealized: r2(unrealized), total: r2(total), returnPct: Math.round((total / BUDGET) * 10000) / 100,
+    price: r2(price), funding: r2(funding), fees: r2(fees), volume: r2(volume), avgHoldMin: closed.length ? Math.round(hold / closed.length / 600) / 100 : null,
+    best: pick(ranked[0]), worst: pick(ranked[ranked.length - 1]), startTx: s.startTx, stopTx: s.stopTx || null, startedBy: s.startedBy, stoppedBy: s.stoppedBy || null, stopWhy: s.stopWhy || null,
+    receipt: s.receipt || null,
+    tradeList: list.map((t) => ({ id: t.id, coin: t.coin, side: t.side, kind: t.kind, size: t.size, entry: t.entry, exit: t.exit ?? t.mark ?? null, status: t.status,
+      pnl: r2(t.status === "closed" ? t.pnl ?? 0 : t.live?.total ?? 0), reason: t.reason || null, openedAt: t.openedAt, closedAt: t.closedAt || null, openTx: t.openTx?.txUrl || null, closeTx: t.closeTx?.txUrl || null })) };
+}
+const receiptBody = (owner, s) => ({ t: "rcpt", o: owner, sid: s.sid, s: s.strategy, src: "system",
+  st: { n: s.trades, w: s.wins, l: s.losses, wr: s.winRate, pnl: s.total, ret: s.returnPct, fu: s.funding, pr: s.price, fe: s.fees, vol: s.volume, a: s.from, z: s.endAt },
+  ids: s.tradeList.map((t) => t.id).slice(0, 24) });
+const issued = new Set();
+// Records a receipt for each finished session that has none yet (once per warm function).
+export async function issueReceipts(owner, summaries) {
+  if (!signerFromEnv()) return 0;
+  let n = 0;
+  for (const s of summaries.filter((x) => x.status === "complete" && !x.receipt).slice(0, 2)) {
+    const key = owner + ":" + s.sid;
+    if (issued.has(key)) continue;
+    issued.add(key);
+    try { const r = await record(receiptBody(owner, s)); s.receipt = { pending: true, sequence: r.sequence, txUrl: r.hashscanUrl, txId: r.transactionId }; n++; }
+    catch { issued.delete(key); }
+  }
+  return n;
+}
 
 // ---------- the user's agent (pure planning) ----------
-export function planTick(cfg, open, f, m, nowMs = Date.now()) {
+// Profit grab: once a trade is up GRAB.arm % (after both fees) it is trailed; it is closed if it gives
+// back GRAB.giveBack of its best level or drops to GRAB.floor %, so a winner is never let go red.
+export const GRAB = { arm: 0.2, giveBack: 0.4, floor: 0.05 };
+const peaks = new Map();
+export function notePeak(id, pct) {
+  if (!Number.isFinite(pct)) return peaks.get(id) ?? null;
+  const v = Math.max(peaks.get(id) ?? -Infinity, pct);
+  peaks.set(id, v);
+  if (peaks.size > 5000) peaks.delete(peaks.keys().next().value);
+  return v;
+}
+// Trade size follows signal strength (0.5×–2× of the setting) and halves while the session is losing.
+export function sizeFor(cfg, apr, sessionPnl = 0) {
+  let s = cfg.size * Math.min(2, Math.max(0.5, Math.abs(apr) / (2 * cfg.minApr)));
+  if (sessionPnl < 0) s *= 0.5;
+  return Math.min(5000, Math.max(50, Math.round(s / 50) * 50));
+}
+export function planTick(cfg, open, f, m, nowMs = Date.now(), { peaks: seen = {}, sessionPnl = 0 } = {}) {
   const actions = [];
   for (const t of open) {
     const mark = Number(m[t.coin]);
     const apr = t.kind === "carry" ? pairApr(f, t.coin, ...(t.venues || [])) : hlApr(f, t.coin);
-    const p = pnlOf(t, { mark, apr, nowMs });
-    const pct = (p.total / t.size) * 100;
+    const net = netPct(t, pnlOf(t, { mark, apr, nowMs }));
+    const peak = Math.max(net, Number(seen[t.id]) || -Infinity, peaks.get(t.id) ?? -Infinity);
+    const mine = t.src === "agent";
     let reason = null;
-    if (pct >= cfg.tp) reason = "take-profit";
-    else if (pct <= -cfg.sl) reason = "stop-loss";
+    if (net >= cfg.tp) reason = "take-profit";
+    else if (net <= -cfg.sl) reason = "stop-loss";
+    else if (mine && peak >= GRAB.arm && net <= Math.max(peak * (1 - GRAB.giveBack), GRAB.floor)) reason = net > 0 ? "grab-profit" : "protect";
     else if (t.kind === "carry" && apr !== null && apr < POLICY.exitApr) reason = "spread-faded";
-    else if (t.kind === "perp" && t.src === "agent" && ((t.side === "short" && apr < cfg.minApr / 3) || (t.side === "long" && apr > -cfg.minApr / 3))) reason = "funding-faded";
+    else if (t.kind === "perp" && mine && ((t.side === "short" && apr < cfg.minApr / 3) || (t.side === "long" && apr > -cfg.minApr / 3))) reason = "funding-faded";
     if (reason) actions.push({ type: "close", id: t.id, reason });
   }
   if (!cfg.running) return [];
   const remaining = open.filter((t) => !actions.some((a) => a.id === t.id));
   const held = new Set(remaining.map((t) => t.coin));
-  const slots = Math.max(0, cfg.maxOpen - remaining.length);
-  const exposure = remaining.reduce((s, t) => s + t.size, 0);
-  const affordable = Math.max(0, Math.floor((BUDGET - exposure) / cfg.size));
-  let room = Math.min(slots, affordable, 2);
+  let free = BUDGET - remaining.reduce((s, t) => s + t.size, 0);
+  let room = Math.min(Math.max(0, cfg.maxOpen - remaining.length), 3);
+  const add = (a) => { if (room <= 0) return; const size = Math.min(sizeFor(cfg, a.apr, sessionPnl), Math.floor(free / 50) * 50); if (size < 50) return; free -= size; room--; actions.push({ ...a, size }); };
   if (cfg.strategy === "carry") {
-    for (const c of candidates(f, { ...POLICY, minEntryApr: cfg.minApr }).filter((c) => !c.reasons.length && !held.has(c.coin))) {
-      if (room-- <= 0) break;
-      actions.push({ type: "open", kind: "carry", coin: c.coin, venues: [c.short, c.long], apr: c.spread, why: `funding spread ${c.spread}%/yr` });
-    }
+    for (const c of candidates(f, { ...POLICY, minEntryApr: cfg.minApr }).filter((c) => !c.reasons.length && !held.has(c.coin)))
+      add({ type: "open", kind: "carry", coin: c.coin, venues: [c.short, c.long], apr: c.spread, why: `funding spread ${c.spread}%/yr` });
   } else {
     const rows = f.rows.filter((r) => r.venue === "hl" && r.oiUsd >= POLICY.minOiUsd && Math.abs(r.apr) >= cfg.minApr && Math.abs(r.apr) <= POLICY.maxAbsApr && Number(m[r.coin]) > 0 && !held.has(r.coin))
       .sort((a, b) => Math.abs(b.apr) - Math.abs(a.apr));
-    for (const r of rows) {
-      if (room-- <= 0) break;
-      actions.push({ type: "open", kind: "perp", coin: r.coin, side: r.apr > 0 ? "short" : "long", apr: r.apr, why: `funding ${r2(r.apr)}%/yr pays ${r.apr > 0 ? "shorts" : "longs"}` });
-    }
+    for (const r of rows) add({ type: "open", kind: "perp", coin: r.coin, side: r.apr > 0 ? "short" : "long", apr: r.apr, why: `funding ${r2(r.apr)}%/yr pays ${r.apr > 0 ? "shorts" : "longs"}` });
   }
   return actions;
 }
@@ -187,13 +271,17 @@ export async function account(owner) {
     t.mark = Number(m[t.coin]) || null;
     t.apr = t.kind === "carry" ? pairApr(f, t.coin, ...(t.venues || [])) : hlApr(f, t.coin);
     t.live = pnlOf(t, { mark: t.mark, apr: t.apr });
-    if (t.status === "closed") realized += t.pnl ?? t.live.total; else unrealized += t.live.total;
+    if (t.status === "closed") realized += t.pnl ?? t.live.total;
+    else { unrealized += t.live.total; t.net = r2(netPct(t, t.live)); t.peak = r2(notePeak(t.id, t.net)); }
   }
+  const byId = new Map(book.trades.map((t) => [t.id, t]));
+  const sessions = book.sessions.map((s) => summarize(s, byId)).reverse();
+  const live = sessions.find((s) => s.status === "running");
   const open = book.trades.filter((t) => t.status === "open");
-  const preview = planTick({ ...book.cfg, running: true }, open, f, m).filter((a) => a.type === "open").slice(0, 3);
+  const preview = planTick({ ...book.cfg, running: true }, open, f, m, Date.now(), { sessionPnl: live?.total || 0 }).filter((a) => a.type === "open").slice(0, 3);
   return { owner, network: "hedera-testnet", topic, topicUrl: topic ? "https://hashscan.io/testnet/topic/" + topic : null,
     budget: BUDGET, equity: r2(BUDGET + realized + unrealized), realized: r2(realized), unrealized: r2(unrealized),
-    exposure: r2(open.reduce((s, t) => s + t.size, 0)), cfg: book.cfg, trades: book.trades.reverse(), events: book.events.slice(0, 60),
+    exposure: r2(open.reduce((s, t) => s + t.size, 0)), cfg: book.cfg, trades: book.trades.reverse(), events: book.events.slice(0, 60), sessions, grab: GRAB,
     ideas: preview, coins: COINS.filter((c) => Number(m[c]) > 0), fees: FEE, journaling: Boolean(signerFromEnv()) };
 }
 
@@ -229,16 +317,32 @@ async function closeTrade(owner, { id, reason = "manual" }, src, state) {
   return { id, coin: t.coin, pnl: p.total, exit: exitPrice, reason, receipt };
 }
 
-export async function tick(owner, src = "agent", state) {
+// Stops the agent and closes the trades it opened; the session then gets its receipt.
+async function stopAgent(owner, state, src, why, cfg = state.cfg) {
+  cfg = { ...cfg, running: false };
+  const receipt = await record({ t: "cfg", o: owner, cfg, src, why });
+  const closed = [];
+  for (const t of state.trades.filter((x) => x.status === "open" && x.src === "agent").slice(0, 8))
+    closed.push(await closeTrade(owner, { id: t.id, reason: why }, src, state).catch((e) => ({ id: t.id, coin: t.coin, error: e.message })));
+  return { cfg, receipt, closed };
+}
+
+export async function tick(owner, src = "agent", state, seen = {}) {
   state ||= await account(owner);
+  const live = state.sessions?.find((s) => s.status === "running");
+  // Capital protection: a session that loses more than the limit stops itself.
+  if (state.cfg.running && live && live.total <= -state.cfg.maxLoss) {
+    const r = await stopAgent(owner, state, "agent", "loss-limit");
+    return { ran: 1 + r.closed.length, stopped: "loss-limit", actions: r.closed.map((c) => ({ type: "close", ...c, receipt: undefined })) };
+  }
   const [m, f] = await Promise.all([mids(), feed()]);
   const open = state.trades.filter((t) => t.status === "open");
-  const plan = planTick(state.cfg, open, f, m);
+  const plan = planTick(state.cfg, open, f, m, Date.now(), { peaks: seen, sessionPnl: live?.total || 0 });
   const done = [];
-  for (const a of plan.slice(0, 3)) {
+  for (const a of plan.slice(0, 6)) {
     try {
       done.push(a.type === "close" ? { type: "close", ...(await closeTrade(owner, a, "agent", state)) }
-        : { type: "open", ...(await openTrade(owner, { ...a, size: state.cfg.size }, "agent")) });
+        : { type: "open", ...(await openTrade(owner, { ...a, size: a.size || state.cfg.size }, "agent")) });
     } catch (e) { done.push({ type: a.type, coin: a.coin, error: e.message }); }
   }
   return { ran: done.length, actions: done };
@@ -257,12 +361,18 @@ export async function perform(owner, action, args = {}, src = "web") {
   if (action === "config") {
     const cfg = { running: Boolean(args.running), strategy: args.strategy === "carry" ? "carry" : "harvest",
       size: Math.min(5000, Math.max(50, Number(args.size) || DEFAULT_CFG.size)), maxOpen: Math.min(8, Math.max(1, Number(args.maxOpen) || 3)),
-      minApr: Math.min(200, Math.max(1, Number(args.minApr) || 15)), tp: Math.min(50, Math.max(0.2, Number(args.tp) || 3)), sl: Math.min(50, Math.max(0.2, Number(args.sl) || 2)) };
+      minApr: Math.min(200, Math.max(1, Number(args.minApr) || 15)), tp: Math.min(50, Math.max(0.2, Number(args.tp) || DEFAULT_CFG.tp)), sl: Math.min(50, Math.max(0.2, Number(args.sl) || DEFAULT_CFG.sl)),
+      maxLoss: Math.min(5000, Math.max(10, Number(args.maxLoss) || DEFAULT_CFG.maxLoss)) };
+    if (!cfg.running && args.closeTrades) return { ...(await stopAgent(owner, await account(owner), src, "stopped", cfg)), firstTick: null };
     const receipt = await record({ t: "cfg", o: owner, cfg, src });
     const first = cfg.running ? await tick(owner, "agent", { ...(await account(owner)), cfg }).catch((e) => ({ error: e.message })) : null;
     return { cfg, receipt, firstTick: first };
   }
-  if (action === "tick") return tick(owner, src);
+  if (action === "tick") {
+    const seen = {};
+    for (const [id, v] of Object.entries(args.peaks || {}).slice(0, 20)) if (/^[0-9a-f]{8}$/.test(id) && Number.isFinite(Number(v))) seen[id] = Math.max(-100, Math.min(100, Number(v)));
+    return tick(owner, src, undefined, seen);
+  }
   throw new Error("Unknown action.");
 }
 
@@ -274,8 +384,10 @@ export async function tickRunning(limit = 4) {
   const out = [];
   for (const owner of owners) {
     const book = fold(entries, owner);
-    if (!book.cfg.running) continue;
-    if (out.length >= limit) break;
+    const byId = new Map(book.trades.map((t) => [t.id, t]));
+    const receipts = await issueReceipts(owner, book.sessions.map((s) => summarize(s, byId))).catch(() => 0);
+    if (receipts) out.push({ owner, receipts });
+    if (!book.cfg.running || out.length >= limit) continue;
     out.push({ owner, ...(await tick(owner, "agent").catch((e) => ({ error: e.message }))) });
   }
   return out;
@@ -290,6 +402,7 @@ export default async function handler(req, res) {
     if (!owner) return res.status(401).json({ error: "Sign in to open your Terminal." });
     if (req.method === "GET") {
       const state = await account(owner);
+      await issueReceipts(owner, state.sessions).catch(() => 0);
       return res.json({ ...state, mcpUrl: keyOwner ? null : "https://" + req.headers.host + "/api/mcp?key=" + mcpKeyFor(owner) });
     }
     if (req.method !== "POST") return res.status(405).json({ error: "Use GET or POST." });
