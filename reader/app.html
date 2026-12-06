@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head>{{head}}<title>Terminal · PerpWake</title>
+<meta name="description" content="Run a funding agent on Hedera testnet: start it, trade by hand or with your own AI, and watch every trade's PnL live.">
+<link rel="stylesheet" href="./assets/app.css">
+</head><body class="tx-page">{{nav}}
+<main id="main" class="tx-wrap">
+  <section id="txGate" class="tx-gate" hidden>
+    <p class="tx-kicker"><span></span> Hedera testnet</p>
+    <h1>Your agent.<br>Live on Hedera.</h1>
+    <ol class="tx-steps"><li><b>01</b>Sign in</li><li><b>02</b>Start your agent</li><li><b>03</b>Watch every trade settle on Hedera</li></ol>
+    <a class="tx-btn tx-primary" id="txSignIn" href="./dashboard.html#vault">Sign in to start</a>
+    <p class="tx-fine">Testnet · $10,000 paper balance · no deposit</p>
+  </section>
+  <p id="txLoading" class="tx-loading">Opening your Terminal…</p>
+
+  <div id="txApp" hidden>
+    <header class="tx-top">
+      <div class="tx-kpi"><span>Equity</span><strong id="kEquity">–</strong></div>
+      <div class="tx-kpi"><span>Total PnL</span><strong id="kPnl">–</strong></div>
+      <div class="tx-kpi"><span>Open trades</span><strong id="kOpen">–</strong></div>
+      <div class="tx-kpi"><span>Agent</span><strong id="kAgent">–</strong></div>
+      <div class="tx-kpi tx-net"><span>Network</span><strong>Hedera testnet</strong><a id="kTopic" target="_blank" rel="noopener noreferrer" hidden>All records ↗</a></div>
+    </header>
+
+    <div class="tx-grid">
+      <aside class="tx-side">
+        <section class="tx-card" data-card="agent">
+          <header><h2>Agent</h2><button type="button" class="tx-min" aria-label="Minimize">–</button></header>
+          <form id="agentForm" class="tx-body">
+            <label>Strategy<select name="strategy"><option value="harvest">Funding harvest · trades the coin paying most funding</option><option value="carry">Hedged carry · short high, long low funding</option></select></label>
+            <div class="tx-row"><label>Size per trade ($)<input name="size" type="number" min="50" max="5000" step="50"></label><label>Max open<input name="maxOpen" type="number" min="1" max="8"></label></div>
+            <div class="tx-row"><label>Min funding (%/yr)<input name="minApr" type="number" min="1" max="200"></label><label>Take profit (%)<input name="tp" type="number" min="0.2" max="50" step="0.1"></label></div>
+            <div class="tx-row"><label>Stop loss (%)<input name="sl" type="number" min="0.2" max="50" step="0.1"></label><span></span></div>
+            <button type="submit" id="agentBtn" class="tx-btn tx-primary">Start agent</button>
+            <p id="agentNote" class="tx-note" role="status"></p>
+          </form>
+        </section>
+
+        <section class="tx-card" data-card="order">
+          <header><h2>Trade</h2><button type="button" class="tx-min" aria-label="Minimize">–</button></header>
+          <form id="orderForm" class="tx-body">
+            <div class="tx-row"><label>Market<select name="coin"></select></label><label>Size ($)<input name="size" type="number" value="500" min="10" max="5000" step="10"></label></div>
+            <div class="tx-seg"><button type="button" data-side="long" aria-pressed="true">Long</button><button type="button" data-side="short" aria-pressed="false">Short</button></div>
+            <p class="tx-quote" id="orderQuote"></p>
+            <button type="submit" class="tx-btn" id="orderBtn">Place testnet order</button>
+            <p id="orderNote" class="tx-note" role="status"></p>
+          </form>
+        </section>
+
+        <section class="tx-card" data-card="ai">
+          <header><h2>Your AI agent</h2><button type="button" class="tx-min" aria-label="Minimize">–</button></header>
+          <div class="tx-body">
+            <p class="tx-fine">Add this link in Claude → Settings → Connectors. Your AI can then read and trade this account.</p>
+            <div class="tx-copy"><code id="mcpUrl">…</code><button type="button" id="mcpCopy">Copy</button></div>
+            <p class="tx-fine">Try: “Use PerpWake to open a $300 ETH short, then show my PnL.”</p>
+          </div>
+        </section>
+      </aside>
+
+      <div class="tx-main">
+        <section class="tx-card" data-card="chart">
+          <header><h2>Equity · live</h2><span id="chartLabel" class="tx-chip"></span><button type="button" class="tx-min" aria-label="Minimize">–</button></header>
+          <div class="tx-body"><canvas id="equityChart" aria-label="Live equity chart"></canvas></div>
+        </section>
+        <section class="tx-card" data-card="open">
+          <header><h2>Open trades</h2><button type="button" id="closeAll" class="tx-link" hidden>Close all</button><button type="button" class="tx-min" aria-label="Minimize">–</button></header>
+          <div class="tx-body" id="openTrades"></div>
+        </section>
+        <section class="tx-card" data-card="ideas">
+          <header><h2>Agent's next ideas</h2><button type="button" class="tx-min" aria-label="Minimize">–</button></header>
+          <div class="tx-body" id="ideas"></div>
+        </section>
+        <section class="tx-card" data-card="tx">
+          <header><h2>Hedera transactions</h2><button type="button" class="tx-min" aria-label="Minimize">–</button></header>
+          <div class="tx-body"><ol id="txFeed" class="tx-feed"></ol></div>
+        </section>
+        <section class="tx-card" data-card="closed">
+          <header><h2>Closed trades</h2><button type="button" class="tx-min" aria-label="Minimize">–</button></header>
+          <div class="tx-body" id="closedTrades"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>{{footer}}
+<script type="module" src="./assets/app.js"></script>
+</body></html>
