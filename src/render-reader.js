@@ -15,15 +15,21 @@ const navItems = [
   ["dashboard.html","./dashboard.html","Terminal"],
   ["terminal.html", "./terminal.html", "Dashboard"],
   ["profile","./dashboard.html#profile","Profile"],
+  ["agent.html","./agent.html","Hedera"],
 ];
 const head =
-  '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f8f8f4"><link rel="icon" href="./assets/favicon.svg" type="image/svg+xml"><link rel="preload" href="./assets/dm.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="./reader.css"><script src="./assets/theme.js"></script>';
+  '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#151b1b"><link rel="icon" href="./assets/favicon.svg" type="image/svg+xml"><link rel="preload" href="./assets/dm.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="./assets/archivo-wdth.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="./reader.css"><script src="./assets/theme.js"></script>';
 const footer =
-  '<footer><div class="wrap foot">' +
+  '<footer><div class="wrap foot"><div>' +
   brand +
-  '<span>Perpetual markets</span><a href="' +
+  '<p class="foot-about">An AI agent that farms funding fees and catches price gaps across perpetual DEXs, with Hedera as its home for treasury, spot hedges and public receipts.</p></div>' +
+  '<div class="foot-col"><b>Product</b><a href="./dashboard.html#watch">Terminal</a><a href="./terminal.html">Dashboard</a><a href="./dashboard.html#profile">Profile</a><a href="./agent.html">Hedera proof</a></div>' +
+  '<div class="foot-col"><b>Venues</b><span>Hyperliquid</span><span>Lighter</span><span>Pacifica</span><span>Variational</span></div>' +
+  '<div class="foot-col"><b>Build</b><a href="' +
   source +
-  '">GitHub ↗</a></div></footer>';
+  '">GitHub ↗</a><a href="https://ethglobal.com/events/agenticmarkets">ETHGlobal Agentic Markets ↗</a><span>Hedera · Uniswap · ENS</span></div>' +
+  '<p class="foot-word" aria-hidden="true">PerpWake</p>' +
+  '<div class="foot-base"><span>© 2026 PerpWake</span><span>Research software · not financial advice</span></div></div></footer>';
 
 export function renderPage(template, filename, recordings) {
   const nav = navItems
@@ -41,6 +47,7 @@ export function renderPage(template, filename, recordings) {
   const header =
     '<a class="skip" href="#main">Skip to content</a><header><div class="wrap nav">' +
     brand +
+    '<span class="nav-clock" aria-hidden="true">HEDERA · LIVE<b data-clock>--:-- UTC</b></span>' +
     '<nav aria-label="Primary">' +
     nav +
     '</nav><button type="button" id="appearance" aria-label="Dark mode" aria-pressed="false">☼ Light</button>' +
@@ -127,5 +134,5 @@ export function renderPage(template, filename, recordings) {
     metrics,
     recordings: archive,
   };
-  return template.replace("</head>", '<link rel="stylesheet" href="./assets/appearance.css"><link rel="stylesheet" href="./assets/demo.css"></head>').replace(/{{(\w+)}}/g, (_, key) => fields[key]);
+  return template.replace("</head>", '<link rel="stylesheet" href="./assets/appearance.css"><link rel="stylesheet" href="./assets/demo.css"><link rel="stylesheet" href="./assets/wake-theme.css"></head>').replace(/{{(\w+)}}/g, (_, key) => fields[key]);
 }
