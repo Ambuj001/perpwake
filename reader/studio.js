@@ -1,3 +1,4 @@
+import { initWatchMeter } from "./assets/watch-meter.js";
 import { initLaunch } from "./launch.js";
 import { profiles, drawPortrait } from "./studio-profiles.js";
 
@@ -135,7 +136,7 @@ export function initStudio({
   const provider = () => read().provider || "codex";
   const connected = () => Boolean(token && installed.includes(provider()));
   async function pairCode(code) {
-    if (!code) throw Error("Enter the code from npm run agent:connect.");
+    if (!code) throw Error("Enter the code from npm run agent:local.");
     const scope=key();
     const owner=getOwner()?.toLowerCase();
     if(!owner){openWallet();throw Error("Sign in with email or wallet first.");}
@@ -152,6 +153,10 @@ export function initStudio({
     launch.linkedAccounts(owner,access);
     token=code;installed=result.providers;pairText="Connector paired.";render();
   }
+  const refreshMeter = initWatchMeter({
+    connection: () => identity?.owner === getOwner()?.toLowerCase() ? token : "",
+    request: (action, code, strategy) => call("/meter/" + action, code, {strategy}, AbortSignal.timeout(12000)),
+  });
   const launch=initLaunch({
     profiles,selected:()=>selected,selectProfile:i=>$("roster").children[i].click(),owner:getOwner,
     wallet:openWallet,sign,getPlan,savePlan,harness:provider,setHarness(value){write({provider:value});render();},
@@ -176,6 +181,7 @@ export function initStudio({
     notice = "";
   }
   function render() {
+    refreshMeter();
     const p = profiles[selected],
       memory = read(),
       plan = getPlan(p);
@@ -298,6 +304,7 @@ export function initStudio({
   async function sessionRequest(action) {
     if (!token || (action === "start" && !connected())) {
       location.hash="profile";
+      document.querySelector("#profileTabs [data-view=watch]").click();
       $("pairCode").focus();
       return;
     }
@@ -493,6 +500,10 @@ export function initStudio({
       }
     }catch(e){if(key()===scope)$("hcsStatus").textContent=e.message;}
   };
+  $("copyInstall").onclick=async()=>{
+    try{await navigator.clipboard.writeText($("connectorInstall").textContent);$("pairState").textContent="Setup command copied.";}
+    catch{$("pairState").textContent="Select and copy the setup command above.";}
+  };
   $("copyConnector").onclick=async()=>{
     try{await navigator.clipboard.writeText($("connectorCommand").textContent);$("pairState").textContent="Command copied.";}
     catch{$("pairState").textContent="Select and copy the start command above.";}
@@ -517,6 +528,7 @@ export function initStudio({
   $("configureAgent").onclick = () => ["relay","vector"].includes(profiles[selected].id)?launch.open():configure(profiles[selected]);
   $("chatConnection").onclick = () => {
     location.hash="profile";
+    document.querySelector("#profileTabs [data-view=local]").click();
     $("provider").focus();
   };
   $("disconnectHarness").onclick = () => {
@@ -535,19 +547,18 @@ export function initStudio({
     if (!code) {
       $("pairState").textContent =
         "Enter the code printed by the local connector.";
+      document.querySelector("#profileTabs [data-view=watch]").click();
       $("pairCode").focus();
       return;
     }
     const controller = (pairing = new AbortController());
-    pairText = "Checking installed harnesses…";
+    pairText = "Waiting for your owner signature…";
     render();
     try {
       await pairCode(code);
       if(controller.signal.aborted)return;
       $("pairCode").value = "";
-      pairText = connected()
-        ? "Paired. Send a message to check model access."
-        : "Selected connection is unavailable. Check the endpoint settings or CLI installation.";
+      pairText = "Terminal paired. Choose a strategy to watch.";
     } catch (e) {
       if (!controller.signal.aborted) {
         identity=null;
@@ -579,6 +590,7 @@ export function initStudio({
       location.hash="profile";
       $("pairState").textContent =
         "Pair your chosen harness to send this message.";
+      document.querySelector("#profileTabs [data-view=watch]").click();
       $("pairCode").focus();
       return;
     }

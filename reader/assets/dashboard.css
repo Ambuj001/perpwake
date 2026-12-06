@@ -166,3 +166,20 @@
 #depositGuide .deposit-group li{display:flex;flex-direction:column}
 #depositGuide .deposit-group small,#depositGuide .deposit-group p{opacity:.75;font-size:.8rem;margin:.25rem 0 0}
 #depositGuide .deposit-warning{font-size:.8rem;border-left:3px solid #d97706;padding-left:.5rem}
+
+#profile .watch-panel{gap:.9rem;border-top:4px solid var(--accent,#5074df)}
+.watch-panel header small,.watch-facts dt,.watch-reading>span{font-size:.8rem;color:var(--muted,currentColor)}
+.watch-pair{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.55rem .75rem;align-items:center;padding-bottom:1rem;border-bottom:1px solid var(--line)}
+.watch-pair details,.watch-pair p,.watch-pair label,.watch-pair a{grid-column:1/-1}
+.watch-pair summary{cursor:pointer}.watch-pair pre{overflow-wrap:anywhere}
+.watch-panel[data-paired=true] .watch-pair>:not(#pairState):not(#disconnectHarness){display:none}
+.watch-panel[data-paired=true] #pairState{grid-column:1;grid-row:1}
+.watch-panel[data-paired=true] #disconnectHarness{grid-column:2;grid-row:1}
+.watch-reading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.35rem .75rem;align-items:center;padding:1rem;border-radius:12px;background:color-mix(in srgb,#597aef 9%,var(--surface,Canvas))}
+.watch-reading>span{grid-column:1/-1}.watch-reading strong{font-size:clamp(1.5rem,3.5vw,2.6rem);line-height:1.12;font-variant-numeric:tabular-nums}.watch-reading output{font-size:.82rem;font-weight:650}
+.watch-facts{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem}.watch-facts dd{margin:.25rem 0 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#watchReason:empty{display:none}#watchReason{font-size:.82rem}
+@media(max-width:720px){#profile .watch-panel{order:-2}}
+@media(max-width:440px){.watch-pair{grid-template-columns:minmax(0,1fr)}.watch-reading{grid-template-columns:1fr}.watch-panel[data-paired=true] #disconnectHarness{grid-column:1;grid-row:auto}}
+.watch-breakdown{max-width:100%;overflow-x:auto}.watch-breakdown table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.watch-breakdown th,.watch-breakdown td{padding:.45rem .2rem;border-bottom:1px solid var(--line);text-align:end;font-size:.8rem}.watch-breakdown th:first-child{text-align:start}
+#watchDetail summary{cursor:pointer;font-weight:600}#profile #watchNote{margin-top:.5rem;font-size:.8rem}
