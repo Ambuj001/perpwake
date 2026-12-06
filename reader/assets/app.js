@@ -7,7 +7,9 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const age = (ms) => { const s = Math.max(0, Math.round((Date.now() - ms) / 1000)); return s < 90 ? s + "s" : s < 5400 ? Math.round(s / 60) + "m" : (s / 3600).toFixed(1) + "h"; };
 const VENUE = { hl: "Hyperliquid", lt: "Lighter", pc: "Pacifica", vr: "Variational" };
 const BY = { web: "You", agent: "Agent", mcp: "Your AI", system: "PerpWake" };
-const STRAT = { harvest: "Funding harvest", carry: "Hedged carry" };
+const STRAT = { carry: "Two-Sided Funding", harvest: "One-Sided Funding" };
+const RULES = { carry: "Same size short + long on two exchanges · price moves cancel · exits when the funding gap closes",
+  harvest: "One exchange, side that receives funding · locks profit once a trade is up 0.2% · sizes by signal" };
 const WHY = { "grab-profit": "profit grabbed", protect: "protected", "take-profit": "take profit", "stop-loss": "stop loss", "funding-faded": "funding faded", "spread-faded": "spread faded",
   "close-all": "close all", manual: "manual", "ai-agent": "your AI", stopped: "agent stopped", "loss-limit": "loss limit" };
 const dur = (min) => (min < 60 ? Math.max(1, Math.round(min)) + "m" : (min / 60).toFixed(1) + "h");
@@ -69,8 +71,8 @@ function renderLive() {
     const pct = (p.total / t.size) * 100;
     const { peak } = track(t, p);
     const armed = t.src === "agent" && peak >= (state.grab?.arm ?? 0.2);
-    const market = t.kind === "carry" ? `${esc(t.coin)} <em>pair</em>` : `${esc(t.coin)} <em class="${t.side}">${t.side}</em>`;
-    const detail = t.kind === "carry" ? `short ${VENUE[t.venues?.[0]] || ""} · long ${VENUE[t.venues?.[1]] || ""}` : `entry ${px(t.entry)} → ${px(p.mark)}`;
+    const market = t.kind === "carry" ? `${esc(t.coin)} <em>2-sided</em>` : `${esc(t.coin)} <em class="${t.side}">${t.side}</em>`;
+    const detail = t.kind === "carry" ? `short ${VENUE[t.venues?.[0]] || ""} · long ${VENUE[t.venues?.[1]] || ""} · gap ${Number(t.entryApr).toFixed(1)}% → ${Number.isFinite(t.apr) ? t.apr.toFixed(1) : "–"}%/yr` : `entry ${px(t.entry)} → ${px(p.mark)}`;
     const tx = t.openTx?.txUrl ? `<a href="${esc(t.openTx.txUrl)}" target="_blank" rel="noopener noreferrer">tx ↗</a>` : '<span class="tx-wait">recording…</span>';
     return `<tr><td><b>${market}</b><small>${detail}</small></td><td class="n">${usd.format(t.size)}</td>
       <td class="n ${p.total >= 0 ? "pos" : "neg"}"><b>${signed(p.total)}</b><small>${pct >= 0 ? "+" : ""}${pct.toFixed(2)}% · funding ${signed(p.funding)}</small>${armed ? `<small class="tx-trail">profit lock on · best ${pct2(peak)}</small>` : ""}</td>
@@ -93,7 +95,7 @@ function renderLive() {
 
 function renderState() {
   const cfg = state.cfg;
-  $("kAgent").textContent = cfg.running ? "Running · " + (cfg.strategy === "carry" ? "carry" : "harvest") : "Stopped";
+  $("kAgent").textContent = cfg.running ? "Running · " + (cfg.strategy === "carry" ? "2-sided" : "1-sided") : "Stopped";
   $("kAgent").className = cfg.running ? "pos" : "";
   if (state.topicUrl) { $("kTopic").href = state.topicUrl; $("kTopic").hidden = false; }
   const f = $("agentForm");
@@ -101,17 +103,25 @@ function renderState() {
   $("agentBtn").textContent = cfg.running ? "Stop & close trades" : "Start agent";
   $("agentBtn").classList.toggle("tx-stop", cfg.running);
   $("pauseBtn").hidden = !cfg.running;
-  $("agentRules").textContent = `Locks profit once a trade is up ${state.grab?.arm ?? 0.2}% · sizes by signal · stops itself at −${usd.format(cfg.maxLoss ?? 150)}`;
+  showRules();
   const sel = $("orderForm").coin;
   if (!sel.options.length) sel.innerHTML = state.coins.map((c) => `<option>${c}</option>`).join("");
   if (state.mcpUrl) $("mcpUrl").textContent = state.mcpUrl;
 
-  $("ideas").innerHTML = state.ideas.length ? `<ul class="tx-ideas">${state.ideas.map((a, i) => `<li><b>${esc(a.coin)}</b><span>${a.kind === "carry" ? "hedged pair" : esc(a.side)}</span><small>${esc(a.why)}</small><button type="button" data-idea="${i}">Open</button></li>`).join("")}</ul>`
+  renderIdeas();
+  renderRest();
+}
+function currentIdeas() { const k = $("agentForm").strategy.value; return state.ideasBy?.[k] || state.ideas || []; }
+function renderIdeas() {
+  const ideas = currentIdeas();
+  $("ideas").innerHTML = ideas.length ? `<ul class="tx-ideas">${ideas.map((a, i) => `<li><b>${esc(a.coin)}</b><span>${a.kind === "carry" ? "2-sided" : esc(a.side)}</span><small>${esc(a.why)}</small><button type="button" data-idea="${i}">Open</button></li>`).join("")}</ul>`
     : `<p class="tx-empty">Nothing clears your rules right now. Lower “Min funding” to see more.</p>`;
+}
+function renderRest() {
 
   const closed = state.trades.filter((t) => t.status === "closed").slice(0, 30);
   $("closedTrades").innerHTML = closed.length ? `<table class="tx-table"><thead><tr><th>Market</th><th class="n">Size</th><th class="n">PnL</th><th>Why</th><th>Records</th></tr></thead><tbody>${closed.map((t) =>
-    `<tr><td><b>${esc(t.coin)} <em class="${t.side || ""}">${t.kind === "carry" ? "pair" : esc(t.side)}</em></b><small>${BY[t.src] || ""}${t.sid ? " · session #" + t.sid : ""}</small></td><td class="n">${usd.format(t.size)}</td><td class="n ${t.pnl >= 0 ? "pos" : "neg"}"><b>${signed(t.pnl)}</b></td><td><small>${esc(WHY[t.reason] || t.reason)} · ${BY[t.closedBy] || ""}</small></td><td>${t.openTx ? `<a href="${esc(t.openTx.txUrl)}" target="_blank" rel="noopener noreferrer">open ↗</a> ` : ""}${t.closeTx ? `<a href="${esc(t.closeTx.txUrl)}" target="_blank" rel="noopener noreferrer">close ↗</a>` : ""}</td></tr>`).join("")}</tbody></table>`
+    `<tr><td><b>${esc(t.coin)} <em class="${t.side || ""}">${t.kind === "carry" ? "2-sided" : esc(t.side)}</em></b><small>${BY[t.src] || ""}${t.sid ? " · session #" + t.sid : ""}</small></td><td class="n">${usd.format(t.size)}</td><td class="n ${t.pnl >= 0 ? "pos" : "neg"}"><b>${signed(t.pnl)}</b></td><td><small>${esc(WHY[t.reason] || t.reason)} · ${BY[t.closedBy] || ""}</small></td><td>${t.openTx ? `<a href="${esc(t.openTx.txUrl)}" target="_blank" rel="noopener noreferrer">open ↗</a> ` : ""}${t.closeTx ? `<a href="${esc(t.closeTx.txUrl)}" target="_blank" rel="noopener noreferrer">close ↗</a>` : ""}</td></tr>`).join("")}</tbody></table>`
     : `<p class="tx-empty">Closed trades and their realized PnL appear here.</p>`;
 
   const label = (e) => e.type === "open" ? `Open ${esc(e.coin)} ${e.kind === "carry" ? "pair" : esc(e.side)}`
@@ -131,7 +141,7 @@ const chip = (s) => s.status === "running" ? '<span class="tx-st live">Live</spa
   : s.receipt && !s.receipt.pending ? '<span class="tx-st ok">Receipt ✓</span>' : '<span class="tx-st">Recording…</span>';
 function renderSessions() {
   const list = state.sessions || [];
-  $("agentTotals").innerHTML = ["harvest", "carry"].map((k) => {
+  $("agentTotals").innerHTML = ["carry", "harvest"].map((k) => {
     const xs = list.filter((s) => s.strategy === k), sum = xs.reduce((a, s) => a + s.total, 0), closed = xs.reduce((a, s) => a + s.closed, 0), wins = xs.reduce((a, s) => a + s.wins, 0);
     return `<div><span>${STRAT[k]} agent</span><strong class="${sum >= 0 ? "pos" : "neg"}">${signed(sum)}</strong><small>${xs.length} session${xs.length === 1 ? "" : "s"} · ${xs.reduce((a, s) => a + s.trades, 0)} trades${closed ? " · win " + Math.round((wins / closed) * 100) + "%" : ""}</small></div>`;
   }).join("");
@@ -158,7 +168,7 @@ function openReceipt(sid, refresh) {
   const c = s.cfg || {};
   const title = s.status === "complete" ? "Session receipt" : s.status === "closing" ? "Session · closing" : "Session · live";
   const why = { stopped: "stopped", "loss-limit": "loss limit hit", switched: "strategy switched" }[s.stopWhy];
-  const rows = s.tradeList.map((t) => `<tr><td><b>${esc(t.coin)} <em class="${t.side || ""}">${t.kind === "carry" ? "pair" : esc(t.side)}</em></b></td><td class="n">${usd.format(t.size)}</td>
+  const rows = s.tradeList.map((t) => `<tr><td><b>${esc(t.coin)} <em class="${t.side || ""}">${t.kind === "carry" ? "2-sided" : esc(t.side)}</em></b></td><td class="n">${usd.format(t.size)}</td>
     <td><small>${px(t.entry)} → ${t.exit ? px(t.exit) : "–"}</small></td><td class="n ${t.pnl >= 0 ? "pos" : "neg"}"><b>${signed(t.pnl)}</b></td>
     <td><small>${t.status === "open" ? "open" : esc(WHY[t.reason] || t.reason || "")}</small></td><td>${L(t.openTx, "open")} ${L(t.closeTx, "close")}</td></tr>`).join("");
   $("rcptBody").innerHTML = `
@@ -175,6 +185,10 @@ function openReceipt(sid, refresh) {
     <div class="rc-foot"><button type="button" class="tx-btn" data-rc-print>Print / save PDF</button><button type="button" class="tx-btn tx-ghost" data-rc-close>Close</button></div>`;
   $("rcptModal").dataset.sid = s.sid;
   if (!refresh) { $("rcptModal").hidden = false; $("rcptToast").hidden = true; $("rcptModal").querySelector("[data-rc-close]").focus(); }
+}
+function showRules() {
+  const f = $("agentForm"), k = f.strategy.value || state?.cfg.strategy || "carry";
+  $("agentRules").textContent = `${RULES[k] || ""} · stops itself at −${usd.format(Number(f.maxLoss.value) || state?.cfg.maxLoss || 150)}`;
 }
 function closeReceipt() { $("rcptModal").hidden = true; delete $("rcptModal").dataset.sid; }
 
@@ -257,7 +271,7 @@ document.querySelectorAll(".tx-seg [data-side]").forEach((b) => b.addEventListen
   side = b.dataset.side; document.querySelectorAll(".tx-seg [data-side]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
   $("orderBtn").textContent = `Place testnet ${side}`; $("orderBtn").className = "tx-btn " + (side === "long" ? "tx-long" : "tx-short");
 }));
-$("agentForm").addEventListener("input", (e) => { e.currentTarget.dataset.touched = "1"; });
+$("agentForm").addEventListener("input", (e) => { e.currentTarget.dataset.touched = "1"; showRules(); if (state) renderIdeas(); });
 async function setAgent(running, closeTrades) {
   const f = $("agentForm");
   $("agentBtn").disabled = true; $("pauseBtn").disabled = true;
@@ -290,7 +304,7 @@ document.addEventListener("click", async (e) => {
   }
   const idea = e.target.closest("[data-idea]");
   if (idea) {
-    const a = state.ideas[Number(idea.dataset.idea)]; idea.disabled = true;
+    const a = currentIdeas()[Number(idea.dataset.idea)]; idea.disabled = true;
     try { const r = await api({ action: "open", coin: a.coin, side: a.side, kind: a.kind, size: state.cfg.size });
       pending.set(r.trade.id, { ...r.trade, apr: r.trade.entryApr }); $("orderNote").innerHTML = `Opened ${esc(a.coin)}.` + txLink(r.receipt); renderLive(); setTimeout(load, 5000);
     } catch (err) { $("orderNote").textContent = err.message; idea.disabled = false; }
