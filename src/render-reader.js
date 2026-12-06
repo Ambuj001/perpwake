@@ -127,5 +127,5 @@ export function renderPage(template, filename, recordings) {
     metrics,
     recordings: archive,
   };
-  return template.replace("</head>", '<link rel="stylesheet" href="./assets/appearance.css"></head>').replace(/{{(\w+)}}/g, (_, key) => fields[key]);
+  return template.replace("</head>", '<link rel="stylesheet" href="./assets/appearance.css"><link rel="stylesheet" href="./assets/demo.css"></head>').replace(/{{(\w+)}}/g, (_, key) => fields[key]);
 }
