@@ -25,4 +25,19 @@
     <h2>Published decisions</h2>
     <ol id="report"></ol>
   </section>
-</main>{{footer}}<script type="module" src="./assets/discover-agent.js"></script></body></html>
+  <section class="demo-proof-card" aria-labelledby="ensCheck">
+    <h2 id="ensCheck">Discover an agent by ENS name</h2>
+    <p>Look up live Sepolia ENS records. No wallet required.</p>
+    <form id="ensLookup">
+      <label>ENS name<input name="name" placeholder="your-agent.eth" required maxlength="255" autocomplete="off"></label>
+      <button class="button primary">Resolve name</button>
+    </form>
+    <p id="ensStatus" role="status"></p>
+    <div id="ensResult" hidden>
+      <p id="ensContext"></p>
+      <p id="ensBlock" class="demo-snapshot"></p>
+      <p>Endpoint published by the ENS name manager:</p>
+      <a id="ensEndpoint" class="text-link" target="_blank" rel="noopener noreferrer"></a>
+    </div>
+  </section>
+</main>{{footer}}<script type="module" src="./assets/discover-agent.js"></script><script type="module" src="./assets/ens-agent.js"></script></body></html>
