@@ -21,15 +21,25 @@ function modelUrl(base) {
   return url;
 }
 
+export function treasuryModelProvider({
+  base = process.env.PERPWAKE_MODEL_BASE_URL,
+  model = process.env.PERPWAKE_MODEL,
+  bedrockAvailable = bedrockConfigured,
+} = {}) {
+  if (base) return model ? 'compatible' : null;
+  return bedrockAvailable() ? 'bedrock' : null;
+}
+
 export async function decideRefill(payer, {
   prepare = prepareRefill, transport = fetch, clock = Date.now, base = process.env.PERPWAKE_MODEL_BASE_URL,
   model = process.env.PERPWAKE_MODEL, apiKey = process.env.PERPWAKE_MODEL_API_KEY,
+  bedrockAvailable = bedrockConfigured, runBedrock = askBedrock,
 } = {}) {
   const draft = await prepare(payer);
   if (draft.status !== 'UNSIGNED') return draft;
-  const useBedrock = !base && bedrockConfigured();
-  if(useBedrock) model = process.env.PERPWAKE_BEDROCK_MODEL_ID || 'global.amazon.ergo-1.0';
-  if ((!base && !useBedrock) || !model) return { status: 'HOLD', reason: 'MODEL_REQUIRED' };
+  const provider = treasuryModelProvider({ base, model, bedrockAvailable });
+  if (!provider) return { status: 'HOLD', reason: 'MODEL_REQUIRED' };
+  if (provider === 'bedrock') model = process.env.PERPWAKE_BEDROCK_MODEL_ID || 'global.amazon.ergo-1.0';
   const isSwap = draft.decision.action === 'PROPOSE_SWAP_AND_UNWRAP';
   const input = {
     action: draft.decision.action, reserveTinybar: draft.reserveBeforeTinybar, floorTinybar: String(budget.floor),
@@ -44,14 +54,18 @@ export async function decideRefill(payer, {
   // Leave the operator time to review a 60-second SDK transaction.
   const deadline = Math.min(draft.decision.expiryMs, draft.reviewByMs);
   if (!Number.isFinite(deadline) || start + 15000 >= deadline) return hold('REFRESH_QUOTE');
+  const timeoutMs = Math.min(8000, Math.floor(deadline - start - 15000));
+  if (timeoutMs <= 0) return hold('REFRESH_QUOTE');
+  const signal = AbortSignal.timeout(timeoutMs);
   try {
     let answer;
-    if (useBedrock) answer = await askBedrock(instructions, input);
+    if (provider === 'bedrock') answer = await runBedrock(instructions, input, signal);
     else {
-      const response = await transport(modelUrl(base), {method:'POST', redirect:'error', signal:AbortSignal.timeout(8000),
+      const response = await transport(modelUrl(base), {method:'POST', redirect:'error', signal,
         headers:{'Content-Type':'application/json', ...(apiKey ? {Authorization:'Bearer '+apiKey} : {})},
         body:JSON.stringify({model, temperature:0, max_tokens:160, response_format:{type:'json_object'},
           messages:[{role:'system',content:instructions},{role:'user',content:JSON.stringify(input)}]})});
+      if ([401, 403].includes(response.status)) return hold('MODEL_ACCESS_DENIED');
       if (!response.ok) return hold('MODEL_UNAVAILABLE');
       answer = (await response.json()).choices?.[0]?.message?.content;
     }
@@ -64,8 +78,8 @@ export async function decideRefill(payer, {
     if (clock() + 15000 >= deadline) return hold('REFRESH_QUOTE');
     if (choice.action === 'HOLD') return hold('MODEL_DECLINED');
     return { status: 'READY_FOR_OWNER_REVIEW', trace, draft };
-  } catch {
-    return hold('MODEL_UNAVAILABLE');
+  } catch (error) {
+    return hold(error?.message === 'MODEL_ACCESS_DENIED' ? 'MODEL_ACCESS_DENIED' : 'MODEL_UNAVAILABLE');
   }
 }
 
