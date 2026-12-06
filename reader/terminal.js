@@ -1,3 +1,4 @@
+import { QUOTE_DISPLAY_MS, quoteAge } from "./assets/quote-display.js";
 import {marketLogo,venueLogo} from "./assets/market-logo.js";
 
 import { pixelWake } from "./assets/pixel-wake.js";
@@ -136,7 +137,7 @@ function calculatePair() {
     fmt(gross - fees - h, 3);
 }
 let liveStream,
-  liveTimer, frameRequest, lastChartSecond,
+  liveTimer, lastChartSecond,
   liveRows = [],
   livePacket,
   liveGeneration = 0;
@@ -145,8 +146,7 @@ function stopLive() {
   liveStream?.close();
   liveStream = null;
   clearInterval(liveTimer);
-  cancelAnimationFrame(frameRequest);
-  frameRequest = lastChartSecond = undefined;
+  lastChartSecond = undefined;
   liveTimer = null;
   livePacket = null;
   liveRows = [];
@@ -181,7 +181,7 @@ function liveFrame() {
       valid ? fmt(q.bidSize, 4) : "—",
       valid ? fmt(q.ask, 6) : "—",
       valid ? fmt(q.askSize, 4) : "—",
-      age == null ? "—" : fmt(age, 0) + " ms",
+      age == null ? "—" : quoteAge(age),
     ];
   });
   if (liveRows.at(-1)?.[0] === row[0]) liveRows.pop();
@@ -221,13 +221,12 @@ function startLive() {
     } catch {
       livePacket = null;
     }
-    if (!frameRequest) frameRequest = requestAnimationFrame(() => { frameRequest = undefined; liveFrame(); });
   };
   liveStream.onerror = () => {
     livePacket = null;
   };
   liveFrame();
-  liveTimer = setInterval(liveFrame, 250);
+  liveTimer = setInterval(() => { if (!document.hidden) liveFrame(); }, QUOTE_DISPLAY_MS);
 }
 let stopTape, stopRiskDesk;
 function startWalletTape() {

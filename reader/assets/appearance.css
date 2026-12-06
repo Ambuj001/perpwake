@@ -677,3 +677,10 @@ thead th,
 #vault #changeWallet,#vault #leaveQR {padding:6px 12px;min-height:32px;font-size:.8rem}
 #vault #transaction {overflow-wrap:anywhere}
 #vault #copyVault {background:transparent;color:var(--action);padding:0;border:0;font-size:.82rem;min-height:28px}
+
+.route-board .route-empty {display:grid;align-content:center;min-height:132px;margin:0;color:var(--muted)}
+.route-board .market-empty {color:var(--muted);text-align:left;padding-block:1rem}
+.venue-depth-body td:nth-child(n+3), #liveQuotes td:nth-child(n+3), #pairedBooks span {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

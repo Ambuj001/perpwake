@@ -1,3 +1,4 @@
+import { QUOTE_DISPLAY_MS } from "./quote-display.js";
 const names = ["Aster", "Lighter"];
 const colors = ["#3064df", "#169778"];
 const price = new Intl.NumberFormat("en", {maximumFractionDigits:2});
@@ -5,12 +6,13 @@ export function createMonitor(desk) {
   const status = desk.querySelector("#bookStatus");
   const rows = desk.querySelector("#pairedBooks");
   const canvas = desk.querySelector("canvas");
-  let source, history = [], last = 0, watchdog;
+  let source, history = [], last = 0, snapshot, watchdog;
   function clear(message) {
     status.textContent = message;
-    rows.replaceChildren();
+    snapshot = undefined;
+    paintRows(names.map(() => null));
     canvas.getContext("2d").clearRect(0,0,canvas.width,canvas.height);
-    desk.querySelector("#spreadScale").textContent = "";
+    desk.querySelector("#spreadScale").textContent = "Spread history appears when fresh books arrive.";
     history = [];
   }
   function draw(now, values) {
@@ -34,31 +36,64 @@ export function createMonitor(desk) {
     });
     desk.querySelector("#spreadScale").textContent="Trailing 60s · spread scale 0–"+max.toFixed(2)+" bp";
   }
-  return function sync(){
-    if(document.hidden || !desk.getClientRects().length){
-      source?.close();source=null;clearInterval(watchdog);clear("Waiting for books…");return;
+  const details = names.map((name, index) => {
+    const row = document.createElement("div");
+    const label = document.createElement("strong");
+    const detail = document.createElement("span");
+    label.textContent = name === "Lighter" ? "Lighter · REST" : name;
+    label.style.borderLeft = "3px solid " + colors[index];
+    row.append(label, detail);
+    rows.append(row);
+    return detail;
+  });
+  function paintRows(books) {
+    const values = books.map((book, index) => {
+      const spread = book ? 20000 * (book.ask - book.bid) / (book.ask + book.bid) : null;
+      const text = book
+        ? price.format(book.bid) + " / " + price.format(book.ask) + " " + book.currency + " · " + spread.toFixed(2) + " bp"
+        : "Awaiting fresh book";
+      if (details[index].textContent !== text) details[index].textContent = text;
+      return spread;
+    });
+    return values;
+  }
+  paintRows(names.map(() => null));
+  function paint() {
+    if (!snapshot || Date.now() - last > 5000) {
+      if (snapshot) clear("Waiting for fresh market data…");
+      return;
     }
-    if(source)return;
-    source=new EventSource("/api/arbitrage?base=BTC&view=monitor");
-    source.onerror=()=>clear("Reconnecting to market feeds…");
-    watchdog=setInterval(()=>{if(Date.now()-last>5000)clear("Waiting for fresh market data…");},5000);
-    source.onmessage=({data})=>{
-      const packet=JSON.parse(data);
-      last=Date.now();
-      const values=[];
-      rows.replaceChildren(...names.map((name,i)=>{
-        const rest=packet.lighterSnapshot;
-        const book=name==="Lighter" && rest ? {...rest,last:rest.received,fresh:packet.now-rest.received<3000}:packet.venues.find(v=>v.name===name);
-        const fresh=book?.fresh && book.bid>0 && book.ask>=book.bid && last-book.last<5000;
-        const spread=fresh?20000*(book.ask-book.bid)/(book.ask+book.bid):null;
-        values.push(spread);
-        const row=document.createElement("div"), title=document.createElement("strong"), detail=document.createElement("span");
-        title.textContent=name==="Lighter"?"Lighter · REST":name;title.style.borderLeft="3px solid "+colors[i];
-        detail.textContent=fresh?price.format(book.bid)+" / "+price.format(book.ask)+" "+book.currency+" · "+spread.toFixed(2)+" bp":"Awaiting fresh book";
-        row.append(title,detail);return row;
-      }));
-      status.textContent=values.filter(Number.isFinite).length+"/2 recent books · bid / ask";
-      draw(packet.now,values);
+    const books = names.map(name => {
+      const rest = snapshot.lighterSnapshot;
+      const book = name === "Lighter" && rest
+        ? { ...rest, last: rest.received, fresh: snapshot.now - rest.received < 3000 }
+        : snapshot.venues.find(v => v.name === name);
+      return book?.fresh && book.bid > 0 && book.ask >= book.bid && Date.now() - book.last < 5000 ? book : null;
+    });
+    const values = paintRows(books);
+    const message = values.filter(Number.isFinite).length + "/2 recent books · bid / ask";
+    if (status.textContent !== message) status.textContent = message;
+    draw(Date.now(), values);
+  }
+  return function sync() {
+    if (document.hidden || !desk.getClientRects().length) {
+      source?.close();
+      source = null;
+      clearInterval(watchdog);
+      clear("Waiting for books…");
+      return;
+    }
+    if (source) return;
+    source = new EventSource("/api/arbitrage?base=BTC&view=monitor");
+    source.onerror = () => clear("Reconnecting to market feeds…");
+    watchdog = setInterval(paint, QUOTE_DISPLAY_MS);
+    source.onmessage = ({data}) => {
+      try {
+        snapshot = JSON.parse(data);
+        last = Date.now();
+      } catch {
+        clear("Waiting for fresh market data…");
+      }
     };
   };
 }
