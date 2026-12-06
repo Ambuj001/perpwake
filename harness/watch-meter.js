@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { appendFile, mkdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { testnetInstrumentFeed } from "./testnet-feed.js";
 import { startScanner } from './arb-scan.js';
 import { collect } from '../agent/inputs.js';
 import { score } from '../agent/score.js';
@@ -43,14 +44,15 @@ export function gapReading(scanner) {
   };
 }
 
-export function meterAction(action, owner, strategy) {
+export function meterAction(action, owner, strategy, network = "mainnet") {
+  if (network === "testnet" && !["gaps","gaps-eth"].includes(strategy)) throw Error("Unsupported testnet watch.");
   if (!/^0x[a-f0-9]{40}$/.test(owner) || (strategy !== 'carry' && !gapMarkets.has(strategy)) ||
       !['start', 'status', 'stop'].includes(action)) throw Error('Invalid watch selection');
-  const key = owner + '/' + strategy;
+  const key = owner + '/' + network + '/' + strategy;
   let job = sessions.get(key);
   if (action === 'start' && !job?.state.running) {
     const state = {id:randomUUID(), strategy, running:true, started:Date.now(), records:0, latest:null};
-    const scanner = gapMarkets.has(strategy) ? startScanner(gapMarkets.get(strategy), {}, {mode:'paired'}) : null;
+    const scanner = gapMarkets.has(strategy) ? startScanner(gapMarkets.get(strategy), {}, {mode:'paired', ...(network === 'testnet' ? {instrumentFeed:testnetInstrumentFeed} : {})}) : null;
     job = {state, scanner, timer:null};
     sessions.set(key, job);
     const run = async () => {
@@ -60,7 +62,7 @@ export function meterAction(action, owner, strategy) {
         const latest = {...result, at:Date.now()};
         await mkdir(join(directory, owner), {recursive:true, mode:0o700});
         await appendFile(join(directory, owner, state.id + '.ndjson'),
-          JSON.stringify({strategy, ...latest}) + '\n', {mode:0o600});
+          JSON.stringify({strategy, network, ...latest}) + '\n', {mode:0o600});
         state.records++;
         state.latest = latest;
         state.error = null;

@@ -92,7 +92,7 @@ export function startScanner(base, config = {}, options = {}) {
     frames = { paired: 0, lead: 0 };
   const universe =
     base === "ALL"
-      ? scannerBases.filter(
+      ? (options.bases || scannerBases).filter(
           (b) => options.mode !== "paired" || !equityBases.includes(b),
         )
       : [base];
@@ -116,7 +116,7 @@ export function startScanner(base, config = {}, options = {}) {
       }
     for (const b of keep)
       if (!feeds.has(b)) {
-        feeds.set(b, instrumentFeed(b));
+        feeds.set(b, (options.instrumentFeed || instrumentFeed)(b));
         visited.add(b);
       }
   }

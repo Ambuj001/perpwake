@@ -14,7 +14,8 @@ export async function prepareExecution(
   base,
   plan,
   {
-    root = join(homedir(), ".config", "perpwake", "arbitrage"),
+    network = "mainnet",
+    root = join(homedir(), ".config", "perpwake", network === "testnet" ? "testnet-arbitrage" : "arbitrage"),
     connect = clientFor,
   } = {},
 ) {
@@ -29,10 +30,11 @@ export async function prepareExecution(
       const { client, allowArbitrage, sandbox, feeBudget } = await connect(
         id,
         owner,
+        network,
       );
-      if (!allowArbitrage || sandbox)
+      if (!allowArbitrage || sandbox !== (network === "testnet"))
         fail(
-          "Use dedicated mainnet API accounts with allowArbitrage enabled. Testnet books cannot authorize mainnet orders.",
+          "Use dedicated accounts enabled for the signed execution network.",
         );
       const path = join(root, id + ".lock");
       const file = await open(path, "wx", 0o600).catch(() =>
@@ -200,7 +202,7 @@ export async function prepareExecution(
   async function end() {
     if (stopped) return;
     stopped = true;
-    try { await log({closed:true,network:"mainnet",owner:owner.toLowerCase(),uncertain}); } finally { await journal.close(); }
+    try { await log({closed:true,network,owner:owner.toLowerCase(),uncertain}); } finally { await journal.close(); }
     if (!uncertain) await release();
   }
   return {

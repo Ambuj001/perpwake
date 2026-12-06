@@ -67,6 +67,14 @@ The local connector uses CCXT to discover linear perpetuals on Hyperliquid, dYdX
 
 The production build includes PerpWake’s public Reown project ID. Set `WALLETCONNECT_PROJECT_ID` to override it for another deployment, allow its exact origin in Reown, then rebuild. The app uses the official Ethereum Provider, loads it on demand, and requests optional EVM networks. Actual methods and networks depend on the wallet's approval.
 
+### Relay testnet
+
+Relay uses Hyperliquid and Paradex testnet order books for paired BTC and ETH perpetuals. Automatic market selection compares both assets. USD and USDC are treated as the same accounting denomination in this test environment. The scanner rejects stale and one-sided books. Shadow mode models fills, while **Trade on dedicated testnet accounts** submits venue test orders after preflight and a wallet signature.
+
+1. Create separate venue accounts and trading signers on [Hyperliquid testnet](https://app.hyperliquid-testnet.xyz/) and [Paradex testnet](https://app.testnet.paradex.trade/). Use test collateral only. The Paradex testnet runs on Sepolia.
+2. Store each signer locally in the mode-600 owner-bound venues file. For both venues set `"sandbox": true` and `"allowTestOrders": true`. Hyperliquid uses `walletAddress` and its delegated `privateKey`. Paradex uses a `paradexAccount` object with the testnet trading `address` and `privateKey`.
+3. Run `npm run agent:testnet-check`, restart `npm run agent:local`, and pair the connector in Profile. Choose **Deploy Testnet Relay**, select both configured venues, and use **Check testnet accounts and sign**. An eligible route must pass fresh depth, costs and model approval before Relay submits either leg. Testnet order journals are stored under `~/.config/perpwake/testnet-arbitrage/`.
+
 ### Relay arbitrage
 
 Open **Terminal → Set up agent → Relay**. Choose **DEX to DEX** to compare a long on one perpetual DEX with a short on another, or **One-sided** to trade a DEX using Binance or Bybit as a reference. The scanner maps 26 crypto underlyings and five Arcus equity-linked contracts. Equity signals use only explicitly mapped references. The all-markets session rotates four instruments every 15 seconds and keeps open positions subscribed under one allocation. Asset identity, settlement conversion, depth, quote age and transport delay all affect coverage. The local connector also attempts ApeX, dYdX and Lighter.

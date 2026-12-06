@@ -1,3 +1,4 @@
+import { testnetVenues } from "./testnet-feed.js";
 // Exchange credentials stay on the operator's device. The browser receives capabilities and quotes.
 import { readFile, stat } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -93,6 +94,7 @@ export async function venueAccess(action, input) {
         name,
         configured: Boolean(v),
         sandbox: Boolean(v?.sandbox),
+        allowTestnetArbitrage: testnetVenues.includes(id) && v?.sandbox === true && v.allowTestOrders === true,
         allowArbitrage: arbitrageVenues.has(id) && v?.allowArbitrage===true && !v.sandbox,
         allowReduce: v?.allowArbitrage !== true && v?.allowReduce === true && reducible.has(id),
         allowEntry:
@@ -104,14 +106,17 @@ export async function venueAccess(action, input) {
   };
 }
 export const reducible = new Set(["hyperliquid", "paradex", "aster"]);
-export async function clientFor(id, owner) {
+export async function clientFor(id, owner, network = "mainnet") {
   if (!Object.hasOwn(venueNames, id)) fail("Unknown perpetual venue.");
   const config = await settings();
   if (config.owner && config.owner.toLowerCase() !== owner.toLowerCase())
     fail("Local venue owner changed.");
   const v = config.venues?.[id] || {};
-  if(v.sandbox)fail("This connector requires a mainnet exchange account.");
-  const key = owner + "/" + id;
+  const sandbox = network === "testnet";
+  if (sandbox && (!testnetVenues.includes(id) || v.sandbox !== true || v.allowTestOrders !== true))
+    fail("Configure a dedicated testnet-only signer for " + id + ".");
+  if (!sandbox && v.sandbox) fail("This route requires a mainnet exchange account.");
+  const key = owner + "/" + network + "/" + id;
   const fingerprint = createHash("sha256").update(JSON.stringify(v)).digest("hex");
   if (clients.get(key)?.fingerprint !== fingerprint) {
     const ccxt = (await import("ccxt")).default;
@@ -132,7 +137,7 @@ export async function clientFor(id, owner) {
       if (typeof v[field] === "string") options[field] = v[field];
     }
     const client = id==="edgex"?new (await import("./edgex.js")).EdgeX(v):new ccxt[id](options);
-    if(!v.sandbox && v.allowArbitrage)configureMainnet(client,v);
+    if (sandbox || v.allowArbitrage) configureMainnet(client,v);
     if (v.sandbox) client.setSandboxMode(true);
     clients.set(key, { client, fingerprint });
   }
@@ -142,7 +147,7 @@ export async function clientFor(id, owner) {
     configured: Boolean(config.venues?.[id]),
     allowEntry:
       id === "hyperliquid" && v.sandbox === true && v.allowTestOrders === true,
-    allowArbitrage: arbitrageVenues.has(id) && v.allowArbitrage===true && !v.sandbox,
+    allowArbitrage: sandbox || (arbitrageVenues.has(id) && v.allowArbitrage===true && !v.sandbox),
     allowReduce: v.allowArbitrage !== true && v.allowReduce === true && reducible.has(id),
     sandbox: Boolean(v.sandbox),
   };

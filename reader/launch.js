@@ -1,4 +1,4 @@
-import { scannerBases, equityBases } from "../src/arb-markets.js";
+const TESTNET_MARKETS = ["ALL", "BTC", "ETH"];
 // Guided launch shares the studio's owner, profile, harness and risk configuration.
 const $ = (id) => document.getElementById(id);
 const captions = [
@@ -8,9 +8,9 @@ const captions = [
 ];
 const modelNames = {codex: "Codex", claude: "Claude Code", compatible: "My model endpoint", bedrock: "Amazon Bedrock"};
 const purposeNames = {
-  orders: "Trade on dedicated mainnet accounts",
+  orders: "Trade on dedicated testnet accounts",
   observe: "Monitor signals",
-  shadow: "Simulate trades on live books",
+  shadow: "Simulate trades on testnet books",
   reduce: "Trade · reduce an existing position",
 };
 export function initLaunch({
@@ -24,6 +24,7 @@ export function initLaunch({
   savePlan,
   harness,
   availableModels,
+  supportsTestnet,
   instructions,
   setHarness,
   pair,
@@ -56,10 +57,9 @@ export function initLaunch({
     const orders = stage === 2 && $("launchPurpose").value === "orders";
     const needed = $("arbMode").value === "paired" ? 2 : 1;
     $("launchNext").disabled = busy || (orders && (
-      equityBases.includes($("launchPair").value) ||
-      $("arbAccounts").querySelectorAll("input:checked").length < needed
+$("arbAccounts").querySelectorAll("input:checked").length < needed
     ));
-    $("launchNext").textContent = stage !== 2 ? "Continue" : orders ? "Check accounts and sign" : "Start session";
+    $("launchNext").textContent = stage !== 2 ? "Continue" : orders ? "Check testnet accounts and sign" : "Start testnet session";
     $("arbModeRow").hidden = $("arbFields").hidden =
       profiles[selected()].id !== "relay";
     if(profiles[selected()].id==="vector"){$("arbMode").value="lead";$("arbFields").hidden=false;}
@@ -79,7 +79,7 @@ export function initLaunch({
     const prior = linked || plan.venue || (relay ? "scanner" : "arcus");
     $("launchVenue").replaceChildren(
       ...(relay
-        ? [new Option("Perp DEX network", "scanner")]
+        ? [new Option("Hyperliquid and Paradex testnets", "scanner")]
         : [new Option("Arcus", "arcus")]),
       ...(relay ? [] : venues.filter(v=>v.id!=="edgex")).map(
         (v) =>
@@ -176,12 +176,7 @@ export function initLaunch({
         : "Checking venue contracts…";
     $("arbAccounts").hidden = true;
     if (id === "scanner") {
-      const pairs = [
-        "ALL",
-        ...scannerBases.filter(
-          (b) => $("arbMode").value === "lead" || !equityBases.includes(b),
-        ),
-      ];
+      const pairs = TESTNET_MARKETS;
       $("launchPair").replaceChildren(
         ...pairs.map(
           (s) => new Option(s === "ALL" ? "Automatic market selection" : s, s),
@@ -189,7 +184,7 @@ export function initLaunch({
       );
       const current = plan.market?.split("-")[0];
       if (pairs.includes(current)) $("launchPair").value = current;
-      const configured = venues.filter((v) => v.allowArbitrage);
+      const configured = venues.filter(v => v.allowTestnetArbitrage);
       const count = $("arbMode").value === "paired" ? 2 : 1;
       $("arbAccounts").querySelector("div").replaceChildren(
         ...configured.map(v => {
@@ -205,10 +200,8 @@ export function initLaunch({
       function renderRoute() {
         const orders = purpose.value === "orders";
         $("arbAccounts").hidden = !orders;
-        const market = $("launchPair").value;
-        $("routeState").textContent = !orders ? "Public quotes · shadow sessions use simulated fills." :
-          equityBases.includes(market) ? "Choose a supported crypto market for execution." :
-          configured.length < count ? "Link " + count + " dedicated, funded DEX accounts in Profile → Exchanges." :
+        $("routeState").textContent = !orders ? "Testnet quotes · shadow sessions use simulated fills." :
+          configured.length < count ? "Link " + count + " dedicated accounts with test collateral in Profile → Exchanges." :
           "Select your execution accounts. Relay checks collateral and fees before wallet authorization.";
         refresh();
       }
@@ -306,6 +299,7 @@ export function initLaunch({
     report("");
     try {
       if (!genOwner) throw Error("Connect your EVM wallet first.");
+      if (!supportsTestnet()) throw Error("Update and restart the local connector before using testnet.");
       if (!availableModels().includes($("launchModel").value))
         throw Error("Configure Codex, Claude Code or a model endpoint on the paired connector.");
       if (stage === 0) setHarness($("launchModel").value);
@@ -340,6 +334,7 @@ export function initLaunch({
           const plan = {
             ...readPlan(),
             venue: id,
+            network: "testnet",
             market: $("launchPair").value + "-USD",
             arbMode: $("arbMode").value,
             purpose,
@@ -352,6 +347,7 @@ export function initLaunch({
           const input = {
             profile: p.id,
             plan,
+            network: "testnet",
             instructions: plan.instructions,
             purpose,
             provider: harness(),
@@ -364,7 +360,7 @@ export function initLaunch({
             report("Checking balances, fees and order access…");
             const t = await venueCall("arbticket", input);
             if (owner() !== genOwner) throw Error("Owner changed during preflight.");
-            if (!Array.isArray(t.accounts)) throw Error("Update and restart the connector to enable mainnet preflight.");
+            if (!Array.isArray(t.accounts)) throw Error("Update and restart the connector to enable testnet preflight.");
             report("Check the signed scope in your wallet. " + t.accounts.map(account =>
               account.venue + " · " + account.feeBps.toFixed(2) + " bp · " + account.free + " " + account.settle + " available"
             ).join(" / "));
@@ -433,18 +429,18 @@ export function initLaunch({
   return {
     open,
     linkedAccounts(current, access){
-      accountOwner=current;grant=access.grant;venues=access.venues.filter(v=>!v.sandbox);
-      $("profileVenues").replaceChildren(...venues.filter(v=>["hyperliquid","aster","edgex","lighter","grvt","paradex"].includes(v.id)).map(v=>{
+      accountOwner=current;grant=access.grant;venues=access.venues.filter(v=>v.sandbox || ["hyperliquid","paradex"].includes(v.id));
+      $("profileVenues").replaceChildren(...venues.filter(v=>["hyperliquid","paradex"].includes(v.id)).map(v=>{
         const li=document.createElement("li");
-        li.textContent=v.name+" · "+(v.allowArbitrage?"Enabled locally":v.configured?"Configured":"Unlinked");
-        if(v.allowArbitrage){
+        li.textContent=v.name+" · "+(v.allowTestnetArbitrage?"Testnet signer configured":"Testnet signer required");
+        if(v.allowTestnetArbitrage){
           const check=document.createElement("button");
           check.textContent="Check account";
           const out=document.createElement("output");out.setAttribute("role","status");
           check.onclick=async()=>{
             check.disabled=true;out.textContent="Checking…";
             try{
-              const r=await venueCall("preflight",{venue:v.id});
+              const r=await venueCall("preflight",{venue:v.id,network:"testnet"});
               out.textContent=r.enabled?r.contract+" · "+r.feeBps+" bp · "+r.free+" "+r.settle+" available":"Account disabled.";
             }catch{out.textContent="Check credentials, fees, collateral and open positions.";}
             finally{check.disabled=false;}
@@ -453,7 +449,7 @@ export function initLaunch({
         }
         return li;
       }));
-      $("venueConnection").textContent="Mainnet accounts on this connector. Private checks run before orders.";
+      $("venueConnection").textContent="Testnet account checks on this connector. Use only test collateral.";
       routeOptions();
     },
     refresh,
@@ -467,7 +463,7 @@ export function initLaunch({
       version++;
       stage = 0;
       $("profileVenues").replaceChildren();
-      $("venueConnection").textContent="Pair your local connector to check your mainnet accounts.";
+      $("venueConnection").textContent="Pair your local connector to check your testnet accounts.";
       routeOptions();
       refresh();
     },

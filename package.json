@@ -31,7 +31,8 @@
     "agent:balances": "node src/sponsors/balance-change.js",
     "agent:arbitrage": "node harness/arb-scan.js",
     "agent:install-mainnet": "sh harness/install-mainnet.sh",
-    "agent:mainnet-check": "node harness/check-mainnet.js"
+    "agent:mainnet-check": "node harness/check-mainnet.js",
+    "agent:testnet-check": "node harness/check-mainnet.js --testnet"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.1185.0",

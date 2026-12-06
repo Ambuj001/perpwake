@@ -173,7 +173,7 @@ const server = http.createServer(async (req, res) => {
         }
       }),
     );
-    return end(200, { owner:authenticatedOwner, providers: available.filter(Boolean) });
+    return end(200, { owner:authenticatedOwner, providers: available.filter(Boolean), testnetRelay: true });
   }
   const meterRoute = /^\/meter\/(start|stop|status)$/.exec(req.url);
   const sessionRoute = /^\/session\/(start|stop|status)$/.exec(req.url);
@@ -192,13 +192,18 @@ const server = http.createServer(async (req, res) => {
     const input = JSON.parse(raw);
     if(authenticatedOwner && input.owner && String(input.owner).toLowerCase()!==authenticatedOwner)return end(403,{error:"Profile changed. Pair again."});
     if(authenticatedOwner)input.owner=authenticatedOwner;
-    if(meterRoute)return end(200,meterAction(meterRoute[1],authenticatedOwner,input.strategy));
+    if(meterRoute)return end(200,meterAction(meterRoute[1],authenticatedOwner,input.strategy,"testnet"));
     if(hederaRoute)return end(200,await hederaAction(hederaRoute[1],input));
     if (venueRoute?.[1].startsWith("arb")) {
-      if (["arbticket","arbstart"].includes(venueRoute[1]) && !providers.includes(input.provider))
-        return end(409, {error:"Configure the selected model on the connector first."});
+      if (["arbticket", "arbstart"].includes(venueRoute[1])) {
+        if (input.network !== "testnet") return end(409, {error:"This Relay connector accepts testnet launches only."});
+        if (!providers.includes(input.provider))
+          return end(409, {error:"Configure the selected model on the connector first."});
+      }
       return end(200, await arbSession(venueRoute[1],input,run));
     }
+    if (venueRoute && ["start", "ticket"].includes(venueRoute[1]))
+      return end(409, {error:"Use the testnet Relay deployment flow."});
     if (venueRoute) return end(200, await venueAction(venueRoute[1], input, run));
     if (sessionRoute)
       return end(200, {
