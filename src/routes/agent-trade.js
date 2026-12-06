@@ -13,8 +13,12 @@ export const TRADE_MEMO = "perpwake-trades/v1";
 export const BUDGET = 10000;
 export const FEE = { hl: 0.045, lt: 0, pc: 0.04, vr: 0 };
 export const COINS = ["BTC", "ETH", "SOL", "HYPE", "XRP", "DOGE", "SUI", "AVAX", "LINK", "BNB", "HBAR", "ENA"];
-const DEFAULT_CFG = { running: false, strategy: "harvest", size: 1000, maxOpen: 4, minApr: 15, tp: 1.5, sl: 1, maxLoss: 150 };
+const DEFAULT_CFG = { running: false, strategy: "carry", size: 1000, maxOpen: 4, minApr: 15, tp: 1.5, sl: 1, maxLoss: 150 };
 const YEAR_H = 24 * 365;
+const VENUE_NAME = { hl: "Hyperliquid", lt: "Lighter", pc: "Pacifica", vr: "Variational" };
+// Two-Sided Funding ("carry"): same size short + long on two exchanges, price moves cancel, the funding gap is the profit.
+// One-Sided Funding ("harvest"): one Hyperliquid position on the side that receives funding; carries price risk.
+const STRATEGY = (v) => (["carry", "two-sided"].includes(v) ? "carry" : ["harvest", "one-sided"].includes(v) ? "harvest" : DEFAULT_CFG.strategy);
 const r2 = (x) => Math.round(x * 100) / 100;
 
 // ---------- identity ----------
@@ -221,7 +225,7 @@ export function planTick(cfg, open, f, m, nowMs = Date.now(), { peaks: seen = {}
   const add = (a) => { if (room <= 0) return; const size = Math.min(sizeFor(cfg, a.apr, sessionPnl), Math.floor(free / 50) * 50); if (size < 50) return; free -= size; room--; actions.push({ ...a, size }); };
   if (cfg.strategy === "carry") {
     for (const c of candidates(f, { ...POLICY, minEntryApr: cfg.minApr }).filter((c) => !c.reasons.length && !held.has(c.coin)))
-      add({ type: "open", kind: "carry", coin: c.coin, venues: [c.short, c.long], apr: c.spread, why: `funding spread ${c.spread}%/yr` });
+      add({ type: "open", kind: "carry", coin: c.coin, venues: [c.short, c.long], apr: c.spread, why: `short ${VENUE_NAME[c.short]} ${c.shortApr}% · long ${VENUE_NAME[c.long]} ${c.longApr}% · gap ${c.spread}%/yr` });
   } else {
     const rows = f.rows.filter((r) => r.venue === "hl" && r.oiUsd >= POLICY.minOiUsd && Math.abs(r.apr) >= cfg.minApr && Math.abs(r.apr) <= POLICY.maxAbsApr && Number(m[r.coin]) > 0 && !held.has(r.coin))
       .sort((a, b) => Math.abs(b.apr) - Math.abs(a.apr));
@@ -278,11 +282,13 @@ export async function account(owner) {
   const sessions = book.sessions.map((s) => summarize(s, byId)).reverse();
   const live = sessions.find((s) => s.status === "running");
   const open = book.trades.filter((t) => t.status === "open");
-  const preview = planTick({ ...book.cfg, running: true }, open, f, m, Date.now(), { sessionPnl: live?.total || 0 }).filter((a) => a.type === "open").slice(0, 3);
+  const previewFor = (strategy) => planTick({ ...book.cfg, strategy, running: true }, open, f, m, Date.now(), { sessionPnl: live?.total || 0 }).filter((a) => a.type === "open").slice(0, 3);
+  const ideasBy = { carry: previewFor("carry"), harvest: previewFor("harvest") };
+  const preview = ideasBy[book.cfg.strategy] || [];
   return { owner, network: "hedera-testnet", topic, topicUrl: topic ? "https://hashscan.io/testnet/topic/" + topic : null,
     budget: BUDGET, equity: r2(BUDGET + realized + unrealized), realized: r2(realized), unrealized: r2(unrealized),
     exposure: r2(open.reduce((s, t) => s + t.size, 0)), cfg: book.cfg, trades: book.trades.reverse(), events: book.events.slice(0, 60), sessions, grab: GRAB,
-    ideas: preview, coins: COINS.filter((c) => Number(m[c]) > 0), fees: FEE, journaling: Boolean(signerFromEnv()) };
+    ideas: preview, ideasBy, coins: COINS.filter((c) => Number(m[c]) > 0), fees: FEE, journaling: Boolean(signerFromEnv()) };
 }
 
 async function openTrade(owner, { coin, side, size, kind = "perp", venues, apr, why }, src) {
@@ -359,7 +365,7 @@ export async function perform(owner, action, args = {}, src = "web") {
     return { closed: out };
   }
   if (action === "config") {
-    const cfg = { running: Boolean(args.running), strategy: args.strategy === "carry" ? "carry" : "harvest",
+    const cfg = { running: Boolean(args.running), strategy: STRATEGY(args.strategy),
       size: Math.min(5000, Math.max(50, Number(args.size) || DEFAULT_CFG.size)), maxOpen: Math.min(8, Math.max(1, Number(args.maxOpen) || 3)),
       minApr: Math.min(200, Math.max(1, Number(args.minApr) || 15)), tp: Math.min(50, Math.max(0.2, Number(args.tp) || DEFAULT_CFG.tp)), sl: Math.min(50, Math.max(0.2, Number(args.sl) || DEFAULT_CFG.sl)),
       maxLoss: Math.min(5000, Math.max(10, Number(args.maxLoss) || DEFAULT_CFG.maxLoss)) };
