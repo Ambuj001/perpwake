@@ -57,7 +57,7 @@ export function initWatchMeter({connection, request}) {
     byId('watchTrades').hidden = carry;
     write('watchCloses', value?.closes ?? '—');
     write('watchReason', state?.error || (best?.reasons ? best.reasons.map(key => reasons[key] || key).join(' · ') : value?.reason || ''));
-    toggle.textContent = state?.running ? 'Stop watching' : 'Start watching';
+    toggle.textContent = state?.running ? 'Stop shadow watch' : 'Start shadow watch';
     toggle.disabled = !paired || pending || !state;
   }
   async function load(action = 'status') {

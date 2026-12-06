@@ -33,7 +33,8 @@ export function initLaunch({
 }) {
   const dialog = $("launch"),
     panels = [...dialog.querySelectorAll("[data-stage]")];
-  let stage = 0,
+  let wantedPurpose,
+    stage = 0,
     grant = "",
     venues = [],
     accountOwner = "",
@@ -52,8 +53,13 @@ export function initLaunch({
     $("launchTitle").textContent = captions[stage];
     $("launchStep").textContent = stage + 1 + " / " + panels.length;
     $("launchBack").disabled = busy || !stage;
-    $("launchNext").disabled = busy;
-    $("launchNext").textContent = stage === 2 ? "Start agent" : "Continue";
+    const orders = stage === 2 && $("launchPurpose").value === "orders";
+    const needed = $("arbMode").value === "paired" ? 2 : 1;
+    $("launchNext").disabled = busy || (orders && (
+      equityBases.includes($("launchPair").value) ||
+      $("arbAccounts").querySelectorAll("input:checked").length < needed
+    ));
+    $("launchNext").textContent = stage !== 2 ? "Continue" : orders ? "Check accounts and sign" : "Start session";
     $("arbModeRow").hidden = $("arbFields").hidden =
       profiles[selected()].id !== "relay";
     if(profiles[selected()].id==="vector"){$("arbMode").value="lead";$("arbFields").hidden=false;}
@@ -148,7 +154,7 @@ export function initLaunch({
       plan = readPlan();
     routeInfo = null;
     const purpose = $("launchPurpose"),
-      wanted = purpose.value || plan.purpose || "shadow";
+      wanted = purpose.value || wantedPurpose || plan.purpose || "shadow";
     purpose.replaceChildren(
       ...Object.entries(purposeNames)
         .filter(([v]) =>
@@ -185,43 +191,30 @@ export function initLaunch({
       if (pairs.includes(current)) $("launchPair").value = current;
       const configured = venues.filter((v) => v.allowArbitrage);
       const count = $("arbMode").value === "paired" ? 2 : 1;
-      const orderOption = purpose.querySelector('[value="orders"]');
-      const checkMarket = () => {
-        orderOption.disabled =
-          configured.length < count ||
-          equityBases.includes($("launchPair").value);
-        if (orderOption.disabled && purpose.value === "orders")
-          purpose.value = "shadow";
-        $("arbAccounts").hidden = purpose.value !== "orders";
-      };
-      $("launchPair").onchange = checkMarket;
-      checkMarket();
-      if (orderOption.disabled && purpose.value === "orders")
-        purpose.value = "shadow";
-      $("arbAccounts")
-        .querySelector("div")
-        .replaceChildren(
-          ...configured.map((v) => {
-            const label = document.createElement("label"),
-              input = document.createElement("input");
-            input.type = "checkbox";
-            input.value = v.id;
-            label.append(input, v.name);
-            return label;
-          }),
-        );
-      purpose.onchange = () => {
-        $("arbAccounts").hidden =
-          venue() !== "scanner" || purpose.value !== "orders";
-      };
-      purpose.onchange();
-      $("routeState").textContent =
-        configured.length < count
-          ? "Mainnet orders require " +
-            count +
-            " linked, enabled DEX account" +
-            (count > 1 ? "s" : "")
-          : "Public feeds and dedicated accounts available";
+      $("arbAccounts").querySelector("div").replaceChildren(
+        ...configured.map(v => {
+          const label = document.createElement("label");
+          const input = document.createElement("input");
+          input.type = "checkbox";
+          input.value = v.id;
+          input.onchange = refresh;
+          label.append(input, v.name);
+          return label;
+        }),
+      );
+      function renderRoute() {
+        const orders = purpose.value === "orders";
+        $("arbAccounts").hidden = !orders;
+        const market = $("launchPair").value;
+        $("routeState").textContent = !orders ? "Public quotes · shadow sessions use simulated fills." :
+          equityBases.includes(market) ? "Choose a supported crypto market for execution." :
+          configured.length < count ? "Link " + count + " dedicated, funded DEX accounts in Profile → Exchanges." :
+          "Select your execution accounts. Relay checks collateral and fees before wallet authorization.";
+        refresh();
+      }
+      $("launchPair").onchange = renderRoute;
+      purpose.onchange = renderRoute;
+      renderRoute();
       return;
     }
     $("launchPair").onchange=null;
@@ -254,7 +247,7 @@ export function initLaunch({
       if (gen === version) $("routeState").textContent = e.message;
     }
   }
-  function open() {
+  function open(purpose) {
     if (dialog.open) return;
     if (!owner()){wallet();return;}
     if (!grant) {
@@ -266,6 +259,7 @@ export function initLaunch({
     $("launchModel").replaceChildren(...models.map(id => new Option(modelNames[id] || id, id)));
     $("launchModel").value = models.includes(harness()) ? harness() : models[0] || "";
     $("launchInstructions").value = getPlan(profiles[selected()]).instructions ?? instructions();
+    wantedPurpose = purpose;
     $("launchPurpose").replaceChildren();
     stage = 0;
     linked =
@@ -277,9 +271,13 @@ export function initLaunch({
     refresh();
     dialog.showModal();
   }
-  $("openSetup").onclick = open;
-  $("watchSetup").onclick = open;
+  $("openSetup").onclick = () => open("orders");
+  $("watchSetup").onclick = () => open("orders");
   $("launchClose").onclick = () => dialog.close();
+  $("launchAccountsLink").onclick = () => {
+    dialog.close();
+    document.querySelector('#profileTabs [data-view="venues"]').click();
+  };
   function authenticate(){
     if(!grant || accountOwner!==owner() || !ready())throw Error("Pair your connector in Profile.");
   }
@@ -363,7 +361,13 @@ export function initLaunch({
           };
           await authenticate();
           if (purpose === "orders") {
+            report("Checking balances, fees and order access…");
             const t = await venueCall("arbticket", input);
+            if (owner() !== genOwner) throw Error("Owner changed during preflight.");
+            if (!Array.isArray(t.accounts)) throw Error("Update and restart the connector to enable mainnet preflight.");
+            report("Check the signed scope in your wallet. " + t.accounts.map(account =>
+              account.venue + " · " + account.feeBps.toFixed(2) + " bp · " + account.free + " " + account.settle + " available"
+            ).join(" / "));
             input.ticket = t.ticket;
             input.signature = await sign(t.message);
           }

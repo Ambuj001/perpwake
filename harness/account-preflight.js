@@ -1,19 +1,17 @@
 import { clientFor, fail } from "./venues.js";
 import {
+  executableMarket,
   mainnetBalance,
   mainnetChecks,
   mainnetVenues,
 } from "./mainnet-orders.js";
 import { flatTestAccount } from "./venue-orders.js";
-export async function accountPreflight(id, owner) {
+export async function accountPreflight(id, owner, base = "BTC") {
   if (!mainnetVenues.has(id)) fail("Unsupported mainnet venue.");
   const { client, allowArbitrage, feeBudget } = await clientFor(id, owner);
   if (!allowArbitrage) return { enabled: false };
   await client.loadMarkets();
-  const m = Object.values(client.markets).find(
-    (m) =>
-      m.base === "BTC" && m.swap && m.linear && m.active !== false && !m.expiry,
-  );
+  const m = executableMarket(client, base);
   if (!m) throw Error("Mainnet preflight incomplete.");
   const rate = await mainnetChecks(client, m, feeBudget);
   if (!Number.isFinite(rate)) throw Error("Mainnet preflight incomplete.");
@@ -28,4 +26,18 @@ export async function accountPreflight(id, owner) {
     settle: m.settle,
     free: balance.free,
   };
+}
+
+
+// An automatic-market session verifies a baseline contract first, then repeats
+// the private checks on the exact selected contract before placing an order.
+export async function preflightArbitrage({ids, owner, base}, check = accountPreflight) {
+  const baseline = base === "ALL" ? "BTC" : base;
+  const results = await Promise.allSettled(ids.map(id => check(id, owner, baseline)));
+  const rejected = ids.filter((_, index) =>
+    results[index].status === "rejected" || !results[index].value.enabled,
+  );
+  if (rejected.length) fail("Mainnet preflight failed for " + rejected.join(", ") +
+    ". Check dedicated account credentials, collateral, fees and open positions.");
+  return results.map((result, index) => ({venue: ids[index], ...result.value}));
 }

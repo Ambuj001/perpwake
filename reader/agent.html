@@ -1,1 +1,28 @@
-<!doctype html><html lang="en"><head>{{head}}<title>Agent activity · PerpWake</title></head><body>{{nav}}<main id="main" class="wrap"><h1>Agent activity</h1><form id="discover"><label>Hedera testnet account or wallet address <input name="account" required value="0.0.11717182" autocomplete="off"></label><button>Look up agent</button></form><p id="status" role="status"></p><a id="explorer" target="_blank" rel="noopener noreferrer" hidden>View account on HashScan ↗</a><ol id="report"></ol></main>{{footer}}<script type="module" src="./assets/discover-agent.js"></script></body></html>
+<!doctype html>
+<html lang="en"><head>{{head}}<title>Hedera testnet · PerpWake</title></head><body>{{nav}}
+<main id="main" class="wrap demo-proof">
+  <header class="demo-proof-heading">
+    <p class="demo-kicker"><span></span> Hedera testnet</p>
+    <h1>Verify the agent account.</h1>
+    <p>Check the current reserve and view public records on HashScan.</p>
+  </header>
+  <section class="demo-proof-card" aria-labelledby="accountCheck">
+    <h2 id="accountCheck">Account lookup</h2>
+    <form id="discover">
+      <label>Account ID or EVM address<input name="account" required value="0.0.11717182" autocomplete="off"></label>
+      <button class="button primary">Check testnet</button>
+    </form>
+    <p id="status" role="status"></p>
+    <dl id="testnetFacts" class="demo-proof-facts" hidden>
+      <div><dt>Network</dt><dd>Hedera testnet</dd></div>
+      <div><dt>Reserve balance</dt><dd id="testnetBalance"></dd></div>
+      <div><dt>Reserve decision</dt><dd id="testnetDecision"></dd></div>
+    </dl>
+    <p id="testnetTime" class="demo-snapshot" hidden></p>
+    <a id="explorer" class="text-link" target="_blank" rel="noopener noreferrer" hidden>View account on HashScan ↗</a>
+  </section>
+  <section id="testnetMessages" class="demo-proof-card" hidden>
+    <h2>Published decisions</h2>
+    <ol id="report"></ol>
+  </section>
+</main>{{footer}}<script type="module" src="./assets/discover-agent.js"></script></body></html>

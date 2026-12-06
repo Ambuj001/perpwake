@@ -1,16 +1,31 @@
 <!doctype html>
-<html lang="en"><head>{{head}}<title>PerpWake — Perpetual arbitrage</title>
+<html lang="en"><head>{{head}}<title>PerpWake · Live markets, verified decisions</title>
 <meta name="description" content="Set risk limits, connect a model, and evaluate perpetual futures routes on live quotes.">
-<meta property="og:type" content="website"><meta property="og:title" content="PerpWake — Perpetual arbitrage"><meta property="og:description" content="Explore audited market recordings, execution decisions and onchain references."><meta property="og:image" content="https://perpwake.vercel.app/assets/glass-wake.jpg"><meta property="og:image:alt" content="PerpWake’s cobalt glass wave"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:title" content="PerpWake · Live markets, verified decisions"><meta property="og:description" content="Watch Relay compare routes after costs and inspect the Hedera testnet account."><meta property="og:image" content="https://perpwake.vercel.app/assets/glass-wake.jpg"><meta property="og:image:alt" content="PerpWake’s cobalt glass wave"><meta name="twitter:card" content="summary_large_image">
 <script>if(new URLSearchParams(location.search).has('session')) location.replace('./sessions.html'+location.search+location.hash);</script>
-</head><body>{{nav}}
+</head><body class="demo-home">{{nav}}
 <main id="main">
-<section class="wrap hero arb-hero">
-<div class="intro"><h1>Set the limits.<br><em>Let Relay scan.</em></h1>
-<p>Give Relay your instructions and risk limits. It scans mapped perpetual markets and asks your connected model to review routes that pass the price, depth and timing checks.</p>
-<div class="actions"><a class="button primary" href="./dashboard.html#watch">Open Terminal <span aria-hidden="true">→</span></a><a class="text-link" href="./terminal.html#opportunities">Open scanner ↗</a><a class="text-link" href="./agent.html">Agent activity ↗</a></div></div>
-<figure class="wake-art"><img src="./assets/glass-wake.jpg" width="1400" height="1050" fetchpriority="high" alt="A wave of translucent cobalt glass"><canvas class="pixel-wake hero-wake" id="heroWake" aria-hidden="true"></canvas></figure></section>
-<div class="wrap scanner-split"><div class="route-intro"><h2>Live market research</h2>
-<h3>Review price gaps</h3><p>Compare paired routes at executable prices with fees, expected slippage and a timing allowance.</p>
-<h3>Compare funding carry</h3><p>Compare HBAR spot and perpetual hedges through hourly funding settlements.</p></div>{{routeBoard}}</div>
-<section id="arcusDirectory" class="wrap directory"><div><h2>Arcus markets</h2><input type="search" aria-label="Filter Arcus markets" placeholder="Search name, symbol or sector"></div><output role="status">Loading Arcus markets…</output><div class="market-scroll"><table><thead><tr><th>Market</th><th>Product</th><th>Name</th><th>Status</th><th>Mark price</th><th>24h notional</th><th>Open interest</th><th>Trading</th></tr></thead><tbody></tbody></table></div></section><script type="module" src="./assets/arcus-directory.js"></script><section class="wrap studio-directory"><h2>Start with live quotes</h2><div class="studio-links"><a href="./dashboard.html#watch"><strong>Strategy watch ↗</strong><span>Scan without funding an account</span></a><a href="./dashboard.html?strategy=carry#profile"><strong>Funding carry ↗</strong><span>Read the hosted HBAR recorder</span></a></div></section></main>{{footer}}</body></html>
+  <section class="wrap hero arb-hero demo-hero">
+    <div class="intro">
+      <p class="demo-kicker"><span></span> Perpetual futures research</p>
+      <h1>Set your limits.<br><em>Let Relay scan.</em></h1>
+      <p>Compare live prices and funding across venues. Your model reviews routes that pass the cost, depth and timing checks.</p>
+      <div class="actions"><a class="button primary" href="./dashboard.html#watch">Open Terminal <span aria-hidden="true">→</span></a><a class="text-link" href="#scanner">Explore live markets ↓</a></div>
+    </div>
+    <figure class="wake-art">
+      <img src="./assets/glass-wake.jpg" width="1400" height="1050" fetchpriority="high" alt="A wave of translucent cobalt glass">
+      <canvas class="pixel-wake hero-wake" id="heroWake" aria-hidden="true"></canvas>
+      <figcaption>Relay <span>Automatic market selection</span></figcaption>
+    </figure>
+  </section>
+  <section class="wrap demo-market" id="scanner" aria-labelledby="scannerHeading">
+    <header class="demo-section-heading"><h2 id="scannerHeading">See what survives costs</h2><p>Live price gaps and simulated round trips.</p></header>
+    {{routeBoard}}
+  </section>
+  <section class="wrap demo-follow" aria-label="Agent workspace and testnet evidence">
+    <a href="./dashboard.html#profile"><strong>Connect your model <span aria-hidden="true">↗</span></strong><p>Pair Codex or another supported model in Profile.</p></a>
+    <a href="./agent.html"><strong>Inspect Hedera testnet <span aria-hidden="true">↗</span></strong><p>Check the agent account and its reserve.</p></a>
+  </section>
+  <section id="arcusDirectory" class="wrap directory"><div><h2>Arcus markets</h2><input type="search" aria-label="Filter Arcus markets" placeholder="Search name, symbol or sector"></div><output role="status">Loading Arcus markets…</output><div class="market-scroll"><table><thead><tr><th>Market</th><th>Product</th><th>Name</th><th>Status</th><th>Mark price</th><th>24h notional</th><th>Open interest</th><th>Trading</th></tr></thead><tbody></tbody></table></div></section>
+  <script type="module" src="./assets/arcus-directory.js"></script>
+</main>{{footer}}</body></html>

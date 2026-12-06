@@ -1,4 +1,4 @@
-import { mainnetBalance, mainnetChecks, submitIOC } from "./mainnet-orders.js";
+import { executableMarket, mainnetBalance, mainnetChecks, submitIOC } from "./mainnet-orders.js";
 // A signed deployment reserves a dedicated venue account. A lost acknowledgement keeps its journal locked.
 import { open, mkdir, unlink } from "node:fs/promises";
 import { join } from "node:path";
@@ -50,20 +50,8 @@ export async function prepareExecution(
         await file.close();
       }
       await client.loadMarkets();
-      const market = Object.values(client.markets).find(
-        (m) =>
-          m.active !== false &&
-          m.swap &&
-          m.linear &&
-          m.base === base &&
-          !m.expiry &&
-          ["USD", "USDT", "USDC"].includes(m.quote),
-      );
-      if (
-        !market ||
-        !(market.contractSize > 0) ||
-        !["USD", "USDC", "USDT"].includes(market.settle)
-      )
+      const market = executableMarket(client, base);
+      if (!market)
         fail("This account lacks a verifiable IOC or fee route.");
       const fee = { taker: await mainnetChecks(client, market, feeBudget) };
       await flatTestAccount(

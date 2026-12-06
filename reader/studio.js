@@ -108,6 +108,7 @@ export function initStudio({
 
   let localSession = null,
     changing = false;
+  let modelCheck;
   let pairText = "",
     notice = "";
   const key = () =>
@@ -174,6 +175,9 @@ export function initStudio({
     }
   }
   function cancel() {
+    modelCheck?.abort();
+    modelCheck = null;
+    $("harnessCheck").textContent = "";
     active?.abort();
     active = null;
     pairing?.abort();
@@ -210,6 +214,7 @@ export function initStudio({
       (memory.messages?.length || 0) + " messages in local history.";
     $("forgetChat").disabled = !memory.messages?.length || Boolean(active);
     $("provider").value = provider();
+    $("checkHarness").disabled = !connected() || Boolean(modelCheck);
     $("providerHelp").textContent=({codex:"Sign in with codex login on the computer running your connector.",claude:"Open Claude Code on the connector computer and sign in.",bedrock:"Configure AWS credentials on the connector and set the Bedrock model ID. Pairing checks configuration. A model response verifies access.",compatible:"Set PERPWAKE_MODEL_BASE_URL and PERPWAKE_MODEL on the connector computer. Set the API key there if required."})[provider()];
     $("hcsCheck").disabled=!token;
     $("pairState").textContent =
@@ -284,6 +289,7 @@ export function initStudio({
           ...(s.gates?[(s.gates.persisted??0)+" qualifying frames"]:[]),
           s.reviews + "/3 reviews",
           s.reviewState || s.posture,
+          ...(s.order ? [s.order.venue + " " + s.order.side + " · " + s.order.status + " · " + s.order.fill + " filled"] : []),
           ...(s.marketsScanned ? [s.marketsScanned + " markets scanned"] : []),
           ...(s.selectedRoute ? [s.selectedRoute.split("/").slice(0, 3).join(" · ")] : []),
         ].join(" · ")
@@ -509,6 +515,34 @@ export function initStudio({
   $("copyConnector").onclick=async()=>{
     try{await navigator.clipboard.writeText($("connectorCommand").textContent);$("pairState").textContent="Command copied.";}
     catch{$("pairState").textContent="Select and copy the start command above.";}
+  };
+  $("openModelSettings").onclick = () => {
+    document.querySelector('#profileTabs [data-view="local"]').click();
+    $("provider").focus();
+  };
+  $("checkHarness").onclick = async () => {
+    if (!connected() || modelCheck) return;
+    const scope = key(), code = token, model = provider();
+    const check = new AbortController();
+    modelCheck = check;
+    $("checkHarness").disabled = true;
+    $("harnessCheck").textContent = "Waiting for a model response…";
+    const current = () => scope === key() && code === token && model === provider() && !check.signal.aborted;
+    try {
+      const reply = await call("/chat", code, {
+        provider: model,
+        mode: profiles[selected].mode,
+        messages: [{role:"user",content:"This is a read-only connection check. Reply with the exact text Model connection verified and posture none."}],
+      }, AbortSignal.any([check.signal, AbortSignal.timeout(45000)]));
+      if (current()) $("harnessCheck").textContent = reply.reply;
+    } catch (error) {
+      if (current()) $("harnessCheck").textContent = error.message;
+    } finally {
+      if (modelCheck === check) {
+        modelCheck = null;
+        $("checkHarness").disabled = !connected();
+      }
+    }
   };
   $("provider").onchange = (e) => {
     cancel();

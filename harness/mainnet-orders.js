@@ -9,6 +9,13 @@ export const mainnetVenues = new Set([
   "grvt",
   "edgex",
 ]);
+export function executableMarket(client, base) {
+  const stable = ["USD", "USDT", "USDC"];
+  return Object.values(client.markets).find(m =>
+    m.active !== false && m.swap && m.linear && m.base === base && !m.expiry &&
+    stable.includes(m.quote) && stable.includes(m.settle) && Number(m.contractSize) > 0,
+  );
+}
 export function configureMainnet(client, v) {
   client.options.builderFee = false;
   if (client.id === "paradex" && v.paradexAccount)
