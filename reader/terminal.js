@@ -2,6 +2,7 @@ import {marketLogo,venueLogo} from "./assets/market-logo.js";
 
 import { pixelWake } from "./assets/pixel-wake.js";
 import { fillTape } from "./assets/fill-tape.js";
+import { mountRiskDesk } from "./riskdesk.js";
 const $ = (id) => document.getElementById(id);
 pixelWake($("workspaceWake"));
 const pages = {
@@ -11,6 +12,7 @@ const pages = {
 
   orders:"Tracked wallet fills",
   hedge:"Spread calculator",
+  riskdesk:"RiskDesk",
 };
 const venues = ["Arcus", "Binance", "Bybit","Aster","Hyperliquid"],
   colors = ["var(--arc)", "var(--bin)", "var(--by)","#a75ab4","#009caa"];
@@ -227,7 +229,7 @@ function startLive() {
   liveFrame();
   liveTimer = setInterval(liveFrame, 250);
 }
-let stopTape;
+let stopTape, stopRiskDesk;
 function startWalletTape() {
   const target = $("walletTape");
   const update = fillTape(target);
@@ -252,6 +254,8 @@ function startWalletTape() {
 function draw() {
   stopTape?.();
   stopTape = null;
+  stopRiskDesk?.();
+  stopRiskDesk = null;
   const page = Object.hasOwn(pages, location.hash.slice(1))
     ? location.hash.slice(1)
     : "opportunities";
@@ -286,6 +290,11 @@ function draw() {
     return;
   }
   stopLive();
+  if (page === "riskdesk") {
+    $("notice").textContent = "Read-only liquidity check · no orders";
+    stopRiskDesk = mountRiskDesk($("screen"));
+    return;
+  }
   if(page==="orders"){
     $("notice").textContent="Live fills from the tracked Arcus wallet";
     $("screen").innerHTML=panel("Recent executions",'<div id="walletTape"></div>');

@@ -1,5 +1,19 @@
 # PerpWake
 
+## RiskDesk (read-only)
+
+Open **Terminal → RiskDesk**, choose a market, and enter a sell size in
+base tokens. The price-impact check compares your requested size against a
+roughly ten-times-smaller quote from the same Uniswap V3 pool and block.
+It shows both quotes, the block and pool, and the verdict: **ALLOW (quote
+check only)**, **REDUCE SIZE**, or **HOLD** when evidence is unavailable
+or stale. It never signs or sends orders. Spot quotes are not perp depth,
+executable prices, or profit forecasts.
+
+The tab uses the same-origin `GET /api/riskdesk?market=ETH-USD&amount=1`
+Vercel function. A static-only preview cannot serve this endpoint.
+Run `node --test test/riskdesk.test.js` for the read-only checks.
+
 ## HBAR funding and arbitrage agent
 
 Run `npm run agent:cycle -- --dry-run` to compare 1,000, 5,000 and 20,000 HBAR on SaucerSwap, Hyperliquid and Lighter. The screen matches 24 hourly funding prints, models 48-hour carry and deducts round-trip costs. It assumes an unchanged exit basis and prefunded accounts. Rebalancing costs and execution depth must be verified before entry. A separate WETH check reports the pinned Uniswap quotes and the reason to skip if the matching Hedera reference is missing.

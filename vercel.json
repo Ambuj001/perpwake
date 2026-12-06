@@ -4,6 +4,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
+    "api/riskdesk.js": {
+      "maxDuration": 30
+    },
     "api/books.js": {
       "maxDuration": 30,
       "regions": [
