@@ -20,4 +20,4 @@ jobs:
         run: |
           if [ -z "$CRON_SECRET" ]; then echo "CRON_SECRET is not set; skipping."; exit 0; fi
           curl -sS -m 60 -o result.json -w "%{http_code}\n" -H "Authorization: Bearer $CRON_SECRET" https://perpwake.vercel.app/api/agent/cycle
-          node -e 'const r=require("./result.json");console.log(r.mode, r.published ? "seq " + r.receipt.sequence : (r.error || ""), "equity", r.state && r.state.eq)'
+          node -e 'const r=require("./result.json");console.log(r.mode, r.published ? "seq " + r.receipt.sequence + " tx " + r.receipt.transactionId + " hash " + r.receipt.transactionHash + " " + r.receipt.hashscanUrl : (r.error || ""), "equity", r.state && r.state.eq)'
