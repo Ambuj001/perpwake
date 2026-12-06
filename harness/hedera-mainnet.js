@@ -114,12 +114,12 @@ export async function hederaAction(action, input, checkpoint) {
   if (!digest)
     fail("Only completed journals for the signed-in owner can be published.");
   const payload = JSON.stringify({
-    schema: checkpoint ? "perpwake.shadow.checkpoint.v1" : "perpwake.execution.v1",
+    schema: checkpoint ? (checkpoint.schema || "perpwake.shadow.checkpoint.v1") : "perpwake.execution.v1",
     sha256: digest,
   });
   if (action === "verify") {
     const receipt = JSON.parse(
-      await readFile(join(directory, input.file + ".hcs"), "utf8"),
+      await readFile(checkpoint?.receiptPath || join(directory, input.file + ".hcs"), "utf8"),
     );
     if (
       !/^\d+$/.test(receipt.sequence) ||
@@ -138,6 +138,7 @@ export async function hederaAction(action, input, checkpoint) {
     )
       fail("Mirror receipt does not match this journal.");
     return {
+      topic, digest,
       consensusTimestamp: m.consensus_timestamp,
       sequence: receipt.sequence,
     };
@@ -145,7 +146,8 @@ export async function hederaAction(action, input, checkpoint) {
   if (action === "ticket") {
     const nonce = randomUUID(),
       message = [
-        "Publish execution receipt on Hedera mainnet",
+        checkpoint?.schema === "perpwake.strategy.v1" ? "Publish starting strategy on Hedera mainnet" : "Publish execution receipt on Hedera mainnet",
+        ...(checkpoint?.strategySummary ? [checkpoint.strategySummary] : []),
         "Owner " + owner,
         "Payer " + account,
         "Topic " + topic,
