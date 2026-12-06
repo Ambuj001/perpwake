@@ -49,7 +49,8 @@ export default async function handler(req, res) {
 
     if (!actor) {
       const preview = await runCycle({ feed, state: latest?.body });
-      return res.json({ ...base, mode: "preview", state: { ...preview.state, rv: "preview · rules" }, candidates: preview.candidates });
+      return res.json({ ...base, mode: "preview", state: { ...preview.state, rv: "preview · rules" }, candidates: preview.candidates,
+        stats: { coins: preview.coins, pairs: preview.pairs, eligible: preview.eligible, rows: feed.rows.length } });
     }
     if (!signer) {
       const preview = await runCycle({ feed, state: latest?.body });
