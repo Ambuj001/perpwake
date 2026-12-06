@@ -193,6 +193,7 @@ async function openTrade(owner, { coin, side, size, kind = "perp", venues, apr, 
   size = Number(size);
   if (!(size >= 10 && size <= 5000)) throw new Error("Size must be between $10 and $5,000.");
   const [m, f, state] = await Promise.all([mids(), feed(), account(owner)]);
+  coin = Object.keys(m).find((k) => k.toUpperCase() === coin) || coin; // keep Hyperliquid's casing, e.g. kPEPE
   if (state.trades.filter((t) => t.status === "open").length >= 10) throw new Error("Close a trade first: 10 open trades is the limit.");
   if (state.exposure + size > BUDGET) throw new Error(`Not enough virtual balance: $${r2(BUDGET - state.exposure)} free.`);
   const price = Number(m[coin]);
