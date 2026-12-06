@@ -1,4 +1,5 @@
 import { budget } from "../../src/sponsors/hedera.js";
+import { findTopic } from "../../src/carry/journal.js";
 
 const mirror = "https://testnet.mirrornode.hedera.com/api/v1";
 const accountId = /^0\.0\.[1-9]\d{0,15}$/;
@@ -18,7 +19,7 @@ export default async function handler(req,res){
     if(!response.ok)throw Error();
     const account=await response.json();
     if(account.deleted||account.account!==payer)return res.status(404).json({error:"No PerpWake agent registered to this account."});
-    const topic=process.env.HEDERA_DECISION_TOPIC_ID;
+    const topic=await findTopic(payer).catch(()=>null);
     const report={network:"hedera-testnet",payer,accountUrl:"https://hashscan.io/testnet/account/"+payer,topic:null,decisions:[]};
     const balance = account.balance?.balance;
     if (Number.isSafeInteger(balance) && balance >= 0) {

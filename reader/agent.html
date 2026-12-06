@@ -1,11 +1,17 @@
 <!doctype html>
 <html lang="en"><head>{{head}}<title>Hedera testnet · PerpWake</title></head><body>{{nav}}
-<main id="main" class="wrap demo-proof">
+<main id="main" class="wrap demo-proof agent-page">
   <header class="demo-proof-heading">
-    <p class="demo-kicker"><span></span> Hedera testnet</p>
-    <h1>Verify the agent account.</h1>
-    <p>Check the current reserve and view public records on HashScan.</p>
+    <p class="demo-kicker"><span></span> Hedera testnet · public, no sign-in</p>
+    <h1>Watch the agent work.</h1>
+    <p>PerpWake's carry agent reads live funding every few minutes, decides with virtual capital, and writes each decision to Hedera Consensus Service. Everything below is live.</p>
   </header>
+  <section id="liveAgent" class="panel live-agent" aria-labelledby="liveAgentTitle"><header><div><small>Live agent · funding carry · shadow capital</small><h2 id="liveAgentTitle">Carry agent</h2></div><div class="la-actions"><output id="laNote" role="status"></output><a id="laTopic" target="_blank" rel="noopener noreferrer" hidden>HCS journal ↗</a><button id="laRun" type="button" disabled>Run cycle now</button></div></header>
+    <p id="laStatus" class="la-status" role="status">Loading the agent…</p>
+    <div class="la-kpis" id="laKpis"></div>
+    <div class="la-grid"><section><h3>Open pairs</h3><div id="laPositions" class="la-table"></div></section><section><h3>Best opportunities now</h3><div id="laTop" class="la-table"></div></section></div>
+    <section><h3>Decision journal · Hedera testnet</h3><ol id="laJournal" class="la-journal"></ol></section>
+    <script type="module" src="./assets/live-agent.js"></script></section>
   <section class="demo-proof-card" aria-labelledby="accountCheck">
     <h2 id="accountCheck">Account lookup</h2>
     <form id="discover">

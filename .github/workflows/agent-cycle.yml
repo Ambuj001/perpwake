@@ -1,0 +1,23 @@
+name: Carry agent cycle
+
+# Runs one live carry-agent cycle every 10 minutes and journals it to Hedera testnet.
+# Needs the repository secret CRON_SECRET (same value as the Vercel env var).
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  cycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Run one agent cycle
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "CRON_SECRET is not set; skipping."; exit 0; fi
+          curl -sS -m 60 -o result.json -w "%{http_code}\n" -H "Authorization: Bearer $CRON_SECRET" https://perpwake.vercel.app/api/agent/cycle
+          node -e 'const r=require("./result.json");console.log(r.mode, r.published ? "seq " + r.receipt.sequence : (r.error || ""), "equity", r.state && r.state.eq)'

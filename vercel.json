@@ -24,6 +24,12 @@
     },
     "api/shadow.js": {
       "includeFiles": "worker/nodaroo-public.pem"
+    },
+    "api/agent/cycle.js": {
+      "maxDuration": 30,
+      "regions": [
+        "fra1"
+      ]
     }
   },
   "redirects": [
@@ -31,6 +37,12 @@
       "source": "/operators.html",
       "destination": "/dashboard.html#profile",
       "permanent": false
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/agent/cycle",
+      "schedule": "0 12 * * *"
     }
   ]
 }
