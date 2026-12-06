@@ -282,13 +282,14 @@ export async function account(owner) {
   const sessions = book.sessions.map((s) => summarize(s, byId)).reverse();
   const live = sessions.find((s) => s.status === "running");
   const open = book.trades.filter((t) => t.status === "open");
-  const previewFor = (strategy) => planTick({ ...book.cfg, strategy, running: true }, open, f, m, Date.now(), { sessionPnl: live?.total || 0 }).filter((a) => a.type === "open").slice(0, 3);
+  // Ideas ignore free slots (so a full book still shows what is next); held coins stay excluded.
+  const previewFor = (strategy) => planTick({ ...book.cfg, strategy, running: true, maxOpen: open.length + 3 }, open, f, m, Date.now(), { sessionPnl: live?.total || 0 }).filter((a) => a.type === "open").slice(0, 3);
   const ideasBy = { carry: previewFor("carry"), harvest: previewFor("harvest") };
   const preview = ideasBy[book.cfg.strategy] || [];
   return { owner, network: "hedera-testnet", topic, topicUrl: topic ? "https://hashscan.io/testnet/topic/" + topic : null,
     budget: BUDGET, equity: r2(BUDGET + realized + unrealized), realized: r2(realized), unrealized: r2(unrealized),
     exposure: r2(open.reduce((s, t) => s + t.size, 0)), cfg: book.cfg, trades: book.trades.reverse(), events: book.events.slice(0, 60), sessions, grab: GRAB,
-    ideas: preview, ideasBy, coins: COINS.filter((c) => Number(m[c]) > 0), fees: FEE, journaling: Boolean(signerFromEnv()) };
+    ideas: preview, ideasBy, slotsFull: open.length >= book.cfg.maxOpen, coins: COINS.filter((c) => Number(m[c]) > 0), fees: FEE, journaling: Boolean(signerFromEnv()) };
 }
 
 async function openTrade(owner, { coin, side, size, kind = "perp", venues, apr, why }, src) {

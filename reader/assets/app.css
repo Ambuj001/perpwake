@@ -151,3 +151,4 @@ body.tx-page footer .foot { padding-block: 1.25rem 1rem; }
   body.rc-printing .tx-sheet { max-height: none; overflow: visible; border: 0; }
   body.rc-printing .rc-foot, body.rc-printing .tx-x { display: none !important; }
 }
+.tx-tip { margin: 0; padding: 0.55rem 0.65rem; border: 1px dashed var(--violet); font: 600 0.72rem/1.45 var(--mono); color: var(--ink); background: color-mix(in srgb, var(--lime) 12%, transparent); }
