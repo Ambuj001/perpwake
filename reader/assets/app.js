@@ -125,7 +125,7 @@ function drawChart() {
   const y = (v) => h - 18 - ((v - min) / (max - min)) * (h - 30);
   ctx.strokeStyle = line; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(0, y(base)); ctx.lineTo(w, y(base)); ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle = muted; ctx.font = "11px JB Mono, monospace"; ctx.fillText(usd.format(base), 6, y(base) - 4);
-  if (points.length < 2) { ctx.fillText("Collecting live prices…", 6, h / 2); return; }
+  if (points.length < 2) { ctx.textAlign = "center"; ctx.fillText("Collecting live prices…", w / 2, h / 2 + 22); ctx.textAlign = "left"; return; }
   const t0 = points[0].t, t1 = points[points.length - 1].t, x = (t) => ((t - t0) / Math.max(1, t1 - t0)) * (w - 70);
   const last = points[points.length - 1].v, color = last >= base ? up : down;
   const grad = ctx.createLinearGradient(0, 0, 0, h); grad.addColorStop(0, color + "55"); grad.addColorStop(1, color + "00");

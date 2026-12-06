@@ -76,6 +76,7 @@
 .tx-feed { list-style: none; margin: 0; padding: 0; max-height: 20rem; overflow: auto; }
 .tx-feed li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 0.15rem 0.6rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid var(--line); }
 .tx-feed li:last-child { border-bottom: 0; }
+.tx-feed li.tx-empty { display: block; border-bottom: 0; }
 .tx-feed b { font-size: 0.86rem; }
 .tx-feed small { grid-column: 2; color: var(--muted); font: 500 0.7rem var(--mono); }
 .tx-feed a { grid-row: 1 / span 2; grid-column: 3; font: 700 0.72rem var(--mono); }
