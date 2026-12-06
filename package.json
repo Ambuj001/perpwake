@@ -36,6 +36,7 @@
     "@privy-io/react-auth": "3.52.2",
     "@safe-global/safe-deployments": "^1.37.68",
     "@walletconnect/ethereum-provider": "2.26.1",
+    "@x402/hedera": "^2.32.0",
     "ccxt": "4.5.96",
     "cheerio": "^1.2.0",
     "jose": "6.2.19",

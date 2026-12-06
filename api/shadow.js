@@ -31,7 +31,7 @@ export default async function handler(req,res){
     let owner;
     try{owner=(await verifyOwnerSession(cookie)).address;}catch{return res.status(401).json({error:"Sign in with Privy."});}
     if(JSON.parse(req.body.message).owner?.toLowerCase()!==owner)return res.status(403).end();
-    const r=await relay("/command",JSON.stringify(req.body),cookie,JSON.parse(req.body.message).action==="strategyStart"?45000:7000);
+    const r=await relay("/command",JSON.stringify(req.body),cookie,["strategyStart","budgetBuy"].includes(JSON.parse(req.body.message).action)?60000:7000);
     return res.status(r.status).json(r.value);
   }catch{return res.status(503).json({error:"Shadow worker unavailable."});}
 }

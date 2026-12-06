@@ -11,3 +11,19 @@ The Compose configuration in `worker/netpositive` is for a dedicated Linux VM wi
 ### Hosted Relay shadow pilot
 
 Set PUBLIC_RELAY=1 on a dedicated worker to accept wallet-signed BTC Relay simulation commands from users, including Privy embedded wallets. The existing owner list still gates legacy strategies. Each user signs the virtual allocation, order size, drawdown and loss limits. Aster and Lighter share a public data subscription across slots. This pilot uses deterministic spread and liquidity checks with modeled costs. It needs no exchange credentials or model subscription. SQLite checkpoints preserve simulated cash, positions and risk stops. The worker requires persistent storage and one running replica. Pausing prevents new entries and continues to manage open simulations. Start the pilot only after verifying the regional feeds, monthly cost and HTTPS worker URL.
+
+### Daily report spending
+
+Profile → hosted Relay supports a wallet-signed daily limit for each owner and slot.
+Zero (the default) disables purchases. Limits use exact tinybars and reset at 00:00 UTC
+by authorization date. The SQLite worker reserves the full report price before sending
+the signed x402 payment; restarts and simultaneous requests share the same limit.
+Check budget and receipts reconciles pending transfers against Hedera testnet. If
+settlement is uncertain the reservation stays charged against that day's allowance.
+
+For purchases configure the worker with RELAY_REPORT_AGENT (lowercase owner address,
+colon, exact worker slot), RELAY_REPORT_URL (HTTPS x402 v2 seller endpoint),
+RELAY_REPORT_SELLER, RELAY_REPORT_FEE_PAYER, RELAY_REPORT_PAYER (three distinct
+testnet account IDs), and RELAY_REPORT_KEY_DER (dedicated buyer's private DER key,
+server secret). The facilitator pays network fees. Use the Buy report action for
+one purchase. The daily limit covers purchases through this worker.

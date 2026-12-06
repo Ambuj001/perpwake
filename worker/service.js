@@ -1,3 +1,5 @@
+import {spendingBudget} from "./spending-budget.js";
+import {buyReport,checkReceipts} from "./report-purchase.js";
 import {carryStatus} from "./hbar-carry.js";
 import {strategyProof} from "./strategy-proof.js";
 import {runRelay,relayConfig} from "./relay.js";
@@ -16,6 +18,7 @@ const db = new DatabaseSync(process.env.SHADOW_DB || "shadow.sqlite");
 db.exec(
   "PRAGMA journal_mode=WAL;CREATE TABLE IF NOT EXISTS agents(id TEXT PRIMARY KEY, config TEXT,state TEXT);CREATE TABLE IF NOT EXISTS journal(id TEXT,time INTEGER,event TEXT,state TEXT);CREATE TABLE IF NOT EXISTS commands(nonce TEXT PRIMARY KEY)",
 );
+const spending = spendingBudget(db);
 const allow = (process.env.SHADOW_OWNERS || "").toLowerCase().split(","),
   jobs = new Map();
 let schedules;
@@ -91,11 +94,18 @@ const serve = async (req, res) => {
         !(await verifyMessage({ address: m.owner, message, signature }))
       )
         throw Error("Invalid owner command");
-      if(!["start","status","pause","model","checkpoint","hcsticket","hcspublish","strategyTicket","strategyStart","strategyVerify"].includes(m.action) || typeof m.nonce!=="string" || m.nonce.length>80)throw Error("Invalid command");
+      if(!["start","status","pause","model","checkpoint","hcsticket","hcspublish","strategyTicket","strategyStart","strategyVerify","budgetSet","budgetStatus","budgetBuy"].includes(m.action) || typeof m.nonce!=="string" || m.nonce.length>80)throw Error("Invalid command");
       if(m.config?.kind==="hosted-relay")m.config=relayConfig(m.config);
       db.prepare("INSERT INTO commands VALUES(?)").run(m.nonce);
       const id = m.owner.toLowerCase() + ":" + m.slot,
         old = jobs.get(id);
+      if (["budgetSet","budgetStatus","budgetBuy"].includes(m.action)) {
+        if (m.config?.kind !== "hosted-relay") throw Error("Choose hosted Relay.");
+        if (m.action==="budgetSet") return res.end(JSON.stringify(spending.set(id,m.cap)));
+        if (m.action==="budgetBuy") return res.end(JSON.stringify(await buyReport(id,spending)));
+        await checkReceipts(db,id);
+        return res.end(JSON.stringify(spending.status(id)));
+      }
       const provider=m.provider || "native";
       const credential=JSON.parse(raw).credential;
       let startingProof;
