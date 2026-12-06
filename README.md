@@ -6,8 +6,9 @@ Open **Terminal → RiskDesk**, choose a market, and enter a sell size in
 base tokens. The price-impact check compares your requested size against a
 roughly ten-times-smaller quote from the same Uniswap V3 pool and block.
 It shows both quotes, the block and pool, and the verdict: **ALLOW (quote
-check only)**, **REDUCE SIZE**, or **HOLD** when evidence is unavailable
-or stale. It never signs or sends orders. Spot quotes are not perp depth,
+check only)**, **REDUCE SIZE**, or **HOLD** when evidence is unavailable.
+The displayed result counts down to expiry and becomes **STALE** until
+rechecked. It never signs or sends orders. Spot quotes are not perp depth,
 executable prices, or profit forecasts.
 
 The tab uses the same-origin `GET /api/riskdesk?market=ETH-USD&amount=1`

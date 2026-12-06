@@ -15,7 +15,7 @@ export function parseRiskRequest(market, amount) {
 export function assessQuote(q, now = Date.now()) {
   if (q?.status !== 'ok') return hold(q?.reason === 'INVALID_SIZE' ? 'INVALID_SIZE' : 'QUOTE_UNAVAILABLE');
   const age = now - q.block?.timeMs;
-  if (!Number.isFinite(age) || age < 0 || age > MAX_AGE_MS) return hold('STALE_QUOTE');
+  if (!Number.isFinite(age) || age < 0 || age >= MAX_AGE_MS) return hold('STALE_QUOTE');
   try {
     if (q.sizes?.length !== 2) return hold('INVALID_QUOTE');
     const [reference, request] = q.sizes;
@@ -35,6 +35,7 @@ export function assessQuote(q, now = Date.now()) {
       verdict: over ? 'REDUCE_SIZE' : 'ALLOW',
       reason: over ? 'PRICE_IMPACT_ABOVE_LIMIT' : 'WITHIN_PRICE_IMPACT_LIMIT',
       impactBps, limitBps: IMPACT_LIMIT_BPS, block: q.block,
+      checkedAtMs: now, expiresAtMs: q.block.timeMs + MAX_AGE_MS,
       pool: q.pool, base: q.base.symbol, quote: q.quote.symbol,
       reference: format(reference), request: format(request),
     };

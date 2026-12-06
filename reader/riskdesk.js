@@ -9,6 +9,14 @@ const reasons = {
 };
 const labels = { ALLOW: 'ALLOW (quote check only)', REDUCE_SIZE: 'REDUCE SIZE', HOLD: 'HOLD' };
 
+// Subtract the full request duration conservatively. The validity window is
+// measured on the server, so a skewed client clock cannot extend it.
+export function quoteRemainingMs(quote, elapsedMs) {
+  if (![quote?.checkedAtMs, quote?.expiresAtMs, elapsedMs].every(Number.isFinite) ||
+      elapsedMs < 0) return 0;
+  return Math.max(0, quote.expiresAtMs - quote.checkedAtMs - elapsedMs);
+}
+
 export function mountRiskDesk(target, fetcher = fetch) {
   // Only static markup is interpolated. Quote data is written as text.
   target.innerHTML = `<section class="panel"><h2>RiskDesk</h2>
@@ -23,17 +31,27 @@ export function mountRiskDesk(target, fetcher = fetch) {
       <button type="submit">Check quote</button>
     </form>
     <p role="status" aria-live="polite">Enter a size to check liquidity.</p>
+    <p class="riskdesk-expiry" hidden></p>
     <dl hidden></dl>
     <p>Spot price impact only. Does not include gas, funding, or perp depth, and does not guarantee an execution price.</p>
   </section>`;
   const form = target.querySelector('form');
   const status = target.querySelector('[role="status"]');
   const details = target.querySelector('dl');
-  let pending;
-  form.addEventListener('input', () => {
-    pending?.abort();
+  const expiry = target.querySelector('.riskdesk-expiry');
+  let pending, timer, tickExpiry;
+  const clearQuote = () => {
+    clearTimeout(timer);
+    tickExpiry = undefined;
     details.replaceChildren();
     details.hidden = true;
+    expiry.hidden = true;
+  };
+  const onVisible = () => { if (!document.hidden) tickExpiry?.(); };
+  document.addEventListener('visibilitychange', onVisible);
+  form.addEventListener('input', () => {
+    pending?.abort();
+    clearQuote();
     status.textContent = 'Check the quote for the new inputs.';
   });
   form.addEventListener('submit', async (event) => {
@@ -41,9 +59,10 @@ export function mountRiskDesk(target, fetcher = fetch) {
     pending?.abort();
     const controller = new AbortController();
     pending = controller;
+    const started = performance.now(), startedWall = Date.now();
+    const elapsed = () => Math.max(performance.now() - started, Date.now() - startedWall, 0);
     status.textContent = 'Checking live quotes…';
-    details.replaceChildren();
-    details.hidden = true;
+    clearQuote();
     const params = new URLSearchParams(new FormData(form));
     try {
       const response = await fetcher('/api/riskdesk?' + params, {
@@ -54,8 +73,16 @@ export function mountRiskDesk(target, fetcher = fetch) {
       if (controller.signal.aborted) return;
       const label = Object.hasOwn(labels, data.verdict) ? labels[data.verdict] : labels.HOLD;
       const reason = Object.hasOwn(reasons, data.reason) ? reasons[data.reason] : reasons.QUOTE_UNAVAILABLE;
+      if (label === labels.HOLD || !response.ok || !data.request || !data.reference || !data.block) {
+        status.textContent = labels.HOLD + ': ' + (label === labels.HOLD ? reason : reasons.INVALID_QUOTE);
+        return;
+      }
+      const stale = () => {
+        clearQuote();
+        status.textContent = 'STALE: Quote expired. Check again before using this result.';
+      };
+      if (!quoteRemainingMs(data, elapsed())) return stale();
       status.textContent = label + ': ' + reason;
-      if (!response.ok || !data.request || !data.reference || !data.block) return;
       const sample = (q) => q.size + ' ' + data.base + ' → ' + q.proceeds + ' ' + data.quote;
       for (const [key, value] of [
         ['Requested', sample(data.request)], ['Smaller reference', sample(data.reference)],
@@ -70,9 +97,22 @@ export function mountRiskDesk(target, fetcher = fetch) {
         details.append(dt, dd);
       }
       details.hidden = false;
+      tickExpiry = () => {
+        clearTimeout(timer);
+        const remaining = quoteRemainingMs(data, elapsed());
+        if (!remaining) return stale();
+        expiry.textContent = 'Quote expires in ' + Math.ceil(remaining / 1000) + 's.';
+        expiry.hidden = false;
+        timer = setTimeout(tickExpiry, Math.min(1000, remaining));
+      };
+      tickExpiry();
     } catch {
       if (!controller.signal.aborted) status.textContent = 'HOLD: Live quote unavailable. Try again.';
     }
   });
-  return () => pending?.abort();
+  return () => {
+    pending?.abort();
+    clearQuote();
+    document.removeEventListener('visibilitychange', onVisible);
+  };
 }
