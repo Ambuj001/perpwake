@@ -227,7 +227,7 @@ server.listen(port, "127.0.0.1", () =>
   console.log(
     "PerpWake · local harness\nOpen " +
       origin +
-      "/dashboard.html#profile and enter this pairing code under Watch meter:\n" +
+      "/dashboard.html#profile and enter this pairing code under Terminal pairing:\n" +
       token +
       "\nKeep this process running. Ctrl+C disconnects it.",
   ),

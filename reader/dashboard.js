@@ -873,8 +873,8 @@ for(const key of ["drawdown","lev"]){
 }
 function showWorkspace(){
   const hash=location.hash;
-  const tab=hash==="#ledger-panel"?"#account":["#studio","#account","#setup","#profile"].includes(hash)?hash:"#agents";
-  for(const [id,section] of Object.entries({agentDesk:"#agents",studio:"#studio",account:"#account",accountHistory:"#account","ledger-panel":"#account",setup:"#setup"})) $(id).hidden=section!==tab;
+  const tab=hash==="#ledger-panel"?"#account":["#watch","#studio","#account","#setup","#profile"].includes(hash)?hash:"#agents";
+  for(const [id,section] of Object.entries({strategyDesk:"#watch",agentDesk:"#agents",studio:"#studio",account:"#account",accountHistory:"#account","ledger-panel":"#account",setup:"#setup"})) $(id).hidden=section!==tab;
   for(const link of document.querySelectorAll(".desk-jumps a")) {link.toggleAttribute("data-current",link.hash===tab);if(link.hash===tab)link.setAttribute("aria-current","page");else link.removeAttribute("aria-current");}
   if((tab==="#account" || tab==="#studio") && !$("main").hidden){render();refresh();explorerRefresh();}
   syncMonitor();
