@@ -20,15 +20,18 @@ export function connectFunds(){
       const account=await response.json();
       if(account.deleted || !/^0\.0\.\d+$/.test(account.account) ||
           !Number.isSafeInteger(account.balance?.balance))throw Error();
-      const token=await fetch(mirror+"/accounts/"+account.account+"/tokens?token.id=0.0.456858",options);
-      if(!token.ok)throw Error();
-      const {tokens}=await token.json();
-      if(!Array.isArray(tokens))throw Error();
-      const usdc=tokens.find(t=>t.token_id==="0.0.456858");
-      if(usdc && !Number.isSafeInteger(usdc.balance))throw Error();
-      if(request===hederaVersion)output.textContent=account.account+" · "+
-        formatUnits(BigInt(account.balance.balance),8)+" HBAR · "+
-        (usdc?formatUnits(BigInt(usdc.balance),6)+" USDC":"USDC unassociated");
+      const stableBalances=await Promise.all([["0.0.456858","USDC"],["0.0.10282787","USDT0"]].map(async ([id,symbol])=>{
+        const response=await fetch(mirror+"/accounts/"+account.account+"/tokens?token.id="+id,options);
+        if(!response.ok)throw Error();
+        const {tokens}=await response.json();
+        if(!Array.isArray(tokens))throw Error();
+        const token=tokens.find(t=>t.token_id===id);
+        if(!token)return symbol+" unassociated";
+        if(!Number.isSafeInteger(token.balance))throw Error();
+        return formatUnits(BigInt(token.balance),6)+" "+symbol;
+      }));
+      if(request===hederaVersion)output.textContent=[account.account,
+        formatUnits(BigInt(account.balance.balance),8)+" HBAR",...stableBalances].join(" · ");
     }catch(error){
       if(request===hederaVersion)output.textContent=error.message.startsWith("No Hedera")?error.message:"Hedera balances unavailable. Refresh to retry.";
     }
