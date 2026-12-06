@@ -34,7 +34,10 @@ export function decode(message) {
   try {
     const text = Buffer.from(message.message, "base64").toString("utf8");
     const body = JSON.parse(text);
-    return { sequence: message.sequence_number, time: message.consensus_timestamp, payer: message.payer_account_id, body };
+    const first = message.chunk_info?.initial_transaction_id;
+    const txId = first?.account_id && first?.transaction_valid_start ? first.account_id + "-" + first.transaction_valid_start.replace(".", "-") : null;
+    return { sequence: message.sequence_number, time: message.consensus_timestamp, payer: message.payer_account_id, txId,
+      txUrl: "https://hashscan.io/testnet/transaction/" + message.consensus_timestamp, body };
   } catch { return null; }
 }
 
@@ -76,6 +79,10 @@ export async function publish(signer, topic, body) {
     if (Buffer.byteLength(message) > 1024) throw new Error("MESSAGE_TOO_LARGE");
     const tx = await new sdk.TopicMessageSubmitTransaction().setTopicId(sdk.TopicId.fromString(topic)).setMessage(message).execute(c);
     const receipt = await tx.getReceipt(c);
-    return { transactionId: tx.transactionId.toString(), sequence: Number(receipt.topicSequenceNumber), status: receipt.status.toString() };
+    const id = tx.transactionId.toString(); // 0.0.x@seconds.nanos
+    const mirrorId = id.replace("@", "-").replace(/\.(\d+)$/, "-$1");
+    return { transactionId: id, transactionHash: "0x" + Buffer.from(tx.transactionHash).toString("hex"),
+      hashscanUrl: "https://hashscan.io/testnet/transactionsById/" + mirrorId,
+      sequence: Number(receipt.topicSequenceNumber), status: receipt.status.toString() };
   } finally { c.close(); }
 }
