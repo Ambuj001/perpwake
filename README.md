@@ -1,5 +1,15 @@
 # PerpWake
 
+## HBAR funding and arbitrage agent
+
+Run `npm run agent:cycle -- --dry-run` to compare 1,000, 5,000 and 20,000 HBAR on SaucerSwap, Hyperliquid and Lighter. The screen matches 24 hourly funding prints, models 48-hour carry and deducts round-trip costs. It assumes an unchanged exit basis and prefunded accounts. Rebalancing costs and execution depth must be verified before entry. A separate WETH check reports the pinned Uniswap quotes and the reason to skip if the matching Hedera reference is missing.
+
+`npm run agent:cycle -- --watch` appends shadow decisions to `captures/part-a/cycles.ndjson` once per minute after each cycle, and stops on a treasury proposal requiring a signature. This is a foreground worker command. It uses the public Hedera account by default. Model review is optional and can call Bedrock once per cycle when configured. Set `AWS_REGION`, `PERPWAKE_BEDROCK_MODEL_ID` and `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in `/home/container/.bedrock.env` on Nodaroo (region `us-east-1`) and restart it to load changes.
+
+Run `node scripts/hedera-setup.js` to inspect balances and token associations and prepare unsigned testnet setup proposals. Topic setup is distinct from trade execution. The owner must add a verified topic ID before the account page can display on-chain decisions.
+
+Public market inputs → estimated funding and costs → model review → risk checks → shadow journal. The separate testnet reserve check can produce a simulated SaucerSwap transaction for owner review. Its final result is verified against the Hedera mirror. [Wallet lookup](reader/agent.html) · [Recorded decision and limitations](docs/evidence/part-a-hbar.json) · [Receipt verifier](src/sponsors/receipt.js)
+
 PerpWake compares executable prices across perpetual DEXs. **Relay** evaluates two strategies: a long and short on two DEXs, or a one-sided DEX position informed by Binance and Bybit. The public scanner shows estimated spreads after costs. The local connector supports monitoring, shadow sessions and owner-authorized orders on eligible funded accounts. [Live scanner](https://perpwake.vercel.app/terminal.html#opportunities) · [31-market forward test](docs/evidence/relay-universe-forward.json) · [Six-market observation](docs/evidence/relay-six-market-forward.json) · [Relay setup](harness/README.md#relay-arbitrage)
 
 **December 5, 2026 · Mainnet connector update.** Relay looks for price gaps. Vector follows a rise or fall confirmed across venues. Both can use dedicated Hyperliquid, Lighter, Aster, edgeX, GRVT and Paradex accounts after private checks and an owner signature. [Account setup and verification](harness/README.md#mainnet-setup)
@@ -119,3 +129,6 @@ simulated positions. The auditor reconciles those placements with the Arcus trad
 tape and writes sibling tape and result JSON files. Every run is bounded by the
 requested duration. The public terminal links to the latest published completed
 audit. Neither the recorder nor the relay requires a wallet key.
+
+### Part A decision preflight
+Run `HEDERA_ACCOUNT_ID=0.0.YOUR_ID npm run agent:cycle -- --dry-run` from the repository root. The command reads public market inputs and evaluates a testnet reserve refill. A sufficient reserve ends the cycle with HOLD before model inference. An eligible simulated refill can be assessed by Bedrock using the process environment variable AWS_BEARER_TOKEN_BEDROCK. Review the exact transaction with `npm run agent:owner -- refill` on the signing machine. Reconcile a submitted intent with `npm run agent:owner -- reconcile`. Perpetual venues are shadow references. This preflight does not establish a funded swap, HCS publication, or cross-venue trading profit.

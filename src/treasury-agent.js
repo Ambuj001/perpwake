@@ -1,3 +1,4 @@
+import {askBedrock, bedrockConfigured} from '../agent/bedrock.js';
 import { pathToFileURL } from 'node:url';
 import { sha256 } from './report-digest.js';
 import { budget } from './sponsors/hedera.js';
@@ -26,7 +27,9 @@ export async function decideRefill(payer, {
 } = {}) {
   const draft = await prepare(payer);
   if (draft.status !== 'UNSIGNED') return draft;
-  if (!base || !model) return { status: 'HOLD', reason: 'MODEL_REQUIRED' };
+  const useBedrock = !base && bedrockConfigured();
+  if(useBedrock) model = process.env.PERPWAKE_BEDROCK_MODEL_ID || 'global.amazon.ergo-1.0';
+  if ((!base && !useBedrock) || !model) return { status: 'HOLD', reason: 'MODEL_REQUIRED' };
   const isSwap = draft.decision.action === 'PROPOSE_SWAP_AND_UNWRAP';
   const input = {
     action: draft.decision.action, reserveTinybar: draft.reserveBeforeTinybar, floorTinybar: String(budget.floor),
@@ -42,14 +45,16 @@ export async function decideRefill(payer, {
   const deadline = Math.min(draft.decision.expiryMs, draft.reviewByMs);
   if (!Number.isFinite(deadline) || start + 15000 >= deadline) return hold('REFRESH_QUOTE');
   try {
-    const response = await transport(modelUrl(base), {
-      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8000),
-      headers: { 'Content-Type': 'application/json', ...(apiKey ? { Authorization: 'Bearer ' + apiKey } : {}) },
-      body: JSON.stringify({ model, temperature: 0, max_tokens: 160, response_format: { type: 'json_object' },
-        messages: [{ role: 'system', content: instructions }, { role: 'user', content: JSON.stringify(input) }] }),
-    });
-    if (!response.ok) return hold('MODEL_UNAVAILABLE');
-    const answer = (await response.json()).choices?.[0]?.message?.content;
+    let answer;
+    if (useBedrock) answer = await askBedrock(instructions, input);
+    else {
+      const response = await transport(modelUrl(base), {method:'POST', redirect:'error', signal:AbortSignal.timeout(8000),
+        headers:{'Content-Type':'application/json', ...(apiKey ? {Authorization:'Bearer '+apiKey} : {})},
+        body:JSON.stringify({model, temperature:0, max_tokens:160, response_format:{type:'json_object'},
+          messages:[{role:'system',content:instructions},{role:'user',content:JSON.stringify(input)}]})});
+      if (!response.ok) return hold('MODEL_UNAVAILABLE');
+      answer = (await response.json()).choices?.[0]?.message?.content;
+    }
     if (typeof answer !== 'string' || answer.length > 1200) return hold('INVALID_MODEL_REPLY');
     let choice;
     try { choice = JSON.parse(answer); } catch { return hold('INVALID_MODEL_REPLY'); }

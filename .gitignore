@@ -5,3 +5,9 @@ node_modules/
 captures/
 
 dist/
+
+*.pem
+*.key
+*.sqlite*
+
+.bedrock.env

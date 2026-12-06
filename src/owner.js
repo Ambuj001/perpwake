@@ -63,7 +63,7 @@ export async function operatorStatus(payer, ensName) {
   return {network:'hedera-testnet', account:payer??null, reserve:treasuryDecision(network,Date.now()),
     poolRead:network.status, balances:network.treasury?.status==='ok' ? network.treasury : undefined,
     ens:identity.discovery??identity.reason, endpoint:identity.endpoint,
-    modelConfiguration:process.env.PERPWAKE_MODEL_BASE_URL && process.env.PERPWAKE_MODEL?'CONFIGURED':'MISSING',
+    modelConfiguration:((process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY) || (process.env.PERPWAKE_MODEL_BASE_URL && process.env.PERPWAKE_MODEL))?'CONFIGURED':'MISSING',
     localSignerConfiguration:process.env.PERPWAKE_TESTNET_PEM_FILE?'CONFIGURED':'MISSING'};
 }
 

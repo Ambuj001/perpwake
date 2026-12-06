@@ -53,7 +53,16 @@ function walk(rows,size){
   }
   throw Error("Insufficient depth");
 }
-async function snapshot(){
+function availableNearMid(asks,bids,price,size){
+  const mid=(Number(asks[0]?.[price])+Number(bids[0]?.[price]))/2;
+  const total=(levels,limit)=>levels.reduce((sum,level)=>{
+    const quantity=Number(level[size]),px=Number(level[price]);
+    return Number.isFinite(px)&&Number.isFinite(quantity)&&quantity>0&&limit(px)?sum+quantity:sum;
+  },0);
+  return Math.min(total(asks,px=>px<=mid*1.001),total(bids,px=>px>=mid*0.999));
+}
+
+export async function snapshot(){
   const started=Date.now();
   const [head,l,h]=await Promise.all([get(mirror+"/blocks?limit=1&order=desc"),get(lighter+"/orderBookOrders?market_id=59&limit=100"),hl({type:"l2Book",coin:"HBAR"})]);
   const block=head.blocks[0],tag="0x"+block.number.toString(16);
@@ -63,7 +72,9 @@ async function snapshot(){
     const depth=(rows,px,sz)=>walk(rows.map(x=>[Number(x[px]),Number(x[sz])]),size);
     return {size,spot:{buy,sell},lighter:{buy:depth(l.asks,"price","remaining_base_amount"),sell:depth(l.bids,"price","remaining_base_amount")},hyper:{buy:depth(h.levels[1],"px","sz"),sell:depth(h.levels[0],"px","sz")}};
   }));
-  return {started,time:Date.now(),block:block.number,hyperTime:h.time,rows};
+  return {started,time:Date.now(),block:block.number,spotTime:Number(block.timestamp.to)*1000,hyperTime:h.time,
+    depthHBAR:{lighter:availableNearMid(l.asks,l.bids,"price","remaining_base_amount"),
+      hyper:availableNearMid(h.levels[1],h.levels[0],"px","sz")},rows};
 }
 async function settled(hour){
   const [l,h]=await Promise.all([get(lighter+"/fundings?market_id=59&resolution=1h&start_timestamp="+(hour/1000-3600)+"&end_timestamp="+(hour/1000+100)+"&count_back=2"),hl({type:"fundingHistory",coin:"HBAR",startTime:hour,endTime:hour+60000})]);
