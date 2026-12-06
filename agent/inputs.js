@@ -1,4 +1,5 @@
 import {readUniswap} from "../src/sponsors/uniswap.js";
+import {snapshot} from "../worker/hbar-carry.js";
 import {sampleHedera} from "../src/hedera-spot.js";
 
 async function json(url,body){
@@ -15,7 +16,11 @@ async function json(url,body){
 const hl=body=>json("https://api.hyperliquid.xyz/info",body);
 const lighter="https://mainnet.zklighter.elliot.ai/api/v1/";
 export async function collect(){
+  const now=Date.now(),end=Math.floor(now/1000);
   const inputs={
+    hbarQuotes:snapshot,
+    hyperHistory:()=>hl({type:"fundingHistory",coin:"HBAR",startTime:now-25*3600000,endTime:now}),
+    lighterHistory:()=>json(lighter+"fundings?market_id=59&resolution=1h&start_timestamp="+(end-25*3600)+"&end_timestamp="+end+"&count_back=25"),
     hyperFunding:()=>hl({type:"predictedFundings"}),
     hyperContext:()=>hl({type:"metaAndAssetCtxs"}),
     hyperBook:()=>hl({type:"l2Book",coin:"HBAR"}),

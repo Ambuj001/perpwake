@@ -5,3 +5,7 @@ node_modules/
 captures/
 
 dist/
+
+*.pem
+*.key
+*.sqlite*

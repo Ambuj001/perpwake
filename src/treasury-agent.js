@@ -1,3 +1,4 @@
+import {bedrockEndpoint} from '../agent/bedrock.js';
 import { pathToFileURL } from 'node:url';
 import { sha256 } from './report-digest.js';
 import { budget } from './sponsors/hedera.js';
@@ -44,7 +45,7 @@ export async function decideRefill(payer, {
   const deadline = Math.min(draft.decision.expiryMs, draft.reviewByMs);
   if (!Number.isFinite(deadline) || start + 15000 >= deadline) return hold('REFRESH_QUOTE');
   try {
-    const response = await transport(useBedrock ? "https://bedrock-runtime.ap-south-1.amazonaws.com/model/"+encodeURIComponent(model)+"/converse" : modelUrl(base), {
+    const response = await transport(useBedrock ? bedrockEndpoint(model) : modelUrl(base), {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8000),
       headers: { 'Content-Type': 'application/json', ...((useBedrock || apiKey) ? { Authorization: 'Bearer ' + (useBedrock ? bedrockKey : apiKey) } : {}) },
       body: JSON.stringify(useBedrock ? {system:[{text:instructions}],messages:[{role:'user',content:[{text:JSON.stringify(input)}]}],inferenceConfig:{maxTokens:160}} : { model, temperature: 0, max_tokens: 160, response_format: { type: 'json_object' },
