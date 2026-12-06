@@ -16,6 +16,7 @@ const navItems = [
   ["terminal.html", "./terminal.html", "Dashboard"],
   ["profile","./dashboard.html#profile","Profile"],
   ["agent.html","./agent.html","Hedera"],
+  ["connect.html","./connect.html","Connect agent"],
 ];
 const head =
   '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#151b1b"><link rel="icon" href="./assets/favicon.svg" type="image/svg+xml"><link rel="preload" href="./assets/dm.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="./assets/archivo-wdth.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="./reader.css"><script src="./assets/theme.js"></script>';
@@ -23,7 +24,7 @@ const footer =
   '<footer><div class="wrap foot"><div>' +
   brand +
   '<p class="foot-about">An AI agent that farms funding fees and catches price gaps across perpetual DEXs, with Hedera as its home for treasury, spot hedges and public receipts.</p></div>' +
-  '<div class="foot-col"><b>Product</b><a href="./dashboard.html#watch">Terminal</a><a href="./terminal.html">Dashboard</a><a href="./dashboard.html#profile">Profile</a><a href="./agent.html">Hedera proof</a></div>' +
+  '<div class="foot-col"><b>Product</b><a href="./dashboard.html#watch">Terminal</a><a href="./terminal.html">Dashboard</a><a href="./dashboard.html#profile">Profile</a><a href="./agent.html">Hedera proof</a><a href="./connect.html">Connect your agent (MCP)</a></div>' +
   '<div class="foot-col"><b>Venues</b><span>Hyperliquid</span><span>Lighter</span><span>Pacifica</span><span>Variational</span></div>' +
   '<div class="foot-col"><b>Build</b><a href="' +
   source +
