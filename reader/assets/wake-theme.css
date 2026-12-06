@@ -838,3 +838,22 @@ header .wrap.nav { padding: 0 !important; }
   .demo-proof.agent-page { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; align-items: start; }
   .agent-page > .demo-proof-heading, .agent-page > #liveAgent, .agent-page > #testnetMessages { grid-column: 1 / -1; }
 }
+
+/* ---------- simplified flow ---------- */
+.la-flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--line); counter-reset: none; }
+.la-flow li { position: relative; display: grid; gap: 0.25rem; align-content: start; padding: 0.9rem 1rem; border-right: 1px solid var(--line); min-width: 0; }
+.la-flow li:last-child { border-right: 0; }
+.la-flow li:not(:last-child)::after { content: "→"; position: absolute; right: -0.55rem; top: 50%; transform: translateY(-50%); z-index: 1; background: var(--surface); color: var(--violet); font: 700 0.8rem var(--mono); padding: 0.1rem 0; }
+.la-flow small { font: 700 0.62rem var(--mono); color: var(--violet); }
+.la-flow b { font: 600 0.66rem var(--mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.la-flow strong { font-family: var(--display); font-stretch: 72%; font-weight: 850; font-size: 1.35rem; line-height: 1.05; overflow-wrap: anywhere; }
+.la-flow span { font-size: 0.75rem; color: var(--muted); }
+.la-flow li.done { background: color-mix(in srgb, var(--lime) 9%, var(--surface)); }
+.la-flow li.done strong { color: var(--violet); }
+.la-tx { font-weight: 700; }
+@media (max-width: 900px) { .la-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } .la-flow li { border-bottom: 1px solid var(--line); } .la-flow li::after { display: none; } }
+
+/* ---------- keep the workspace to the essentials ---------- */
+.desk-jumps a[href="#studio"], .desk-jumps a[href="#account"] { display: none !important; }
+#profileTabs [data-view="relay"], #profileTabs [data-view="carry"], #profileTabs [data-view="local"], #profileTabs [data-view="proof"] { display: none !important; }
+#tabs a[href="#directory"], #tabs a[href="#orders"] { display: none !important; }
