@@ -39,15 +39,15 @@ if (root) {
     const stats = data.stats || {};
     const health = Object.values(data.health || {});
     const acts = (st.act || []).reduce((m, a) => { m[a[0]] = (m[a[0]] || 0) + 1; return m; }, {});
-    const last = data.lastCycle;
+    const rec = data.lastCycle;
     const flow = [
       ["Read live funding", `${health.filter((h) => h === "ok").length}/${health.length} feeds live`, stats.rows ? `${stats.rows} rates · ${stats.coins} coins` : "Hyperliquid · Lighter · Pacifica · Variational"],
       ["Pair the venues", stats.pairs != null ? `${stats.pairs} pairs` : "–", "short the highest, long the lowest"],
       ["Risk gate", stats.eligible != null ? `${stats.eligible} passed` : "–", `≥${policy.minEntryApr ?? 12}%/yr · ${policy.horizonDays ?? 7}-day payback · liquid`],
       ["Decide", Object.entries(acts).map(([k, v]) => v + " " + k).join(" · ") || "–", "next cycle · " + (data.model || "rules only")],
-      ["Record on Hedera", last ? "cycle #" + last.sequence : "waiting", last ? `<a href="${esc(last.txUrl)}" target="_blank" rel="noopener noreferrer">tx ${ago(lastAt)} ↗</a>` : "first record pending"],
+      ["Record on Hedera", rec ? "cycle #" + rec.sequence : "waiting", rec ? `<a href="${esc(rec.txUrl)}" target="_blank" rel="noopener noreferrer">tx ${ago(lastAt)} ↗</a>` : "first record pending"],
     ];
-    $("laFlow") && ($("laFlow").innerHTML = flow.map(([t, v, s2], i) => `<li${i === 4 && last ? ' class="done"' : ""}><small>0${i + 1}</small><b>${esc(t)}</b><strong>${esc(v)}</strong><span>${i === 4 ? s2 : esc(s2)}</span></li>`).join(""));
+    $("laFlow") && ($("laFlow").innerHTML = flow.map(([t, v, s2], i) => `<li${i === 4 && rec ? ' class="done"' : ""}><small>0${i + 1}</small><b>${esc(t)}</b><strong>${esc(v)}</strong><span>${i === 4 ? s2 : esc(s2)}</span></li>`).join(""));
     $("laKpis").innerHTML = kpis.map(([k, v, s]) => `<div><span>${k}</span><strong>${esc(v)}</strong><small>${esc(s)}</small></div>`).join("");
 
     const pos = st.pos || [];
