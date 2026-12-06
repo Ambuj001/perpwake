@@ -1,4 +1,5 @@
 import {carryStatus} from "./hbar-carry.js";
+import {strategyProof} from "./strategy-proof.js";
 import {runRelay,relayConfig} from "./relay.js";
 import {hederaAction} from "../harness/hedera-mainnet.js";
 import {resolve,dirname,join} from "node:path";
@@ -90,13 +91,47 @@ const serve = async (req, res) => {
         !(await verifyMessage({ address: m.owner, message, signature }))
       )
         throw Error("Invalid owner command");
-      if(!["start","status","pause","model","checkpoint","hcsticket","hcspublish"].includes(m.action) || typeof m.nonce!=="string" || m.nonce.length>80)throw Error("Invalid command");
+      if(!["start","status","pause","model","checkpoint","hcsticket","hcspublish","strategyTicket","strategyStart","strategyVerify"].includes(m.action) || typeof m.nonce!=="string" || m.nonce.length>80)throw Error("Invalid command");
       if(m.config?.kind==="hosted-relay")m.config=relayConfig(m.config);
       db.prepare("INSERT INTO commands VALUES(?)").run(m.nonce);
       const id = m.owner.toLowerCase() + ":" + m.slot,
         old = jobs.get(id);
       const provider=m.provider || "native";
       const credential=JSON.parse(raw).credential;
+      let startingProof;
+      if (["strategyTicket","strategyStart","strategyVerify"].includes(m.action)) {
+        if (m.config?.kind !== "hosted-relay") throw Error("Choose hosted Relay.");
+        const stored = db.prepare("SELECT config,state FROM agents WHERE id=?").get(id);
+        const verifying = m.action === "strategyVerify";
+        if (verifying && !JSON.parse(stored?.state || "{}").startingProof)
+          throw Error("This slot has no starting strategy proof.");
+        if (!verifying && stored) throw Error("Choose an unused slot for a new strategy proof.");
+        const config = verifying ? JSON.parse(stored.config) : m.config;
+        const { journal, digest } = strategyProof(m.owner, m.slot, config);
+        const proof = { schema:"perpwake.strategy.v1", digest, strategySummary:journal,
+          receiptPath:join(dirname(resolve(process.env.SHADOW_DB || "shadow.sqlite")),digest+".hcs") };
+        const input = {owner:m.owner.toLowerCase(),file:digest,signature:m.receiptSignature,nonce:m.receiptNonce};
+        if (verifying) {
+          if (JSON.parse(stored.state).startingProof.digest !== digest) throw Error("Starting settings changed.");
+          const receipt = await hederaAction("verify",input,proof);
+          return res.end(JSON.stringify({journal,digest,...receipt}));
+        }
+        if (m.action === "strategyTicket") {
+          const ticket = await hederaAction("ticket",input,proof);
+          return res.end(JSON.stringify({...ticket,journal,digest}));
+        }
+        if (m.digest !== digest) throw Error("Request a matching strategy ticket.");
+        // A confirmed publication can be reused if starting the worker previously failed.
+        const fs = await import("node:fs/promises");
+        const previous = await fs.readFile(proof.receiptPath,"utf8").then(JSON.parse).catch(e=>{
+          if(e.code === "ENOENT") return null;
+          throw e;
+        });
+        const receipt = previous || await hederaAction("publish",input,proof);
+        if(receipt.state !== "Confirmed" || receipt.digest !== digest) throw Error("Reconcile the pending HCS receipt.");
+        startingProof = {digest,topic:receipt.topic,sequence:receipt.sequence,transaction:receipt.transaction};
+        m.action = "start";
+      }
       if(m.action==="model"){
         if(!["native","openai","anthropic"].includes(provider) || (provider!=="native" && (typeof credential!=="string" || credential.length<12 || credential.length>2048)))throw Error("Select a provider and enter your provider API key.");
         if(m.config?.kind!=="hosted-relay" || (old && !old.attach))throw Error("Select hosted Relay.");
@@ -143,6 +178,7 @@ const serve = async (req, res) => {
         )
           throw Error("Insufficient unallocated shadow USD");
         const s = relay ? {cash:m.config.allocation,events:0,halt:null} : initial(m.config);
+        if (startingProof) s.startingProof = startingProof;
         db.prepare("INSERT INTO agents VALUES(?,?,?)").run(
           id,
           JSON.stringify(m.config),
