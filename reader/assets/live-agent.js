@@ -28,7 +28,7 @@ if (root) {
     const feeds = Object.entries(data.health || {}).map(([k, v]) => `<span class="la-feed ${v === "ok" ? "ok" : "down"}">${esc(k === "ref" ? "Binance ref" : vname(k))}</span>`).join("");
     $("laStatus").innerHTML =
       `<span class="la-pill ${data.journaling ? "on" : "off"}">${data.journaling ? "Journaling on Hedera" : "Preview only · journaling off"}</span>` +
-      `<span>${lastAt ? "Last journaled cycle " + ago(lastAt) + " · #" + data.lastCycle.sequence : "No journaled cycle yet"}</span>` +
+      `<span>${lastAt ? "Last journaled cycle " + ago(lastAt) + " · #" + data.lastCycle.sequence + (data.lastCycle.txUrl ? ` · <a href="${esc(data.lastCycle.txUrl)}" target="_blank" rel="noopener noreferrer">latest tx ↗</a>` : "") : "No journaled cycle yet"}</span>` +
       `<span>Model: ${esc(data.model || "rules only")}</span><span class="la-feeds">${feeds}</span>`;
     const kpis = [
       ["Virtual equity", usd.format(st.eq ?? policy.budgetUsd), `of ${usd.format(policy.budgetUsd || 0)} shadow capital`],
@@ -53,7 +53,7 @@ if (root) {
     const history = data.history || [];
     const preview = data.mode === "preview" || data.mode === "recent";
     const items = history.filter((h) => h.body?.v === 1).map((h) =>
-      `<li><time>#${h.sequence} · ${new Date(Number(String(h.time).split(".")[0]) * 1000).toISOString().slice(5, 16).replace("T", " ")} UTC</time><div>${(h.body.act || []).slice(0, 4).map((a) => `<span class="la-act la-${a[0].toLowerCase()}">${actionText(a)}</span>`).join("")}</div><small>equity ${usd.format(h.body.eq)} · ${esc(h.body.rv || "")} · fp ${esc(h.body.fp || "–")}</small></li>`);
+      `<li><time>#${h.sequence} · ${new Date(Number(String(h.time).split(".")[0]) * 1000).toISOString().slice(5, 16).replace("T", " ")} UTC</time><div>${(h.body.act || []).slice(0, 4).map((a) => `<span class="la-act la-${a[0].toLowerCase()}">${actionText(a)}</span>`).join("")}</div><small>equity ${usd.format(h.body.eq)} · ${esc(h.body.rv || "")} · fp ${esc(h.body.fp || "–")}${h.txUrl ? ` · <a href="${esc(h.txUrl)}" target="_blank" rel="noopener noreferrer">tx ${esc(h.txId || "")} ↗</a>` : ""}</small></li>`);
     if (!items.length && st.act) items.push(`<li class="la-preview"><time>${preview ? "Preview · not journaled" : "This cycle"}</time><div>${st.act.slice(0, 4).map((a) => `<span class="la-act la-${a[0].toLowerCase()}">${actionText(a)}</span>`).join("")}</div><small>Journaling starts once the agent's Hedera key is configured.</small></li>`);
     $("laJournal").innerHTML = items.join("");
     const link = $("laTopic");
@@ -82,10 +82,11 @@ if (root) {
       const data = await r.json();
       if (data.state) render(data);
       if (manual) {
-        const msg = data.published ? `Journaled cycle #${data.receipt.sequence} on Hedera testnet.`
+        const msg = data.published ? `Journaled cycle #${data.receipt.sequence} on Hedera testnet · tx ${data.receipt.transactionHash.slice(0, 18)}…`
           : data.mode === "recent" ? `Already ran ${Math.round((240 - data.retryInSeconds) / 60)} min ago; next cycle allowed in ${data.retryInSeconds} s.`
           : data.error || "Cycle finished.";
         $("laNote").textContent = msg;
+        if (data.published && data.receipt.hashscanUrl) { const a = document.createElement("a"); a.href = data.receipt.hashscanUrl; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = " View on HashScan ↗"; $("laNote").append(a); }
       }
     } catch (error) { if (manual) $("laNote").textContent = "Cycle failed: " + error.message; }
     finally { busy = false; $("laRun").textContent = "Run cycle now"; $("laRun").disabled = !signedIn; }
