@@ -4,7 +4,7 @@
 
 Run `npm run agent:cycle -- --dry-run` to compare 1,000, 5,000 and 20,000 HBAR on SaucerSwap, Hyperliquid and Lighter. The screen matches 24 hourly funding prints, models 48-hour carry and deducts round-trip costs. It assumes an unchanged exit basis and prefunded accounts. Rebalancing costs and execution depth must be verified before entry. A separate WETH check reports the pinned Uniswap quotes and the reason to skip if the matching Hedera reference is missing.
 
-`npm run agent:cycle -- --watch` appends shadow decisions to `captures/part-a/cycles.ndjson` once per minute after each cycle, and stops on a treasury proposal requiring a signature. This is a foreground worker command. It uses the public Hedera account by default. Model review is optional and can call Bedrock once per cycle when configured. Set `AWS_REGION`, `PERPWAKE_BEDROCK_MODEL_ID` and `AWS_BEARER_TOKEN_BEDROCK` on the worker and restart it to load changes.
+`npm run agent:cycle -- --watch` appends shadow decisions to `captures/part-a/cycles.ndjson` once per minute after each cycle, and stops on a treasury proposal requiring a signature. This is a foreground worker command. It uses the public Hedera account by default. Model review is optional and can call Bedrock once per cycle when configured. Set `AWS_REGION`, `PERPWAKE_BEDROCK_MODEL_ID` and `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in `/home/container/.bedrock.env` on Nodaroo (region `us-east-1`) and restart it to load changes.
 
 Run `node scripts/hedera-setup.js` to inspect balances and token associations and prepare unsigned testnet setup proposals. Topic setup is distinct from trade execution. The owner must add a verified topic ID before the account page can display on-chain decisions.
 

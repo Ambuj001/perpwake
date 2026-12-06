@@ -1,8 +1,8 @@
-import {askBedrock} from './bedrock.js';
+import {askBedrock, bedrockConfigured} from './bedrock.js';
 
 const instructions = 'Review only the supplied HBAR shadow opportunities. All numbers in USD are estimates. Choose OBSERVE for one priced candidate or SKIP for all. Respond only with JSON fields action, candidateId (null for SKIP), reason (1–400 characters citing the evidence). Never propose a transaction.';
 
-export async function reviewScreen(screen, {configured = Boolean(process.env.AWS_BEARER_TOKEN_BEDROCK), ask = askBedrock} = {}) {
+export async function reviewScreen(screen, {configured = bedrockConfigured(), ask = askBedrock} = {}) {
   const candidates = screen.candidates.map(row => ({...row, id: [row.long,row.short,row.sizeHBAR].join('-')}));
   const eligible = candidates.filter(row => !row.reasons.length && row.edgeBps >= 5);
   const baseline = eligible.length ? {action: 'OBSERVE', candidateId: eligible[0].id} : {action: 'SKIP'};

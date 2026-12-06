@@ -33,6 +33,7 @@
     "agent:mainnet-check": "node harness/check-mainnet.js"
   },
   "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1185.0",
     "@hiero-ledger/sdk": "2.91.0",
     "@privy-io/react-auth": "3.52.2",
     "@safe-global/safe-deployments": "^1.37.68",
