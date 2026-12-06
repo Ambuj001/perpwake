@@ -36,14 +36,15 @@ function breakdown(carry, sample, format) {
 
 export function initWatchMeter({connection, request}) {
   const select = byId('watchStrategy'), toggle = byId('watchToggle');
-  const panel = select.closest('[data-profile]');
+  const panel = byId('strategyDesk');
   let generation = 0, previousConnection, state, pending = false;
   const write = (id, value) => { byId(id).textContent = value; };
   function render(message) {
     const carry = select.value === 'carry', value = state?.latest, best = value?.best;
     const net = n => Number.isFinite(n) ? (carry ? dollars.format(n) : n.toFixed(2) + ' bp') : '—';
     const paired = Boolean(connection());
-    panel.dataset.paired = String(paired);
+    byId('pairCode').closest('[data-profile]').dataset.paired = String(paired);
+    byId('watchPairLink').hidden = paired;
     breakdown(carry, value, net);
     write('watchLabel', carry ? 'Estimated 48-hour net' : 'Estimated round-trip net');
     write('watchNet', net(best?.net));
@@ -53,6 +54,8 @@ export function initWatchMeter({connection, request}) {
     write('watchCost', net(carry ? best?.costs : best?.cost));
     write('watchTime', value?.quoteTime ? new Date(value.quoteTime).toLocaleTimeString() : '—');
     write('watchCount', state ? String(state.records) : '—');
+    byId('watchTrades').hidden = carry;
+    write('watchCloses', value?.closes ?? '—');
     write('watchReason', state?.error || (best?.reasons ? best.reasons.map(key => reasons[key] || key).join(' · ') : value?.reason || ''));
     toggle.textContent = state?.running ? 'Stop watching' : 'Start watching';
     toggle.disabled = !paired || pending || !state;
@@ -84,6 +87,7 @@ export function initWatchMeter({connection, request}) {
       void load();
     }
   }
+  byId('watchPairLink').onclick = () => document.querySelector('#profileTabs [data-view="watch"]').click();
   select.onchange = () => { state = null; render(); void load(); };
   toggle.onclick = () => { if (!pending && state) void load(state.running ? 'stop' : 'start'); };
   setInterval(() => {

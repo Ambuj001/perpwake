@@ -23,7 +23,7 @@ test('a historical peak is never rendered as a fresh executable gap', () => {
 
 test('status cannot start jobs or accept arbitrary owner paths and strategies', () => {
   const owner = '0x' + 'a'.repeat(40);
-  for (const strategy of ['gaps','carry']) {
+  for (const strategy of ['gaps','gaps-eth','gaps-sol','gaps-zec','carry']) {
     assert.deepEqual(meterAction('status', owner, strategy), {strategy, running:false, records:0, latest:null});
   }
   assert.throws(() => meterAction('status', '../', 'carry'));

@@ -8,6 +8,7 @@ import { score } from '../agent/score.js';
 
 const directory = process.env.PERPWAKE_WATCH_DIR || join(homedir(), '.config/perpwake/watch');
 const sessions = new Map();
+const gapMarkets = new Map([['gaps','BTC'], ['gaps-eth','ETH'], ['gaps-sol','SOL'], ['gaps-zec','ZEC']]);
 const fundingSources = ['hbarQuotes', 'hyperHistory', 'lighterHistory', 'hyperContext', 'lighterFunding'];
 
 export function carryReading(inputs) {
@@ -43,13 +44,13 @@ export function gapReading(scanner) {
 }
 
 export function meterAction(action, owner, strategy) {
-  if (!/^0x[a-f0-9]{40}$/.test(owner) || !['gaps', 'carry'].includes(strategy) ||
+  if (!/^0x[a-f0-9]{40}$/.test(owner) || (strategy !== 'carry' && !gapMarkets.has(strategy)) ||
       !['start', 'status', 'stop'].includes(action)) throw Error('Invalid watch selection');
   const key = owner + '/' + strategy;
   let job = sessions.get(key);
   if (action === 'start' && !job?.state.running) {
     const state = {id:randomUUID(), strategy, running:true, started:Date.now(), records:0, latest:null};
-    const scanner = strategy === 'gaps' ? startScanner('BTC', {}, {mode:'paired'}) : null;
+    const scanner = gapMarkets.has(strategy) ? startScanner(gapMarkets.get(strategy), {}, {mode:'paired'}) : null;
     job = {state, scanner, timer:null};
     sessions.set(key, job);
     const run = async () => {

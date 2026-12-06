@@ -183,3 +183,5 @@
 @media(max-width:440px){.watch-pair{grid-template-columns:minmax(0,1fr)}.watch-reading{grid-template-columns:1fr}.watch-panel[data-paired=true] #disconnectHarness{grid-column:1;grid-row:auto}}
 .watch-breakdown{max-width:100%;overflow-x:auto}.watch-breakdown table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.watch-breakdown th,.watch-breakdown td{padding:.45rem .2rem;border-bottom:1px solid var(--line);text-align:end;font-size:.8rem}.watch-breakdown th:first-child{text-align:start}
 #watchDetail summary{cursor:pointer;font-weight:600}#profile #watchNote{margin-top:.5rem;font-size:.8rem}
+
+#strategyDesk:not([hidden]){display:grid;gap:.85rem;max-width:56rem;margin:1rem auto}#strategyDesk h2,#strategyDesk p{margin:0}#strategyDesk button{justify-self:start}
