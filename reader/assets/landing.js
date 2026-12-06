@@ -126,9 +126,26 @@ if (log) {
     li.querySelector("span").textContent = text;
     log.append(li);
     while (log.children.length > 11) log.firstElementChild.remove();
-    if (logSource) logSource.textContent = liveFeed ? "· preview on live rates" : "· preview";
+    if (logSource && !logSource.textContent.includes("journal")) logSource.textContent = liveFeed ? "· preview on live rates" : "· preview";
     n++;
   };
   for (let i = 0; i < 6; i++) line();
-  if (!still) setInterval(line, 1400);
+  let timer = still ? 0 : setInterval(line, 1400);
+  // Prefer the agent's real decisions from its Hedera testnet journal.
+  fetch("/api/agent/report", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((report) => {
+    const entries = (report?.decisions || []).map((d) => { try { return { ...d, body: JSON.parse(d.message) }; } catch { return null; } })
+      .filter((d) => d?.body?.v === 1).reverse();
+    if (!entries.length) return;
+    clearInterval(timer);
+    log.replaceChildren();
+    for (const d of entries.slice(-11)) {
+      const a = (d.body.act || [])[0] || ["WAIT", "-", "", "", 0];
+      const li = document.createElement("li");
+      const kind = a[0] === "ENTER" ? "" : a[0] === "EXIT" ? "hold" : a[0] === "WAIT" ? "hold" : "proof";
+      li.innerHTML = `<time>${new Date(Number(String(d.time).split(".")[0]) * 1000).toISOString().slice(11, 19)}</time><b class="${kind}">${a[0]}</b><span></span>`;
+      li.querySelector("span").textContent = `${a[1]} ${a[2] ? a[2] + "/" + a[3] + " " : ""}${pct(Number(a[4]) || 0)} · #${d.sequence} HCS`;
+      log.append(li);
+    }
+    if (logSource) logSource.textContent = "· live Hedera journal";
+  }).catch(() => {});
 }

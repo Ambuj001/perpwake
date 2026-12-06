@@ -718,3 +718,46 @@ header .wrap.nav { padding: 0 !important; }
 #loginGate { max-width: 34rem !important; padding: clamp(1.5rem, 4vw, 2.5rem); }
 #loginGate h1, .demo-login h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 0.92; margin: 0.6rem 0; }
 #loginGate p { color: var(--muted); }
+
+/* ---------- live carry agent panel ---------- */
+#liveAgent { grid-column: 1 / -1; display: grid; gap: 1.1rem; }
+#liveAgent > header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; border: 0; padding: 0; }
+#liveAgent h2 { margin: 0.2rem 0 0; font-size: clamp(1.8rem, 3.4vw, 2.8rem); }
+#liveAgent h3 { margin: 0 0 0.6rem; font-size: 1.05rem; }
+.la-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem 1rem; }
+.la-actions output { font: 500 0.75rem var(--mono); color: var(--muted); max-width: 42ch; }
+.la-status { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.1rem; margin: 0; font: 500 0.74rem var(--mono); color: var(--muted); }
+.la-pill { padding: 0.3rem 0.55rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; border: 1px solid var(--line); }
+.la-pill.on { background: var(--lime); color: #0c130c; border-color: var(--lime); }
+.la-pill.off { color: var(--by); border-color: var(--by); }
+.la-feeds { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; }
+.la-feed { padding: 0.15rem 0.4rem; border: 1px solid var(--line); font-size: 0.66rem; text-transform: uppercase; }
+.la-feed.ok::before { content: "● "; color: var(--lime); }
+.la-feed.down::before { content: "● "; color: var(--danger); }
+.la-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); }
+.la-kpis > div { display: grid; gap: 0.3rem; padding: 1rem 1.1rem; border-right: 1px solid var(--line); min-width: 0; }
+.la-kpis > div:last-child { border-right: 0; }
+.la-kpis span { font: 600 0.64rem var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.la-kpis strong { font-family: var(--display); font-stretch: 70%; font-weight: 850; font-size: clamp(1.6rem, 2.6vw, 2.3rem); line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.la-kpis small { color: var(--muted); font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.la-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
+.la-table { overflow-x: auto; border: 1px solid var(--line); }
+.la-table table { width: 100%; font-size: 0.85rem; }
+.la-table th, .la-table td { padding: 0.55rem 0.7rem; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.la-table .n { text-align: right; font-family: var(--mono); }
+.la-table .pos { color: var(--violet); } .la-table .neg { color: var(--by); }
+.la-tag { font: 600 0.64rem var(--mono); text-transform: uppercase; padding: 0.15rem 0.35rem; border: 1px solid var(--line); color: var(--muted); }
+.la-tag.ok { background: var(--lime); color: #0c130c; border-color: var(--lime); }
+.la-empty { margin: 0; padding: 1.4rem 1rem; color: var(--muted); font: 500 0.8rem/1.5 var(--mono); }
+.la-journal { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); max-height: 22rem; overflow: auto; }
+.la-journal li { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 0.3rem 1rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--line); }
+.la-journal li:last-child { border-bottom: 0; }
+.la-journal time { font: 600 0.7rem var(--mono); color: var(--muted); }
+.la-journal div { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.la-journal small { grid-column: 2; color: var(--muted); font: 500 0.7rem var(--mono); }
+.la-act { font: 600 0.72rem var(--mono); padding: 0.2rem 0.45rem; border: 1px solid var(--line); }
+.la-act.la-enter { border-color: var(--lime); color: var(--violet); }
+.la-act.la-exit { border-color: var(--by); color: var(--by); }
+.la-preview { opacity: 0.85; }
+@media (max-width: 900px) { .la-grid { grid-template-columns: minmax(0, 1fr); } .la-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .la-kpis > div:nth-child(2) { border-right: 0; } .la-kpis > div:nth-child(-n+2) { border-bottom: 1px solid var(--line); } }
+@media (max-width: 560px) { .la-journal li { grid-template-columns: minmax(0, 1fr); } .la-journal small { grid-column: 1; } }
