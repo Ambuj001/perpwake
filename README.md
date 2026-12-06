@@ -119,3 +119,6 @@ simulated positions. The auditor reconciles those placements with the Arcus trad
 tape and writes sibling tape and result JSON files. Every run is bounded by the
 requested duration. The public terminal links to the latest published completed
 audit. Neither the recorder nor the relay requires a wallet key.
+
+### Part A decision preflight
+Run `HEDERA_ACCOUNT_ID=0.0.YOUR_ID npm run agent:cycle -- --dry-run` from the repository root. The command reads public market inputs and evaluates a testnet reserve refill. A sufficient reserve ends the cycle with HOLD before model inference. An eligible simulated refill can be assessed by Bedrock using the process environment variable AWS_BEARER_TOKEN_BEDROCK. Review the exact transaction with `npm run agent:owner -- refill` on the signing machine. Reconcile a submitted intent with `npm run agent:owner -- reconcile`. Perpetual venues are shadow references. This preflight does not establish a funded swap, HCS publication, or cross-venue trading profit.

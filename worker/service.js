@@ -107,7 +107,8 @@ const serve = async (req, res) => {
         return res.end(JSON.stringify(spending.status(id)));
       }
       const provider=m.provider || "native";
-      const credential=JSON.parse(raw).credential;
+      if(Object.hasOwn(JSON.parse(raw),"credential"))throw Error("Browser credentials are unsupported.");
+      const credential=undefined;
       let startingProof;
       if (["strategyTicket","strategyStart","strategyVerify"].includes(m.action)) {
         if (m.config?.kind !== "hosted-relay") throw Error("Choose hosted Relay.");
@@ -143,7 +144,7 @@ const serve = async (req, res) => {
         m.action = "start";
       }
       if(m.action==="model"){
-        if(!["native","openai","anthropic"].includes(provider) || (provider!=="native" && (typeof credential!=="string" || credential.length<12 || credential.length>2048)))throw Error("Select a provider and enter your provider API key.");
+        if(provider!=="native")throw Error("Hosted Relay uses the native reviewer.");
         if(m.config?.kind!=="hosted-relay" || (old && !old.attach))throw Error("Select hosted Relay.");
         if(old)old.attach(provider,credential);
         else m.action="startModel";
