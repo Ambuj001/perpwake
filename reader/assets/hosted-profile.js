@@ -26,6 +26,7 @@ export function setupHosted(getOwner,getPlan){
           out.append(line);
         }
       }else out.append(" · Awaiting a matched settlement");
+      if(data.skipped && (!data.settlement || data.skipped.hour>data.settlement.hour)){const note=document.createElement("p");note.textContent="Skipped "+new Date(data.skipped.hour).toISOString()+" · "+data.skipped.reason;out.append(note);}
     }catch{out.textContent="No verified HBAR worker snapshot available.";}
   };
   const initialView=new URLSearchParams(location.search).get("strategy")==="carry"?"carry":"relay";
@@ -55,30 +56,8 @@ export function setupHosted(getOwner,getPlan){
       if(!r.ok)throw Error(data.error || "Worker unavailable.");
       return data;
       }
-      const extra=action==="hcsticket"?{digest}:{};
-      if(action==="budgetSet"){
-        const value=$("budgetCap").value;
-        if(!/^\d+(\.\d{1,8})?$/.test(value))throw Error("Enter a daily limit with up to eight decimal places.");
-        const [whole,fraction=""]=value.split(".");
-        extra.cap=Number(whole)*1e8+Number(fraction.padEnd(8,"0"));
-      }
-      const data=await command(action,extra);
+      const data=await command(action,action==="hcsticket"?{digest}:{});
       if(!data)return;
-      if(action==="budgetSet" || action==="budgetStatus"){
-        const h=n=>(n/1e8).toFixed(8);
-        out.textContent=data.day+" UTC · Limit "+h(data.cap)+" · Spent "+h(data.spent)+" · Pending "+h(data.pending)+" · Remaining "+h(data.remaining)+" test HBAR";
-        for(const r of data.receipts){
-          const link=document.createElement("a");
-          link.href="https://hashscan.io/testnet/transaction/"+encodeURIComponent(r.tx);
-          link.textContent=r.state+" · "+h(r.amount)+" HBAR · "+r.tx;
-          out.append(document.createElement("br"),link);
-        }
-        return;
-      }
-      if(action==="budgetBuy"){
-        out.textContent="Report purchase "+data.tx+" · "+JSON.stringify(data.report);
-        return;
-      }
       if(action==="strategyTicket"){
         const receiptSignature=await sign(data.message);
         const result=await command("strategyStart",{digest:data.digest,receiptSignature,receiptNonce:data.nonce});
@@ -108,5 +87,5 @@ export function setupHosted(getOwner,getPlan){
       }
     }catch(e){if(getOwner()===owner)out.textContent=e.message;}finally{busy=false;}
   }
-  for(const [id,action] of Object.entries({budgetSet:"budgetSet",budgetStatus:"budgetStatus",budgetBuy:"budgetBuy",hostStrategy:"strategyTicket",hostVerifyStrategy:"strategyVerify",hostAttach:"model",hostRead:"status",hostPause:"pause",hostExport:"checkpoint",hostPublish:"hcsticket"}))$(id).onclick=()=>run(action);
+  for(const [id,action] of Object.entries({hostStrategy:"strategyTicket",hostVerifyStrategy:"strategyVerify",hostAttach:"model",hostRead:"status",hostPause:"pause",hostExport:"checkpoint",hostPublish:"hcsticket"}))$(id).onclick=()=>run(action);
 }
