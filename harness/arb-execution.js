@@ -276,6 +276,12 @@ export async function prepareExecution(
           const unmatched =
             route.mode === "paired" &&
             Math.abs(position - peerPosition) > 1e-10 * Math.max(1, position);
+          // A partial exit can make remaining legs equal again. Never let
+          // rebalancing clear the stop and permit new risk on this mandate.
+          if (unmatched && !riskStop) {
+            riskStop = true;
+            await log({ riskStop: "UNMATCHED_PAIRED_FILL", position, peerPosition });
+          }
           exiting ||=
             closing ||
             riskStop ||
@@ -303,7 +309,7 @@ export async function prepareExecution(
               invested = 0;
               exiting = false;
               lastAction = Date.now();
-              if (closing || riskStop || unmatched) await end();
+              if (closing || riskStop) await end();
             }
             return;
           }

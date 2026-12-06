@@ -84,7 +84,7 @@ test("one-sided entries need a moving leader, persistent prices and bounded capi
   assert.equal(ledger.summary().closes, 1);
   assert.ok(ledger.summary().cash < 75);
 });
-async function executor(t, uncertain = false) {
+async function executor(t, uncertain = false, staggeredRecovery = false) {
   const root = await mkdtemp(join(tmpdir(), "perpwake-order-test-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const calls = [],
@@ -133,7 +133,9 @@ async function executor(t, uncertain = false) {
       createOrder: async (sym, type, side, q, px, params) => {
         calls.push({ id, side, q, params });
         if (uncertain && id === "hyperliquid") throw Error("lost ack");
-        const filled = !params.reduceOnly && id === "hyperliquid" ? q / 2 : q;
+        const firstRecovery = staggeredRecovery && params.reduceOnly && calls.length <= 4;
+        const filled = firstRecovery ? (id === "aster" ? q / 2 : 0) :
+          !params.reduceOnly && id === "hyperliquid" ? q / 2 : q;
         positions.set(
           id,
           (positions.get(id) || 0) + (side === "buy" ? filled : -filled),
@@ -158,7 +160,7 @@ async function executor(t, uncertain = false) {
   const rows = rankRoutes([...books.values()], {}, now);
   const feed = { books, fx: {} };
   await session.tick(rows, feed, plan, (r) => r.venue === "Aster", false);
-  return { session, calls, root, rows, feed, plan };
+  return { session, calls, root, rows, feed, plan, connect };
 }
 test("unequal paired IOC fills unwind the actual residuals reduce-only", async (t) => {
   const { session, calls, rows, feed, plan, root } = await executor(t);
@@ -171,16 +173,35 @@ test("unequal paired IOC fills unwind the actual residuals reduce-only", async (
   assert.equal(session.ended, true);
   assert.ok(!(await readdir(root)).some((n) => n.endsWith(".lock")));
 });
-test("unknown acknowledgement holds both venue locks and blocks duplicate submission", async (t) => {
-  const { session, root, calls, rows, feed, plan } = await executor(t, true);
+test("unknown acknowledgement holds both venue locks and blocks duplicate submission after restart", async (t) => {
+  const { session, root, calls, rows, feed, plan, connect } = await executor(t, true);
   assert.equal(session.uncertain, true);
   assert.equal(session.ended, true);
   await session.tick(rows, feed, plan, () => true, false);
+  await assert.rejects(
+    prepareExecution("unit-test", ["aster", "hyperliquid"], "BTC", plan, { root, connect }),
+    /Venue reserved/,
+  );
   assert.equal(calls.length, 2);
   assert.equal(
     (await readdir(root)).filter((n) => n.endsWith(".lock")).length,
     2,
   );
+});
+
+test("unequal fill keeps the stop latched even when a partial recovery rebalances both legs", async (t) => {
+  const { session, calls, rows, feed, plan } = await executor(t, false, true);
+  const allow = (r) => r.venue === "Aster";
+  await session.tick(rows, feed, plan, allow, false);
+  assert.equal(session.ended, false);
+  assert.equal(calls.length, 4);
+  await session.tick(rows, feed, plan, allow, false);
+  assert.equal(calls.length, 6);
+  assert.ok(calls.slice(2).every((c) => c.params.reduceOnly));
+  assert.equal(session.ended, true);
+  assert.equal(session.uncertain, false);
+  await session.tick(rows, feed, plan, allow, false);
+  assert.equal(calls.length, 6);
 });
 
 test("an unrelated market cannot confirm a one-sided signal",()=>{

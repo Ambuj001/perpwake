@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { assessQuote, checkRisk, parseRiskRequest } from '../src/riskdesk.js';
 import { uniswapQuoteSizes } from '../src/sponsors/uniswap.js';
 import api from '../api/riskdesk.js';
+import { quoteRemainingMs } from '../reader/riskdesk.js';
 
 const now = 1_800_000_000_000;
 const quote = (outAtomic) => ({
@@ -41,6 +42,18 @@ test('missing, invalid, stale and future evidence fail closed', () => {
   assert.equal(assessQuote(quote('0'), now).reason, 'INVALID_QUOTE');
   assert.equal(assessQuote(quote('2997000000'), now + 120001).reason, 'STALE_QUOTE');
   assert.equal(assessQuote(quote('2997000000'), now - 2000).reason, 'STALE_QUOTE');
+});
+test('quote expires at the server boundary and delayed responses cannot extend it', () => {
+  const fixture = quote('2997000000');
+  const expires = fixture.block.timeMs + 120_000;
+  const last = assessQuote(fixture, expires - 1);
+  assert.equal(last.checkedAtMs, expires - 1);
+  assert.equal(last.expiresAtMs, expires);
+  assert.equal(quoteRemainingMs(last, 0), 1);
+  assert.equal(quoteRemainingMs(last, 1), 0);
+  assert.equal(quoteRemainingMs(last, 100), 0);
+  assert.equal(quoteRemainingMs({ expiresAtMs: expires }, 0), 0);
+  assert.equal(assessQuote(fixture, expires).reason, 'STALE_QUOTE');
 });
 test('RiskDesk uses requested market and size and fails closed on RPC errors', async () => {
   const input = { market:'ETH-USD', amount:'1' };
