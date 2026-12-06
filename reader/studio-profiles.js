@@ -75,18 +75,26 @@ export function studioLinks() {
     '<div class="studio-links">' +
     profiles
       .map(
-        (p) =>
+        (p, i) =>
           '<a href="./dashboard.html?agent=' +
           p.id +
           '#studio" style="--profile-color:' +
           p.color +
           ";--profile-bg:" +
           p.bg +
-          '"><strong>' +
+          '"><span class="agent-top"><span class="agent-index">0' +
+          (i + 1) +
+          '</span><span class="agent-mode">' +
+          p.mode +
+          "</span></span><strong>" +
           p.name +
-          " ↗</strong><span>" +
+          '</strong><span class="agent-tagline">' +
           p.tagline +
-          "</span></a>",
+          '</span><span class="agent-question">' +
+          p.question +
+          '</span><span class="agent-cta">Set up ' +
+          p.name +
+          ' <span aria-hidden="true">→</span></span></a>',
       )
       .join("") +
     "</div>"
