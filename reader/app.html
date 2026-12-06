@@ -31,6 +31,7 @@
             <div class="tx-row"><label>Size per trade ($)<input name="size" type="number" min="50" max="5000" step="50"></label><label>Max open<input name="maxOpen" type="number" min="1" max="8"></label></div>
             <div class="tx-row"><label>Min funding (%/yr)<input name="minApr" type="number" min="1" max="200"></label><label>Take profit (%)<input name="tp" type="number" min="0.2" max="50" step="0.1"></label></div>
             <div class="tx-row"><label>Stop loss (%)<input name="sl" type="number" min="0.2" max="50" step="0.1"></label><label>Session loss limit ($)<input name="maxLoss" type="number" min="10" max="5000" step="10"></label></div>
+            <p class="tx-tip" id="agentTip" hidden></p>
             <p class="tx-rules" id="agentRules">Locks profit once a trade is up 0.2% · sizes by signal · stops itself at the loss limit</p>
             <button type="submit" id="agentBtn" class="tx-btn tx-primary">Start agent</button>
             <button type="button" id="pauseBtn" class="tx-link tx-pause" hidden>Pause, keep trades open</button>
