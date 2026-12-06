@@ -109,6 +109,7 @@ export function initStudio({
   let localSession = null,
     changing = false;
   let modelCheck;
+  let testnetRelay = false;
   let pairText = "",
     notice = "";
   const key = () =>
@@ -152,15 +153,15 @@ export function initStudio({
     const result=await call("/connect",code,{},AbortSignal.timeout(12000));
     if(result.owner!==owner || scope!==key())throw Error("Update your connector and pair the signed-in profile.");
     launch.linkedAccounts(owner,access);
-    token=code;installed=result.providers;pairText="Connector paired.";render();
+    token=code;installed=result.providers;testnetRelay=result.testnetRelay===true;pairText=testnetRelay?"Connector paired.":"Update and restart the connector for testnet execution.";render();
   }
   const refreshMeter = initWatchMeter({
-    connection: () => identity?.owner === getOwner()?.toLowerCase() ? token : "",
+    connection: () => testnetRelay && identity?.owner === getOwner()?.toLowerCase() ? token : "",
     request: (action, code, strategy) => call("/meter/" + action, code, {strategy}, AbortSignal.timeout(12000)),
   });
   const launch=initLaunch({
     profiles,selected:()=>selected,selectProfile:i=>$("roster").children[i].click(),owner:getOwner,
-    wallet:openWallet,sign,getPlan,savePlan,harness:provider,availableModels:()=>installed,instructions:()=>read().notes || "",setHarness(value){write({provider:value});render();},
+    wallet:openWallet,sign,getPlan,savePlan,harness:provider,availableModels:()=>installed,supportsTestnet:()=>testnetRelay,instructions:()=>read().notes || "",setHarness(value){write({provider:value});render();},
     ready:connected,pair:pairCode,api(path,payload){
       if(!token) throw Error("Enter the pairing code printed by the local connector.");
       return call(path,token,payload,AbortSignal.timeout(45000));
@@ -285,7 +286,7 @@ export function initStudio({
           s.phase,
           s.provider,
           s.market,
-          s.purpose === "orders" ? "Mainnet orders" : s.purpose === "reduce" ? "Reduce only" : s.purpose === "observe" ? "Monitor" : "Shadow $" + Number(s.cash).toFixed(2),
+          s.purpose === "orders" ? (s.network === "testnet" ? "Testnet orders" : "Mainnet orders") : s.purpose === "reduce" ? "Reduce only" : s.purpose === "observe" ? "Monitor" : "Shadow $" + Number(s.cash).toFixed(2),
           ...(s.gates?[(s.gates.persisted??0)+" qualifying frames"]:[]),
           s.reviews + "/3 reviews",
           s.reviewState || s.posture,
@@ -594,7 +595,7 @@ export function initStudio({
       await pairCode(code);
       if(controller.signal.aborted)return;
       $("pairCode").value = "";
-      pairText = "Terminal paired. Choose a strategy to watch.";
+      pairText = testnetRelay ? "Terminal paired for testnet." : "Update and restart the connector for testnet execution.";
     } catch (e) {
       if (!controller.signal.aborted) {
         identity=null;

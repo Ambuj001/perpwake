@@ -503,7 +503,7 @@ export async function venueAction(action, input, ask) {
   if (["challenge", "unlock"].includes(action))
     return venueAccess(action, input);
   const owner = checkGrant(input);
-  if(action==="preflight")return accountPreflight(input.venue,owner);
+  if(action==="preflight")return accountPreflight(input.venue, owner, "BTC", input.network === "testnet" ? "testnet" : "mainnet");
   if (action === "markets") return contracts(input.venue, owner);
   if (action === "snapshot") {
     const { client, configured } = await clientFor(input.venue, owner);

@@ -1,3 +1,4 @@
+import { testnetBases, testnetVenues, testnetInstrumentFeed } from "./testnet-feed.js";
 import { equityBases } from "../src/arb-markets.js";
 import { verifyMessage } from "viem";
 import { randomUUID } from "node:crypto";
@@ -22,6 +23,10 @@ function parameters(i) {
     !["observe", "shadow", "orders"].includes(i.purpose)
   )
     fail("Choose a supported arbitrage market and mode.");
+  const network = i.network ?? "mainnet";
+  if (!["mainnet", "testnet"].includes(network)) fail("Unsupported execution network.");
+  if (network === "testnet" && (p.arbMode !== "paired" || (base !== "ALL" && !testnetBases.includes(base))))
+    fail("Choose BTC, ETH or automatic market selection on the paired testnet.");
   const instructions = i.instructions ?? "";
   if (typeof instructions !== "string" || instructions.length > 1200)
     fail("Agent instructions must be 1,200 characters or fewer.");
@@ -60,11 +65,12 @@ function parameters(i) {
   if (
     i.purpose === "orders" &&
     (ids.length < (p.arbMode === "paired" ? 2 : 1) ||
-      ids.some((id) => !arbitrageVenues.has(id)))
+      ids.some(id => network === "testnet" ? !testnetVenues.includes(id) : !arbitrageVenues.has(id)))
   )
     fail("Choose the dedicated execution accounts.");
   return {
     base,
+    network,
     instructions: instructions.trim(),
     profile: i.profile,
     c,
@@ -79,6 +85,7 @@ function receipt(j) {
   const s = j.scanner.summary();
   return {
     phase: j.phase,
+    network: j.network,
     provider: j.provider,
     market: j.base,
     posture: j.decision,
@@ -132,13 +139,13 @@ export async function arbSession(action, i, ask) {
   const params = parameters(i),
     spec = JSON.stringify(params);
   if (action === "arbticket") {
-    if (params.purpose !== "orders") fail("Select mainnet order execution first.");
+    if (params.purpose !== "orders") fail("Select order execution first.");
     if (starting.has(key) || (old && old.phase !== "ended"))
-      fail("Stop the active Relay session before authorizing mainnet orders.");
+      fail("Stop the active Relay session before authorizing orders.");
     const accounts = await preflightArbitrage(params);
     const id = randomUUID();
     const message =
-      "PerpWake · mainnet " +
+      "PerpWake · " + params.network + " " +
       (params.profile === "vector" ? "trend" : "arbitrage") +
       " authorization\nDedicated accounts: " +
       params.ids.join(", ") +
@@ -177,7 +184,7 @@ export async function arbSession(action, i, ask) {
           signature: i.signature,
         }).catch(() => false))
       )
-        fail("Sign the current mainnet deployment settings.");
+        fail("Sign the current deployment settings.");
       if (params.base === "ALL") await preflightArbitrage(params);
       else
         execution = await prepareExecution(
@@ -185,6 +192,7 @@ export async function arbSession(action, i, ask) {
           params.ids,
           params.base,
           params.c,
+          {network: params.network},
         );
     }
     const j = {
@@ -214,6 +222,7 @@ export async function arbSession(action, i, ask) {
     }
     j.scanner = startScanner(j.base, j.c, {
       mode: j.mode,
+      ...(j.network === "testnet" ? { bases: testnetBases, instrumentFeed: testnetInstrumentFeed } : {}),
       allow: (r) => j.purpose === "shadow" && permitted(r),
     });
     sessions.set(key, j);
@@ -296,7 +305,7 @@ export async function arbSession(action, i, ask) {
               ...(chosen.mode === "paired" ? [chosen.peer] : []),
             ].includes(venueNames[id]),
           );
-          prepareExecution(owner, ids, chosen.base, j.c)
+          prepareExecution(owner, ids, chosen.base, j.c, {network: j.network})
             .then((result) => {
               j.execution = execution = result;
             })
