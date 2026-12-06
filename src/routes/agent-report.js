@@ -1,5 +1,5 @@
-import { budget } from "../../src/sponsors/hedera.js";
-import { findTopic } from "../../src/carry/journal.js";
+import { budget } from "../sponsors/hedera.js";
+import { findTopic } from "../carry/journal.js";
 
 const mirror = "https://testnet.mirrornode.hedera.com/api/v1";
 const accountId = /^0\.0\.[1-9]\d{0,15}$/;

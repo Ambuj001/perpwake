@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createEnsHandler } from '../api/agent/ens.js';
+import { createEnsHandler } from '../src/routes/agent-ens.js';
 
 async function call(resolve, { name = ' PerpWake.ETH ', method = 'GET' } = {}) {
   const response = { headers: {}, setHeader(key, value) { this.headers[key] = value; },

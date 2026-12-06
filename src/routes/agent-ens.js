@@ -1,5 +1,5 @@
 import { normalize } from 'viem/ens';
-import { discover } from '../../src/sponsors/ens.js';
+import { discover } from '../sponsors/ens.js';
 
 export function createEnsHandler(resolve = discover) {
   return async function ensLookup(req, res) {
