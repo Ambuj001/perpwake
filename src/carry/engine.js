@@ -12,8 +12,8 @@ export const POLICY = Object.freeze({
   maxHoldDays: 14,
   horizonDays: 7,        // costs must be recovered within this many days
   slipPct: 0.02,         // allowance per fill
-  minOiUsd: 2_000_000,   // liquidity floor, measured on Hyperliquid
-  maxAbsApr: 300,        // ignore broken or delisted markets
+  minOiUsd: 10_000_000,  // liquidity floor, measured on Hyperliquid open interest
+  maxAbsApr: 150,        // skip legs with extreme funding (squeezes, broken or delisted markets)
   maxGapHours: 6,        // longest interval credited between two cycles
 });
 
