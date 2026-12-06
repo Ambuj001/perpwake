@@ -1,6 +1,6 @@
 import { initWatchMeter } from "./assets/watch-meter.js";
 import { initLaunch } from "./launch.js";
-import { profiles, drawPortrait } from "./studio-profiles.js";
+import { profiles, studioCards, drawPortrait } from "./studio-profiles.js";
 
 const $ = (id) => document.getElementById(id);
 const elem = (tag, text, cls) => {
@@ -190,7 +190,7 @@ export function initStudio({
     const p = profiles[selected],
       memory = read(),
       plan = getPlan(p);
-    [...$("roster").children].forEach((b, i) =>
+    $("roster").querySelectorAll("button.profile-card").forEach((b, i) =>
       b.setAttribute("aria-pressed", String(i === selected)),
     );
     $("profileAgent").value=p.id;
@@ -382,30 +382,35 @@ export function initStudio({
       ...(read().events || []),
     ].slice(0, 24);
   }
-  profiles.forEach((p, i) => {
-    const button = elem("button", null, "profile-card"),
-      canvas = elem("canvas"),
-      meta = elem("span", null, "profile-meta");
+  studioCards.forEach((profile, index) => {
+    const card = elem(profile.preview ? "article" : "button", null, "profile-card");
+    const canvas = elem("canvas");
+    const meta = elem("span", null, "profile-meta");
     canvas.setAttribute("aria-hidden", "true");
-    drawPortrait(canvas, i);
-    meta.append(
-      elem("strong", p.name),
-      elem("small", p.tagline),
-      elem("i", "↗"),
-    );
-    button.append(canvas, meta);
-    button.onclick = () => {
-      if (selected === i) return;
+    drawPortrait(canvas, index);
+    meta.append(elem("strong", profile.name), elem("small", profile.tagline));
+    card.append(canvas, meta);
+    $("roster").append(card);
+    if (profile.preview) {
+      card.classList.add("profile-preview");
+      meta.append(elem("span", "Planned", "preview-status"));
+      return;
+    }
+    card.type = "button";
+    const arrow = elem("i", "↗");
+    arrow.setAttribute("aria-hidden", "true");
+    meta.append(arrow);
+    card.onclick = () => {
+      if (selected === index) return;
       cancel();
       localSession = null;
       changing = false;
-      selected = i;
+      selected = index;
       pairText = "";
       $("chatInput").value = "";
       render();
       if (token) sessionRequest("status");
     };
-    $("roster").append(button);
   });
   document.querySelectorAll("[data-pane]").forEach(
     (tab) =>
