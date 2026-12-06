@@ -1,0 +1,226 @@
+{
+  "at": "2026-12-06T07:53:33.832Z",
+  "account": "0.0.11717182",
+  "screen": {
+    "status": "SHADOW_ONLY",
+    "horizonHours": 48,
+    "candidates": [
+      {
+        "long": "hyper",
+        "short": "lighter",
+        "sizeHBAR": 1000,
+        "notional": 48.47981575,
+        "positiveHours": 19,
+        "carry48h": 0.03348842241145758,
+        "costs": 0.1551490577999965,
+        "net": -0.12166063538853891,
+        "edgeBps": -25.09511092532131,
+        "reasons": [
+          "BELOW_5_BPS",
+          "STALE_OR_UNTIMED_BOOK",
+          "FOUR_TIMES_DEPTH_AND_REBALANCE_COST_UNVERIFIED"
+        ]
+      },
+      {
+        "long": "lighter",
+        "short": "hyper",
+        "sizeHBAR": 1000,
+        "notional": 48.47981575,
+        "positiveHours": 5,
+        "carry48h": -0.03348842241145758,
+        "costs": 0.1551490577999965,
+        "net": -0.18863748021145407,
+        "edgeBps": -38.91051921158633,
+        "reasons": [
+          "BELOW_5_BPS",
+          "INSUFFICIENT_PERSISTENCE",
+          "STALE_OR_UNTIMED_BOOK",
+          "FOUR_TIMES_DEPTH_AND_REBALANCE_COST_UNVERIFIED"
+        ]
+      },
+      {
+        "long": "spot",
+        "short": "lighter",
+        "sizeHBAR": 1000,
+        "notional": 48.54751900000001,
+        "positiveHours": 24,
+        "carry48h": 0.02748401695872373,
+        "costs": 0.6255895113999995,
+        "net": -0.5981054944412758,
+        "edgeBps": -123.20001243344191,
+        "reasons": [
+          "BELOW_5_BPS",
+          "STALE_OR_UNTIMED_BOOK",
+          "FOUR_TIMES_DEPTH_AND_REBALANCE_COST_UNVERIFIED"
+        ]
+      },
+      {
+        "long": "spot",
+        "short": "hyper",
+        "sizeHBAR": 1000,
+        "notional": 48.54233475,
+        "positiveHours": 8,
+        "carry48h": -0.0060505266674321465,
+        "costs": 0.5922535691999955,
+        "net": -0.5983040958674276,
+        "edgeBps": -123.2540830491116,
+        "reasons": [
+          "BELOW_5_BPS",
+          "INSUFFICIENT_PERSISTENCE",
+          "STALE_OR_UNTIMED_BOOK",
+          "FOUR_TIMES_DEPTH_AND_REBALANCE_COST_UNVERIFIED"
+        ]
+      },
+      {
+        "long": "hyper",
+        "short": "lighter",
+        "sizeHBAR": 5000,
+        "notional": 242.40012275,
+        "positiveHours": 19,
+        "carry48h": 0.16744283322160045,
+        "costs": 0.7935717945999942,
+        "net": -0.6261289613783937,
+        "edgeBps": -25.830389616764073,
+        "reasons": [
+          "BELOW_5_BPS",
+          "STALE_OR_UNTIMED_BOOK",
+          "FOUR_TIMES_DEPTH_AND_REBALANCE_COST_UNVERIFIED"
+        ]
+      },
+      {
+        "long": "lighter",
+        "short": "hyper",
+        "sizeHBAR": 5000,
+        "notional": 242.40012274999998,
+        "positiveHours": 5,
+        "carry48h": -0.16744283322160042,
+        "costs": 0.7935717945999942,
+        "net": -0.9610146278215945,
+        "edgeBps": -39.6457979030291,
+        "reasons": [
+          "BELOW_5_BPS",
+          "INSUFFICIENT_PERSISTENCE",
+          "STALE_OR_UNTIMED_BOOK",
+          "FOUR_TIMES_DEPTH_AND_REBALANCE_COST_UNVERIFIED"
+        ]
+      },
+      {
+        "long": "spot",
+        "short": "lighter",
+        "sizeHBAR": 5000,
+        "notional": 242.73833925,
+        "positiveHours": 24,
+        "carry48h": 0.13742050613295878,
+        "costs": 2.821263003549993,
+        "net": -2.683842497417034,
+        "edgeBps": -110.56524921895024,
+        "reasons": [
+          "BELOW_5_BPS",
+          "STALE_OR_UNTIMED_BOOK",
+          "FOUR_TIMES_DEPTH_AND_REBALANCE_COST_UNVERIFIED"
+        ]
+      },
+      {
+        "long": "spot",
+        "short": "hyper",
+        "sizeHBAR": 5000,
+        "notional": 242.713462,
+        "positiveHours": 8,
+        "carry48h": -0.03025285623237928,
+        "costs": 2.6724097981499986,
+        "net": -2.7026626543823777,
+        "edgeBps": -111.35198814733968,
+        "reasons": [
+          "BELOW_5_BPS",
+          "INSUFFICIENT_PERSISTENCE",
+          "STALE_OR_UNTIMED_BOOK",
+          "FOUR_TIMES_DEPTH_AND_REBALANCE_COST_UNVERIFIED"
+        ]
+      },
+      {
+        "long": "hyper",
+        "short": "lighter",
+        "sizeHBAR": 20000,
+        "notional": 969.6679335,
+        "positiveHours": 19,
+        "carry48h": 0.6698179201700691,
+        "costs": 3.6173150404000713,
+        "net": -2.947497120230002,
+        "edgeBps": -30.39697424654501,
+        "reasons": [
+          "BELOW_5_BPS",
+          "ABOVE_TRADE_CAP",
+          "STALE_OR_UNTIMED_BOOK",
+          "FOUR_TIMES_DEPTH_AND_REBALANCE_COST_UNVERIFIED"
+        ]
+      },
+      {
+        "long": "lighter",
+        "short": "hyper",
+        "sizeHBAR": 20000,
+        "notional": 969.6679335,
+        "positiveHours": 5,
+        "carry48h": -0.6698179201700691,
+        "costs": 3.6173150404000713,
+        "net": -4.2871329605701405,
+        "edgeBps": -44.21238253281003,
+        "reasons": [
+          "BELOW_5_BPS",
+          "INSUFFICIENT_PERSISTENCE",
+          "ABOVE_TRADE_CAP",
+          "STALE_OR_UNTIMED_BOOK",
+          "FOUR_TIMES_DEPTH_AND_REBALANCE_COST_UNVERIFIED"
+        ]
+      },
+      {
+        "long": "spot",
+        "short": "lighter",
+        "sizeHBAR": 20000,
+        "notional": 970.97342875,
+        "positiveHours": 24,
+        "carry48h": 0.5496933876731193,
+        "costs": 18.08529905724992,
+        "net": -17.5356056695768,
+        "edgeBps": -180.59820331182053,
+        "reasons": [
+          "BELOW_5_BPS",
+          "ABOVE_TRADE_CAP",
+          "STALE_OR_UNTIMED_BOOK",
+          "FOUR_TIMES_DEPTH_AND_REBALANCE_COST_UNVERIFIED"
+        ]
+      },
+      {
+        "long": "spot",
+        "short": "hyper",
+        "sizeHBAR": 20000,
+        "notional": 970.94136225,
+        "positiveHours": 8,
+        "carry48h": -0.12102233308435006,
+        "costs": 17.93291409765004,
+        "net": -18.053936430734392,
+        "edgeBps": -185.9426030517158,
+        "reasons": [
+          "BELOW_5_BPS",
+          "INSUFFICIENT_PERSISTENCE",
+          "ABOVE_TRADE_CAP",
+          "STALE_OR_UNTIMED_BOOK",
+          "FOUR_TIMES_DEPTH_AND_REBALANCE_COST_UNVERIFIED"
+        ]
+      }
+    ]
+  },
+  "decision": {
+    "status": "HOLD",
+    "reason": "NATIVE_RESERVE_SUFFICIENT"
+  },
+  "review": {
+    "action": "SKIP",
+    "reason": "MODEL_UNAVAILABLE_OR_INVALID",
+    "baseline": {
+      "action": "SKIP"
+    },
+    "mode": "SHADOW",
+    "canSubmit": false
+  },
+  "interpretation": "Forecast over 48 hours with unchanged exit basis. Depth, event-time freshness and transfer costs are unverified. No orders or on-chain transactions."
+}
