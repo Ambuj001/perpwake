@@ -11,7 +11,7 @@ import { accountIdPattern, budget, readHedera, swapPath, treasuryDecision } from
 import { prepareAnchor } from './sponsors/hcs.js';
 import { prepareRefill, refillAbi } from './sponsors/refill.js';
 import { sha256 } from './report-digest.js';
-import { decideRefill } from './treasury-agent.js';
+import { decideRefill, treasuryModelProvider } from './treasury-agent.js';
 import { discover } from './sponsors/ens.js';
 import { observe } from './sponsors/evm.js';
 import { claimIntent, mirrorJson, ownerState, publishedAnchor, reconcileOwner, releaseExpired } from './owner-ledger.js';
@@ -63,7 +63,7 @@ export async function operatorStatus(payer, ensName) {
   return {network:'hedera-testnet', account:payer??null, reserve:treasuryDecision(network,Date.now()),
     poolRead:network.status, balances:network.treasury?.status==='ok' ? network.treasury : undefined,
     ens:identity.discovery??identity.reason, endpoint:identity.endpoint,
-    modelConfiguration:((process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY) || (process.env.PERPWAKE_MODEL_BASE_URL && process.env.PERPWAKE_MODEL))?'CONFIGURED':'MISSING',
+    modelConfiguration:treasuryModelProvider()?'CONFIGURED':'MISSING',
     localSignerConfiguration:process.env.PERPWAKE_TESTNET_PEM_FILE?'CONFIGURED':'MISSING'};
 }
 
