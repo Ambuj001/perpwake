@@ -18,14 +18,16 @@ export function fingerprint(value) {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex");
 }
 
-export async function findTopic(payer, { env = process.env, fetcher = fetch } = {}) {
-  if (accountId.test(env.HEDERA_DECISION_TOPIC_ID || "")) return env.HEDERA_DECISION_TOPIC_ID;
+const topicCache = new Map();
+export async function findTopic(payer, { env = process.env, fetcher = fetch, memo = TOPIC_MEMO } = {}) {
+  if (memo === TOPIC_MEMO && accountId.test(env.HEDERA_DECISION_TOPIC_ID || "")) return env.HEDERA_DECISION_TOPIC_ID;
+  if (topicCache.has(memo + payer)) return topicCache.get(memo + payer);
   if (!accountId.test(payer || "")) return null;
   const txs = await mirror("/transactions?account.id=" + payer + "&transactiontype=CONSENSUSCREATETOPIC&result=success&order=desc&limit=25", fetcher);
   for (const tx of txs?.transactions || []) {
     if (!tx.entity_id) continue;
     const topic = await mirror("/topics/" + tx.entity_id, fetcher);
-    if (topic?.memo === TOPIC_MEMO && !topic.deleted) return tx.entity_id;
+    if (topic?.memo === memo && !topic.deleted) { topicCache.set(memo + payer, tx.entity_id); return tx.entity_id; }
   }
   return null;
 }
@@ -63,10 +65,10 @@ async function client(signer) {
   return { sdk, c, key };
 }
 
-export async function createTopic(signer) {
+export async function createTopic(signer, memo = TOPIC_MEMO) {
   const { sdk, c, key } = await client(signer);
   try {
-    const tx = await new sdk.TopicCreateTransaction().setTopicMemo(TOPIC_MEMO).setSubmitKey(key.publicKey).execute(c);
+    const tx = await new sdk.TopicCreateTransaction().setTopicMemo(memo).setSubmitKey(key.publicKey).execute(c);
     const receipt = await tx.getReceipt(c);
     return receipt.topicId.toString();
   } finally { c.close(); }
