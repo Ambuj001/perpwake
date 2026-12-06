@@ -3,6 +3,7 @@
 import { fetchFunding, VENUES } from "../carry/feeds.js";
 import { POLICY, candidates, pairCostPct, runCycle } from "../carry/engine.js";
 import { findTopic, readHistory } from "../carry/journal.js";
+import { perform, COINS } from "../routes/agent-trade.js";
 
 const VENUE_IDS = { hyperliquid: "hl", lighter: "lt", pacifica: "pc", variational: "vr" };
 const VENUE_KEYS = Object.fromEntries(Object.entries(VENUE_IDS).map(([k, v]) => [v, k]));
@@ -25,6 +26,7 @@ Funding: a positive rate means longs pay shorts. All rates here are yearly perce
 Funding carry: short the coin where funding is highest and long the same coin where it is lowest, with equal notional. Price moves cancel; you collect the funding difference each settlement. Costs: taker fees on both legs at entry and exit plus slippage. Only enter if the spread repays costs well inside your holding horizon (PerpWake's agent uses 12% APR minimum and a 7-day payback).
 Risks: funding can flip within hours; the two legs can be liquidated separately if under-collateralised; marks are not executable prices; thin markets slip.
 Workflow for an agent: 1) find_carry_opportunities 2) estimate_carry_trade for the best idea at your size 3) check get_mark_prices for a sane price gap 4) if running the local PerpWake MCP, place testnet orders with testnet_place_order, one leg at a time, and confirm both legs filled 5) re-check funding each hour and exit when the spread falls below ~4% APR.
+With a personal link (copy it from the Terminal) you can also trade the user's PerpWake testnet account: get_my_terminal, open_trade, open_carry_pair, close_trade, set_agent. Fills are simulated at live Hyperliquid prices and every action is a Hedera testnet transaction the user sees live in their Terminal.
 Everything is testnet or shadow. Never treat these numbers as financial advice.`;
 
 export const tools = [
@@ -122,12 +124,45 @@ export const tools = [
   },
 ];
 
+
+const needOwner = (ctx) => {
+  if (!ctx?.owner) throw new Error("This tool needs your personal PerpWake link. Open the Terminal on perpwake.vercel.app, copy 'Your MCP link' and use it as the connector URL.");
+  return ctx.owner;
+};
+const trimTrade = (t) => ({ id: t.id, kind: t.kind, coin: t.coin, side: t.side || (t.venues ? "short " + t.venues[0] + " / long " + t.venues[1] : null), size_usd: t.size,
+  entry: t.entry, mark: t.mark, status: t.status, pnl_usd: t.status === "closed" ? t.pnl : t.live?.total, funding_usd: t.live?.funding, opened_by: t.src,
+  open_tx: t.openTx?.txUrl, close_tx: t.closeTx?.txUrl });
+export const personalTools = [
+  { name: "get_my_terminal", description: "Your PerpWake testnet account: equity, live PnL, open and closed trades with Hedera transaction links, and your agent's settings.",
+    inputSchema: { type: "object", properties: {} },
+    async handler(_, ctx) { const s = await perform(needOwner(ctx), "state", {}, "mcp");
+      return { network: s.network, equity_usd: s.equity, realized_usd: s.realized, unrealized_usd: s.unrealized, budget_usd: s.budget, exposure_usd: s.exposure, agent: s.cfg,
+        open_trades: s.trades.filter((t) => t.status === "open").map(trimTrade), closed_trades: s.trades.filter((t) => t.status === "closed").slice(0, 10).map(trimTrade), ideas: s.ideas, topic: s.topicUrl }; } },
+  { name: "open_trade", description: "Open a testnet perp trade at the live Hyperliquid price (simulated fill, recorded as a Hedera testnet transaction). Shows in the user's Terminal instantly.",
+    inputSchema: { type: "object", required: ["coin", "side", "size_usd"], properties: { coin: { type: "string", enum: COINS }, side: { type: "string", enum: ["long", "short"] }, size_usd: { type: "number", minimum: 10, maximum: 5000 } } },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    async handler(a, ctx) { const r = await perform(needOwner(ctx), "open", { coin: a.coin, side: a.side, size: a.size_usd }, "mcp"); return { trade: r.trade, hedera_tx: r.receipt.transactionId, hashscan: r.receipt.hashscanUrl }; } },
+  { name: "open_carry_pair", description: "Open a delta-neutral funding-carry pair for a coin (short the highest-funding venue, long the lowest). Simulated fill, recorded on Hedera testnet.",
+    inputSchema: { type: "object", required: ["coin", "size_usd"], properties: { coin: { type: "string" }, size_usd: { type: "number", minimum: 10, maximum: 5000 } } },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    async handler(a, ctx) { const r = await perform(needOwner(ctx), "open", { coin: a.coin, size: a.size_usd, kind: "carry" }, "mcp"); return { trade: r.trade, hedera_tx: r.receipt.transactionId, hashscan: r.receipt.hashscanUrl }; } },
+  { name: "close_trade", description: "Close one of your open testnet trades at the live price; realized PnL is recorded on Hedera testnet.",
+    inputSchema: { type: "object", required: ["trade_id"], properties: { trade_id: { type: "string" } } },
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
+    async handler(a, ctx) { const r = await perform(needOwner(ctx), "close", { id: a.trade_id }, "mcp"); return { ...r, receipt: undefined, hedera_tx: r.receipt.transactionId, hashscan: r.receipt.hashscanUrl }; } },
+  { name: "set_agent", description: "Start or stop your PerpWake agent and set its rules. Strategy 'harvest' trades the coin paying the most funding on Hyperliquid; 'carry' opens hedged pairs across venues.",
+    inputSchema: { type: "object", required: ["running"], properties: { running: { type: "boolean" }, strategy: { type: "string", enum: ["harvest", "carry"] }, size_usd: { type: "number" }, max_open: { type: "integer" }, min_funding_apr: { type: "number" }, take_profit_pct: { type: "number" }, stop_loss_pct: { type: "number" } } },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    async handler(a, ctx) { const r = await perform(needOwner(ctx), "config", { running: a.running, strategy: a.strategy, size: a.size_usd, maxOpen: a.max_open, minApr: a.min_funding_apr, tp: a.take_profit_pct, sl: a.stop_loss_pct }, "mcp");
+      return { agent: r.cfg, hedera_tx: r.receipt.transactionId, hashscan: r.receipt.hashscanUrl, first_actions: r.firstTick?.actions?.map((x) => ({ type: x.type, coin: x.coin || x.trade?.coin, error: x.error })) }; } },
+];
+
 // Minimal MCP (JSON-RPC 2.0) dispatcher shared by the HTTP endpoint and the stdio server.
 export const PROTOCOL = "2025-06-18";
 export function createServer({ name = "perpwake", extraTools = [], instructions = GUIDE } = {}) {
-  const all = [...tools, ...extraTools];
+  const all = [...tools, ...personalTools, ...extraTools];
   const byName = new Map(all.map((t) => [t.name, t]));
-  return async function handle(message) {
+  return async function handle(message, ctx = {}) {
     const { id, method, params } = message || {};
     const reply = (result) => ({ jsonrpc: "2.0", id, result });
     const error = (code, text) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message: text } });
@@ -144,7 +179,7 @@ export function createServer({ name = "perpwake", extraTools = [], instructions 
         const tool = byName.get(params?.name);
         if (!tool) return error(-32602, "Unknown tool: " + params?.name);
         try {
-          const result = await tool.handler(params.arguments || {});
+          const result = await tool.handler(params.arguments || {}, ctx);
           return reply({ content: [{ type: "text", text: JSON.stringify(result, null, 2) }], structuredContent: result, isError: false });
         } catch (e) {
           return reply({ content: [{ type: "text", text: "Error: " + (e.message || "failed") }], isError: true });
