@@ -9,6 +9,7 @@
   },
   "scripts": {
     "agent:cycle": "node agent/run.js",
+    "mcp": "node harness/mcp.js",
     "agent:local": "node harness/bridge.js",
     "agent:connect": "node harness/bridge.js",
     "build": "node src/build-site.js",
