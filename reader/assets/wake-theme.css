@@ -715,3 +715,6 @@ header .wrap.nav { padding: 0 !important; }
   header .nav nav a { min-width: 0; padding: 0 6px; align-items: center; text-align: center; font-size: 0.74rem; }
   header .nav nav a::before { display: none; }
 }
+#loginGate { max-width: 34rem !important; padding: clamp(1.5rem, 4vw, 2.5rem); }
+#loginGate h1, .demo-login h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 0.92; margin: 0.6rem 0; }
+#loginGate p { color: var(--muted); }

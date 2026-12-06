@@ -28,7 +28,8 @@ export async function fetchFundingRows() {
   for (const [coin, venues] of await response.json()) {
     const map = Object.fromEntries((venues || []).filter(Boolean));
     const hl = yearly(map.HlPerp);
-    if (hl != null) rows.push({ coin, hl, bin: yearly(map.BinPerp) });
+    // Skip delisted or illiquid markets whose predicted rate is an outlier.
+    if (hl != null && Math.abs(hl) <= 400) rows.push({ coin, hl, bin: yearly(map.BinPerp) });
   }
   if (!rows.length) throw new Error("empty");
   return rows;
