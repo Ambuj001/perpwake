@@ -50,12 +50,14 @@ async function settled(hour){
   if(!a||!b||!["long","short"].includes(a.direction))throw Error("Awaiting funding publication");
   return {lighter:(a.direction==="long"?1:-1)*Number(a.value),hyperRate:Number(b.fundingRate)};
 }
+export const carryStatus={sample:null,settlement:null};
 export async function recordCarry(file){
   let previous, pending;
   for(;;){
     try{
       const s=await snapshot();
       await appendFile(file,JSON.stringify({type:"quotes",...s})+"\n");
+      carryStatus.sample={time:s.time,block:s.block,sizes:s.rows.map(r=>r.size)};
       const hour=Math.floor(s.started/3600000)*3600000;
       if(previous&&previous.time<hour&&hour-previous.time<30000&&s.time-hour<30000)pending={hour,entry:previous,exit:s};
       previous=s;
@@ -69,10 +71,16 @@ export async function recordCarry(file){
             const payments={spot:0,lighter:a.size*funding.lighter,hyper:hyperPayment};
             const basis=b[long].sell-a[long].buy+a[short].sell-b[short].buy;
             const fees=long==="hyper"?(a.hyper.buy+b.hyper.sell)*0.00045:short==="hyper"?(a.hyper.sell+b.hyper.buy)*0.00045:0;
-            results.push({sizeHBAR:a.size,long,short,basis,fees,funding:payments[short]-payments[long],beforeGasLatencyAndRebalancing:basis-fees+payments[short]-payments[long]});
+            const turnover=a[long].buy+b[long].sell+a[short].sell+b[short].buy;
+            // Scenario allowances, not invoices: 1 bp per fill, $0.10 per spot swap.
+            // Compare pre-funded venues; any later bridge/rebalance is charged separately.
+            const latencyAllowance=turnover*0.0001;
+            const gasAllowance=long==="spot"?0.20:0;
+            const estimatedNet=basis-fees+payments[short]-payments[long]-latencyAllowance-gasAllowance;
+            results.push({latencyAllowance,gasAllowance,estimatedNet,sizeHBAR:a.size,long,short,basis,fees,funding:payments[short]-payments[long],beforeGasLatencyAndRebalancing:basis-fees+payments[short]-payments[long]});
           }
         }
-        await appendFile(file,JSON.stringify({type:"settlement",hour:pending.hour,entry:pending.entry.time,exit:pending.exit.time,funding,results})+"\n");pending=null;
+        await appendFile(file,JSON.stringify({type:"settlement",hour:pending.hour,entry:pending.entry.time,exit:pending.exit.time,funding,results})+"\n");carryStatus.settlement={hour:pending.hour,results};pending=null;
       }
     }catch(e){console.error("HBAR shadow:",e.message);}
     await sleep(10000);

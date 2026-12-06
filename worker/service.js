@@ -1,3 +1,4 @@
+import {carryStatus} from "./hbar-carry.js";
 import {runRelay,relayConfig} from "./relay.js";
 import {hederaAction} from "../harness/hedera-mainnet.js";
 import {resolve,dirname,join} from "node:path";
@@ -67,6 +68,7 @@ for (const r of db.prepare("SELECT * FROM agents").all()) {
 const serve = async (req, res) => {
     res.setHeader("Content-Type", "application/json");
     try {
+      if(req.url==="/carry" && req.method==="GET")return res.end(JSON.stringify(carryStatus));
       if (req.url === "/health")
         return res.end(JSON.stringify({ mode: "shadow", agents: jobs.size }));
       if (req.method !== "POST" || req.url !== "/command")

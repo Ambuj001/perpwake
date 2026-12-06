@@ -7,6 +7,17 @@ export function setupHosted(getOwner,getPlan){
     for(const section of document.querySelectorAll("[data-profile]"))section.hidden=section.dataset.profile!==view;
   }
   $("profileTabs").onclick=e=>{if(e.target.dataset.view)select(e.target.dataset.view);};
+  $("carryRead").onclick=async()=>{
+    const out=$("carryState");
+    try{
+      const r=await fetch("/api/shadow?strategy=carry",{cache:"no-store"});
+      const data=await r.json();
+      if(!r.ok||!data.sample)throw Error();
+      const age=Math.round((Date.now()-data.sample.time)/1000);
+      out.textContent=(age>60?"Delayed":"Recording")+" · "+age+"s ago · block "+data.sample.block+" · "+data.sample.sizes.join(" / ")+" HBAR";
+      if(data.settlement)out.textContent+=" · Last settlement "+new Date(data.settlement.hour).toISOString();
+    }catch{out.textContent="No verified HBAR worker snapshot available.";}
+  };
   select("relay");
   window.addEventListener("ownerchange",()=>{digest=null;$("hostPublish").disabled=true;$("hostKey").value="";$("hostProof").textContent="";$("hostReport").textContent="";});
   async function run(action){

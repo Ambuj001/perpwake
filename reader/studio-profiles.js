@@ -7,30 +7,8 @@ export const profiles = [
     bg: "#c8dcff",
     tagline: "Find price gaps",
     brief:
-      "Best for price gaps. Relay buys on the cheaper DEX and shorts on the pricier one. In one-sided mode, it trades on one DEX when Binance or Bybit moves first.",
+      "Compare matched long and short legs across venues after execution costs.",
     question: "Which route has the best edge after costs?",
-  },
-  {
-    id: "echo",
-    name: "Echo",
-    mode: "Copy public fills",
-    color: "#18645c",
-    bg: "#bce2d6",
-    tagline: "Wallet following",
-    brief:
-      "Follow the tracked wallet’s public executions. Check fill age, side and market before considering a shadow entry.",
-    question: "What do the tracked wallet’s latest fills tell us?",
-  },
-  {
-    id: "vector",
-    name: "Vector",
-    mode: "Autonomous directional",
-    color: "#974422",
-    bg: "#f8d3b9",
-    tagline: "Follow price trends",
-    brief:
-      "Best for following a trend. Vector watches one market across exchanges. When prices move together, it looks to buy on a rise or short on a fall.",
-    question: "Do we have enough evidence for a directional trade?",
   },
 ];
 // Parametric line studies: two coupled waves, reflected orbits, and a directional fan.

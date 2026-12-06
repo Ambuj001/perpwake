@@ -310,7 +310,7 @@ const fields = [
   [
     "strategy",
     "Strategy",
-    ["Cross-venue lead", "Copy public fills", "Autonomous directional"],
+    ["Cross-venue lead"],
     null,
   ],
   [

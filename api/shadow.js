@@ -22,7 +22,7 @@ export default async function handler(req,res){
   res.setHeader("Cache-Control","private, no-store");
   try{
     if(req.method==="GET"){
-      const r=await relay("/health");
+      const r=await relay(req.query?.strategy==="carry"?"/carry":"/health");
       return res.status(r.status).json(r.value);
     }
     if(req.method!=="POST")return res.status(405).end();
