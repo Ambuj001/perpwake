@@ -2,8 +2,9 @@
 import report from "../../src/routes/agent-report.js";
 import ens from "../../src/routes/agent-ens.js";
 import cycle from "../../src/routes/agent-cycle.js";
+import trade from "../../src/routes/agent-trade.js";
 
-const routes = { report, ens, cycle };
+const routes = { report, ens, cycle, trade };
 
 export default function handler(req, res) {
   const route = routes[req.query?.route];
