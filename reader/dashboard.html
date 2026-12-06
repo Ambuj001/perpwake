@@ -54,7 +54,8 @@
       <div class="watch-reading"><span id="watchLabel">Estimated net spread</span><strong id="watchNet">—</strong><output id="watchVerdict">Pair your terminal</output></div>
       <dl class="watch-facts"><div><dt>Route</dt><dd id="watchRoute">—</dd></div><div><dt>Estimated costs</dt><dd id="watchCost">—</dd></div><div><dt>Quote sample</dt><dd id="watchTime">—</dd></div><div><dt>Records</dt><dd id="watchCount">—</dd></div><div id="watchTrades"><dt>Simulated closes</dt><dd id="watchCloses">—</dd></div></dl>
       <p id="watchReason"></p><details id="watchDetail" hidden><summary>Cost breakdown</summary><div class="watch-breakdown"><table><thead><tr><th id="watchBasis" scope="col"></th><th scope="col">Gross</th><th scope="col">Costs</th><th scope="col">Net</th></tr></thead><tbody id="watchRows"></tbody></table></div><p id="watchNote"></p></details>
-      <small>Keep the terminal open. You can close this page.</small></section>
+      <small>Keep the terminal open. You can close this page.</small>
+      <section class="desk-radar" aria-labelledby="deskRadarTitle"><header><div><small>Funding carry · read-only</small><h2 id="deskRadarTitle">Live funding radar</h2></div><a href="./terminal.html#funding">Open full radar ↗</a></header><div data-funding-radar></div></section></section>
       <section id="agentDesk" class="agent-desk"><div class="panel"><h2>My agents</h2><a href="#profile">Wallet &amp; funding ↗</a><div id="agents"></div></div>
         <section class="panel btc-monitor"><header><div><small>BTC perpetual</small><h2>Venue spreads</h2></div><a href="./terminal.html#live">Market charts ↗</a></header>
           <p id="bookStatus" role="status">Waiting for books…</p><div id="pairedBooks"></div>
@@ -176,5 +177,6 @@
 
       </dialog>
     {{footer}}
+    <script type="module">import { mountFundingRadar } from "./assets/funding-radar.js"; const el = document.querySelector("#strategyDesk [data-funding-radar]"); if (el) mountFundingRadar(el, { limit: 12, controls: true });</script>
   </body>
 </html>

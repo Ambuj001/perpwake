@@ -3,9 +3,11 @@ import {marketLogo,venueLogo} from "./assets/market-logo.js";
 import { pixelWake } from "./assets/pixel-wake.js";
 import { fillTape } from "./assets/fill-tape.js";
 import { mountRiskDesk } from "./riskdesk.js";
+import { mountFundingRadar } from "./assets/funding-radar.js";
 const $ = (id) => document.getElementById(id);
 pixelWake($("workspaceWake"));
 const pages = {
+  funding:"Funding radar",
   opportunities:"Arbitrage scanner",
   directory:"Arcus markets",
   live: "Live market",
@@ -229,7 +231,7 @@ function startLive() {
   liveFrame();
   liveTimer = setInterval(liveFrame, 250);
 }
-let stopTape, stopRiskDesk;
+let stopTape, stopRiskDesk, stopFunding;
 function startWalletTape() {
   const target = $("walletTape");
   const update = fillTape(target);
@@ -256,9 +258,11 @@ function draw() {
   stopTape = null;
   stopRiskDesk?.();
   stopRiskDesk = null;
+  stopFunding?.();
+  stopFunding = null;
   const page = Object.hasOwn(pages, location.hash.slice(1))
     ? location.hash.slice(1)
-    : "opportunities";
+    : "funding";
   $("arcusDirectory").hidden=page!=="directory";
   $("screen").hidden=["opportunities","directory"].includes(page);
   $("opportunityScreen").hidden=page!=="opportunities";
@@ -284,6 +288,13 @@ function draw() {
   }
   $("symbol").parentElement.hidden = !["live", "market"].includes(page);
   if(page==="opportunities"){stopLive();return;}
+  if(page==="funding"){
+    stopLive();
+    $("notice").textContent="Read-only · Hyperliquid predicted funding · refreshes every minute";
+    $("screen").innerHTML='<div class="funding-intro panel"><div><small>Funding carry</small><h2>Where the agent can get paid</h2><p>Positive rates pay shorts; negative rates pay longs. The agent takes the paid side on Hyperliquid and hedges the price on Lighter, Pacifica or SaucerSwap spot, so only the funding difference is left.</p></div><a class="button primary" href="./dashboard.html#watch">Run a strategy →</a></div><div data-funding-radar></div>';
+    stopFunding = mountFundingRadar($("screen").querySelector("[data-funding-radar]"), { limit: 40, controls: true });
+    return;
+  }
   if(page==="directory"){stopLive();$("notice").textContent="Exchange listings · refreshed every 15 seconds";return;}
   if (page === "live") {
     startLive();
