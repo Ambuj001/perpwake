@@ -31,6 +31,14 @@ export function loginHandler(subjectFor){return async function handler(req,res){
       return res.json({address:null});
     }
     if(req.method==="GET" && !cookies[sessionName])return res.json({address:null});
+    // GET: the wallet-signed session (8 h) is the proof. The Privy token in it expires after ~1 h, so
+    // checking it here made every page look signed out while the session was still valid.
+    if(req.method==="GET"){
+      const p=decode(cookies[sessionName]);
+      const age=Date.now()-p.issued;
+      if(!Number.isFinite(age)||age<0||age>lifetime*1000||!await verifyMessage({address:p.address,message:message(origin,p),signature:p.signature}))throw Error();
+      return res.json({address:p.address,subject:p.subject,expires:p.issued+lifetime*1000});
+    }
     const token=req.method==="GET"?cookies[tokenName]:req.headers.authorization?.replace(/^Bearer /,"");
     if(!token)throw Error();
     const subject=await subjectFor(token);
@@ -57,8 +65,8 @@ export default loginHandler(privySubject);
 
 export async function verifyOwnerSession(cookieHeader){
   const cookies=Object.fromEntries((cookieHeader||"").split(/; */).map(c=>c.split("=")));
-  const subject=await privySubject(cookies[tokenName]);
   const p=decode(cookies[sessionName]);
+  const subject=await privySubject(cookies[tokenName]).catch(()=>p.subject); // the wallet signature below is the proof
   const age=Date.now()-p.issued;
   if(p.subject!==subject || !Number.isSafeInteger(age) || age<0 || age>lifetime*1000 || !await verifyMessage({address:p.address,message:message("https://perpwake.vercel.app",p),signature:p.signature}))throw Error("Sign in again.");
   return {subject,address:p.address};
