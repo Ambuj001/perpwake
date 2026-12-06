@@ -1,3 +1,4 @@
+import { QUOTE_DISPLAY_MS } from "./quote-display.js";
 import { pixelWake } from "./pixel-wake.js";
 const byId = (id) => document.getElementById(id);
 pixelWake(byId("heroWake"));
@@ -128,7 +129,7 @@ function syncFeed() {
     sample = null;
   };
   paintQuotes();
-  clock = setInterval(paintQuotes, 500);
+  clock = setInterval(paintQuotes, QUOTE_DISPLAY_MS);
 }
 peek.addEventListener("toggle", syncFeed);
 document.addEventListener("visibilitychange", syncFeed);

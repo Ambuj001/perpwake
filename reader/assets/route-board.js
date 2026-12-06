@@ -1,3 +1,4 @@
+import { QUOTE_DISPLAY_MS, quoteAge } from "./quote-display.js";
 import { pixelWake } from "./pixel-wake.js";
 import { marketLogo, venueLogo } from "./market-logo.js";
 const hero = document.getElementById("heroWake");
@@ -26,21 +27,34 @@ function leg(action, name, px, ccy) {
 for (const board of document.querySelectorAll("[data-route-board]")) {
   const select = board.querySelector("select"),
     results = board.querySelector(".route-results"),
-    status = board.querySelector(".route-state");
+    status = board.querySelector(".route-state"),
+    depth = board.querySelector(".venue-depth-body");
   let source = null,
     snapshot = null,
     mode = "paired",
     screen = false,
     signature = "",
-    lastTime = 0;
+    lastTime = 0,
+    venueOrder = [],
+    routeOrder = [];
   function report(s) {
     if (status.textContent !== s) status.textContent = s;
   }
+  function emptyRoutes(message) {
+    results.replaceChildren(element("p", message, "route-empty"));
+  }
+  function emptyDepth(message) {
+    const row = document.createElement("tr");
+    const cell = element("td", message, "market-empty");
+    cell.colSpan = 8;
+    row.append(cell);
+    depth.replaceChildren(row);
+  }
   function clear(message) {
     snapshot = null;
-    board.querySelector(".venue-depth-body").replaceChildren();
     signature = "";
-    results.replaceChildren();
+    emptyRoutes(message);
+    emptyDepth("Bid, ask and depth appear when quotes arrive.");
     report(message);
   }
   function render() {
@@ -52,20 +66,42 @@ for (const board of document.querySelectorAll("[data-route-board]")) {
     const rows = snapshot[mode],
       fresh = snapshot.venues.filter((v) => v.fresh).length;
     const spread = v => 20000*(v.ask-v.bid)/(v.ask+v.bid);
-    const ranked = [...snapshot.venues].sort((a,b)=>Number(b.fresh)-Number(a.fresh) || (a.fresh ? spread(a)-spread(b) : (b.last||0)-(a.last||0))).slice(0,5);
-    board.querySelector(".venue-depth-body").replaceChildren(...ranked.map(v=>{
-      const tr=document.createElement("tr");
-      const fmt=n=>Number.isFinite(n)?n.toLocaleString("en",{maximumSignificantDigits:8}):"—";
-      for(const value of [v.name,v.currency||"—",fmt(v.bid),fmt(v.ask),fmt(spread(v)),fmt(v.bidSize),fmt(v.askSize),v.last?(v.fresh?"":"Stale · ")+Math.max(0,Math.round(snapshot.now-v.last))+" ms":"Waiting"])tr.append(element("td",value));
-      return tr;
-    }));
+    const byName = new Map(snapshot.venues.map(venue => [venue.name, venue]));
+    if (!venueOrder.length) {
+      venueOrder = [...snapshot.venues]
+        .sort((a, b) => Number(b.fresh) - Number(a.fresh) || a.name.localeCompare(b.name))
+        .slice(0, 5).map(venue => venue.name);
+    }
+    const fmt = n => Number.isFinite(n) ? n.toLocaleString("en", {maximumSignificantDigits: 8}) : "—";
+    if (venueOrder.length && depth.rows[0]?.cells.length !== 8) {
+      depth.replaceChildren(...venueOrder.map(() => {
+        const row = document.createElement("tr");
+        for (let column = 0; column < 8; column++) row.insertCell();
+        return row;
+      }));
+    }
+    venueOrder.forEach((name, index) => {
+      const v = byName.get(name);
+      const prices = v?.fresh ? [v.bid, v.ask, spread(v), v.bidSize, v.askSize].map(fmt) : Array(5).fill("—");
+      const age = v?.last ? (v.fresh ? "" : "Stale · ") + quoteAge(snapshot.now - v.last) : "Waiting";
+      [name, v?.currency || "—", ...prices, age].forEach((value, column) => {
+        const cell = depth.rows[index].cells[column];
+        if (cell.textContent !== value) cell.textContent = value;
+      });
+    });
+    const top = rows.slice(0, 5);
+    const byRoute = new Map(top.map(route => [route.key, route]));
+    routeOrder = routeOrder.filter(key => byRoute.has(key));
+    routeOrder.push(...top.map(route => route.key).filter(key => !routeOrder.includes(key)));
+    const displayRows = routeOrder.map(key => byRoute.get(key));
     const key = JSON.stringify(
-      rows.map((r) => [r.key, r.entry, r.reference, r.net.toFixed(2)]),
+      displayRows.map((r) => [r.key, r.entry, r.reference, r.net.toFixed(2)]),
     );
     if (signature !== key) {
       signature = key;
-      results.replaceChildren(
-        ...rows.slice(0, 5).map((r) => {
+      if (!displayRows.length) emptyRoutes("Waiting for two fresh, comparable books.");
+      else results.replaceChildren(
+        ...displayRows.map((r) => {
           const row = element("div", null, "route-row");
           const val = element("div", null, "route-value");
           val.append(
@@ -121,7 +157,6 @@ for (const board of document.querySelectorAll("[data-route-board]")) {
         if (data.base !== select.value) return;
         snapshot = data;
         lastTime = data.now;
-        render();
       } catch {
         clear("Waiting for fresh quotes");
       }
@@ -131,6 +166,8 @@ for (const board of document.querySelectorAll("[data-route-board]")) {
   function selectMarket() {
     if (source) source.close();
     source = null;
+    venueOrder = [];
+    routeOrder = [];
     board
       .querySelector(".base-logo")
       .replaceChildren(
@@ -149,7 +186,7 @@ for (const board of document.querySelectorAll("[data-route-board]")) {
         if(mode===button.dataset.mode)return;
         mode = button.dataset.mode;
         board.querySelector("[data-saucer-shadow]").hidden = mode !== "spot";
-        source?.close();source=null;clear("Changing market type…");connect();
+        source?.close();source=null;venueOrder=[];routeOrder=[];connect();
         signature = "";
         for (const b of board.querySelectorAll("[data-mode]"))
           b.setAttribute("aria-pressed", String(b === button));
@@ -165,8 +202,8 @@ for (const board of document.querySelectorAll("[data-route-board]")) {
   document.addEventListener("visibilitychange", connect);
   window.addEventListener("routevisibility", connect);
   setInterval(() => {
-    if (source && snapshot && Date.now() - lastTime > 2500) render();
-  }, 500);
+    if (visible() && source) render();
+  }, QUOTE_DISPLAY_MS);
 }
 
 for (const panel of document.querySelectorAll("[data-saucer-shadow]")) {
