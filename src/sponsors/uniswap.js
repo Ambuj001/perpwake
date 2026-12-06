@@ -31,16 +31,31 @@ export function depthCheck(small, large) {
   return { impactBps, assessment: impactBps > 10 ? 'DEPTH_WARNING' : 'WITHIN_10_BPS' };
 }
 
-export async function readUniswap(marketIds) {
+export const uniswapMarketIds = Object.freeze(Object.keys(routes));
+
+export function uniswapQuoteSizes(defaultSize, decimals, exactSize) {
+  if (exactSize === undefined) {
+    const size = parseUnits(defaultSize, decimals);
+    return [size, size * 10n];
+  }
+  if (typeof exactSize !== 'string' || !/^\d+(?:\.\d+)?$/.test(exactSize) ||
+      (exactSize.split('.')[1]?.length ?? 0) > decimals) throw new Error('INVALID_SIZE');
+  const size = parseUnits(exactSize, decimals);
+  if (size < 10n) throw new Error('INVALID_SIZE');
+  return [size / 10n, size];
+}
+
+export async function readUniswap(marketIds, { exactSize } = {}) {
   const mainRpc = publicReader(mainnet, process.env.ETH_RPC_URL || 'https://ethereum-rpc.publicnode.com');
   const robinRpc = publicReader(robinhood, process.env.ROBINHOOD_RPC_URL || robinhood.rpcUrls.default.http[0]);
   const clients = new Map([[1, mainRpc], [4663, robinRpc], [56, publicReader(bsc, process.env.BSC_RPC_URL || 'https://bsc-rpc.publicnode.com')]]);
   const blocks = new Map();
   return Object.fromEntries(await Promise.all(marketIds.map(async market => {
-    const route = routes[market];
+    const route = Object.hasOwn(routes, market) ? routes[market] : null;
     if (!route) return [market, { status: 'unsupported', reason: 'NO_VERIFIED_SPOT_ROUTE' }];
     const client = clients.get(route.chain.id);
     return [market, await observe(async () => {
+      const sizes = uniswapQuoteSizes(route.size, route.decimals, exactSize);
       if (!blocks.has(route.chain.id)) blocks.set(route.chain.id, snapshot(client, route.chain.id));
       const block = await blocks.get(route.chain.id);
       const [pool, baseDecimals, quoteDecimals] = await Promise.all([
@@ -48,14 +63,13 @@ export async function readUniswap(marketIds) {
         decimalsAt(client, block, route.token), decimalsAt(client, block, route.quoteToken),
       ]);
       if (baseDecimals !== route.decimals || quoteDecimals !== route.quoteDecimals) throw new Error('UNEXPECTED_TOKEN_UNITS');
-      const size = parseUnits(route.size, baseDecimals);
-      const sizes = [size, size * 10n];
       const outs = await Promise.all(sizes.map(async amountIn => (await atBlock(client, block, route.quoter, abi,
         'quoteExactInputSingle', [{ tokenIn: route.token, tokenOut: route.quoteToken, amountIn, fee: route.fee, sqrtPriceLimitX96: 0n }]))[0]));
       return { block, pool, quoter: route.quoter, feePpm: route.fee,
         base: { symbol: route.tokenSymbol, address: route.token, decimals: baseDecimals },
         quote: { symbol: route.quoteSymbol, address: route.quoteToken, decimals: quoteDecimals },
-        sizes: sizes.map((v,i) => ({ inAtomic: String(v), outAtomic: String(outs[i]) })), ...depthCheck(...outs) };
+        sizes: sizes.map((v,i) => ({ inAtomic: String(v), outAtomic: String(outs[i]) })),
+        ...(exactSize === undefined ? depthCheck(...outs) : {}) };
     })];
   })));
 }
