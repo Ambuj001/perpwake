@@ -2,12 +2,15 @@ import https from "node:https";
 import {readFileSync} from "node:fs";
 import {verifyOwnerSession} from "./login.js";
 
-const origin="https://us4.nodaroo.fun:25600";
+const nodaroo="https://us4.nodaroo.fun:25600";
 const ca=readFileSync(new URL("../worker/nodaroo-public.pem",import.meta.url));
 
 function relay(path,body,cookie,timeout=7000){
   return new Promise((resolve,reject)=>{
-    const req=https.request(new URL(path,origin),{ca,method:body?"POST":"GET",
+    const origin=new URL(process.env.SHADOW_WORKER_URL || nodaroo);
+    if(origin.protocol!=="https:" || origin.username || origin.password || origin.pathname!=="/" || origin.search || origin.hash)
+      throw Error("Invalid HTTPS worker origin");
+    const req=https.request(new URL(path,origin),{ca:origin.origin===nodaroo?ca:undefined,method:body?"POST":"GET",
       signal:AbortSignal.timeout(timeout),headers:body?{"Content-Type":"application/json",cookie}:{}},response=>{
       let data="";
       response.on("error",reject);
