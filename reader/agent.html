@@ -10,8 +10,8 @@
     <p id="laStatus" class="la-status" role="status">Loading the agent…</p>
     <div class="la-kpis" id="laKpis"></div>
     <div class="la-grid"><section><h3>Open pairs</h3><div id="laPositions" class="la-table"></div></section><section><h3>Best opportunities now</h3><div id="laTop" class="la-table"></div></section></div>
-    <section><h3>Decision journal · Hedera testnet</h3><ol id="laJournal" class="la-journal"></ol></section></section>
-  <div class="agent-cards">
+    <section><h3>Decision journal · Hedera testnet</h3><ol id="laJournal" class="la-journal"></ol></section>
+    <script type="module" src="./assets/live-agent.js"></script></section>
   <section class="demo-proof-card" aria-labelledby="accountCheck">
     <h2 id="accountCheck">Account lookup</h2>
     <form id="discover">
@@ -31,20 +31,4 @@
     <h2>Published decisions</h2>
     <ol id="report"></ol>
   </section>
-  <section class="demo-proof-card" aria-labelledby="ensCheck">
-    <h2 id="ensCheck">Discover an agent by ENS name</h2>
-    <p>Look up live Sepolia ENS records. No wallet required.</p>
-    <form id="ensLookup">
-      <label>ENS name<input name="name" placeholder="your-agent.eth" required maxlength="255" autocomplete="off"></label>
-      <button class="button primary">Resolve name</button>
-    </form>
-    <p id="ensStatus" role="status"></p>
-    <div id="ensResult" hidden>
-      <p id="ensContext"></p>
-      <p id="ensBlock" class="demo-snapshot"></p>
-      <p>Endpoint published by the ENS name manager:</p>
-      <a id="ensEndpoint" class="text-link" target="_blank" rel="noopener noreferrer"></a>
-    </div>
-  </section>
-  </div>
-</main>{{footer}}<script type="module" src="./assets/discover-agent.js"></script><script type="module" src="./assets/ens-agent.js"></script><script type="module" src="./assets/live-agent.js"></script></body></html>
+</main>{{footer}}<script type="module" src="./assets/discover-agent.js"></script></body></html>
