@@ -44,7 +44,7 @@ if (root) {
           `<tr><td><b>${esc(p[0])}</b></td><td>${esc(vname(p[1]))}</td><td>${esc(vname(p[2]))}</td><td class="n">${pct(p[7])}</td><td class="n">${ago(p[5]).replace(" ago", "")}</td><td class="n ${p[6] >= 0 ? "pos" : "neg"}">${usd.format(p[6])}</td></tr>`).join("")}</tbody></table>`
       : `<p class="la-empty">No open pairs. The agent opens one when a spread clears ${policy.minEntryApr ?? 12}% a year and pays back its fees within ${policy.horizonDays ?? 7} days.</p>`;
 
-    const top = data.candidates || [];
+    const top = [...(data.candidates || [])].sort((a, b) => (a.reasons.length > 0) - (b.reasons.length > 0));
     $("laTop").innerHTML = top.length
       ? `<table><thead><tr><th>Coin</th><th>Short / long</th><th class="n">Spread</th><th class="n">7-day net</th><th>Gate</th></tr></thead><tbody>${top.slice(0, 8).map((c) =>
           `<tr><td><b>${esc(c.coin)}</b></td><td>${esc(vname(c.short))} / ${esc(vname(c.long))}</td><td class="n">${pct(c.spread)}</td><td class="n ${c.net7Pct > 0 ? "pos" : "neg"}">${c.net7Pct > 0 ? "+" : ""}${Number(c.net7Pct).toFixed(2)}%</td><td>${c.reasons.length ? `<span class="la-tag">${esc(c.reasons[0].replaceAll("_", " ").toLowerCase())}</span>` : '<span class="la-tag ok">eligible</span>'}</td></tr>`).join("")}</tbody></table>`
