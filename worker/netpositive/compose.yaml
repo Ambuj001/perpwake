@@ -4,9 +4,15 @@ services:
     build:
       context: ../..
       dockerfile: worker/Dockerfile
+    command: ["node","worker/netpositive/start.js"]
     restart: unless-stopped
     init: true
     environment:
+      REQUIRE_PRIVY: "1"
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: "${AWS_ACCESS_KEY_ID:-}"
+      AWS_SECRET_ACCESS_KEY: "${AWS_SECRET_ACCESS_KEY:-}"
+      AWS_SESSION_TOKEN: "${AWS_SESSION_TOKEN:-}"
       SHADOW_DB: /data/shadow.sqlite
       SHADOW_OWNERS: "0x4e61883b3455730f9e5ea7396a1792e8c6104b43"
       PUBLIC_RELAY: "${PUBLIC_RELAY:-0}"
