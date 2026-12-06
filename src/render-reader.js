@@ -12,11 +12,10 @@ const time = (ms) => new Date(ms).toISOString().slice(11, 19);
 const brand =
   '<a class="brand" href="./" aria-label="PerpWake home"><img src="./assets/mark.svg" alt="" width="37" height="30">PerpWake</a>';
 const navItems = [
-  ["dashboard.html","./dashboard.html","Terminal"],
-  ["terminal.html", "./terminal.html", "Dashboard"],
-  ["profile","./dashboard.html#profile","Profile"],
-  ["agent.html","./agent.html","Hedera"],
+  ["agent.html","./agent.html","Live agent"],
+  ["terminal.html", "./terminal.html", "Markets"],
   ["connect.html","./connect.html","Connect agent"],
+  ["dashboard.html","./dashboard.html","Workspace"],
 ];
 const head =
   '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#151b1b"><link rel="icon" href="./assets/favicon.svg" type="image/svg+xml"><link rel="preload" href="./assets/dm.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="./assets/archivo-wdth.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="./reader.css"><script src="./assets/theme.js"></script>';
@@ -24,7 +23,7 @@ const footer =
   '<footer><div class="wrap foot"><div>' +
   brand +
   '<p class="foot-about">An AI agent that farms funding fees and catches price gaps across perpetual DEXs, with Hedera as its home for treasury, spot hedges and public receipts.</p></div>' +
-  '<div class="foot-col"><b>Product</b><a href="./dashboard.html#watch">Terminal</a><a href="./terminal.html">Dashboard</a><a href="./dashboard.html#profile">Profile</a><a href="./agent.html">Hedera proof</a><a href="./connect.html">Connect your agent (MCP)</a></div>' +
+  '<div class="foot-col"><b>Product</b><a href="./agent.html">Live agent</a><a href="./terminal.html">Markets</a><a href="./connect.html">Connect your agent (MCP)</a><a href="./dashboard.html">Workspace</a></div>' +
   '<div class="foot-col"><b>Venues</b><span>Hyperliquid</span><span>Lighter</span><span>Pacifica</span><span>Variational</span></div>' +
   '<div class="foot-col"><b>Build</b><a href="' +
   source +

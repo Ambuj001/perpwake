@@ -36,6 +36,18 @@ if (root) {
       ["Open pairs", `${(st.pos || []).length} / ${policy.maxPositions ?? "–"}`, usd.format(policy.slotUsd || 0) + " per pair"],
       ["Cycles journaled", String(data.lastCycle?.state?.n ?? 0), data.topic ? "topic " + data.topic : "topic created on first run"],
     ];
+    const stats = data.stats || {};
+    const health = Object.values(data.health || {});
+    const acts = (st.act || []).reduce((m, a) => { m[a[0]] = (m[a[0]] || 0) + 1; return m; }, {});
+    const last = data.lastCycle;
+    const flow = [
+      ["Read live funding", `${health.filter((h) => h === "ok").length}/${health.length} feeds live`, stats.rows ? `${stats.rows} rates · ${stats.coins} coins` : "Hyperliquid · Lighter · Pacifica · Variational"],
+      ["Pair the venues", stats.pairs != null ? `${stats.pairs} pairs` : "–", "short the highest, long the lowest"],
+      ["Risk gate", stats.eligible != null ? `${stats.eligible} passed` : "–", `≥${policy.minEntryApr ?? 12}%/yr · ${policy.horizonDays ?? 7}-day payback · liquid`],
+      ["Decide", Object.entries(acts).map(([k, v]) => v + " " + k).join(" · ") || "–", "next cycle · " + (data.model || "rules only")],
+      ["Record on Hedera", last ? "cycle #" + last.sequence : "waiting", last ? `<a href="${esc(last.txUrl)}" target="_blank" rel="noopener noreferrer">tx ${ago(lastAt)} ↗</a>` : "first record pending"],
+    ];
+    $("laFlow") && ($("laFlow").innerHTML = flow.map(([t, v, s2], i) => `<li${i === 4 && last ? ' class="done"' : ""}><small>0${i + 1}</small><b>${esc(t)}</b><strong>${esc(v)}</strong><span>${i === 4 ? s2 : esc(s2)}</span></li>`).join(""));
     $("laKpis").innerHTML = kpis.map(([k, v, s]) => `<div><span>${k}</span><strong>${esc(v)}</strong><small>${esc(s)}</small></div>`).join("");
 
     const pos = st.pos || [];
@@ -53,7 +65,7 @@ if (root) {
     const history = data.history || [];
     const preview = data.mode === "preview" || data.mode === "recent";
     const items = history.filter((h) => h.body?.v === 1).map((h) =>
-      `<li><time>#${h.sequence} · ${new Date(Number(String(h.time).split(".")[0]) * 1000).toISOString().slice(5, 16).replace("T", " ")} UTC</time><div>${(h.body.act || []).slice(0, 4).map((a) => `<span class="la-act la-${a[0].toLowerCase()}">${actionText(a)}</span>`).join("")}</div><small>equity ${usd.format(h.body.eq)} · ${esc(h.body.rv || "")} · fp ${esc(h.body.fp || "–")}${h.txUrl ? ` · <a href="${esc(h.txUrl)}" target="_blank" rel="noopener noreferrer">tx ${esc(h.txId || "")} ↗</a>` : ""}</small></li>`);
+      `<li><time>#${h.sequence} · ${new Date(Number(String(h.time).split(".")[0]) * 1000).toISOString().slice(5, 16).replace("T", " ")} UTC</time><div>${(h.body.act || []).slice(0, 4).map((a) => `<span class="la-act la-${a[0].toLowerCase()}">${actionText(a)}</span>`).join("")}</div><small>${h.txUrl ? `<a class="la-tx" href="${esc(h.txUrl)}" target="_blank" rel="noopener noreferrer">tx ${esc(h.txId || "")} ↗</a> · ` : ""}equity ${usd.format(h.body.eq)} · ${esc(h.body.rv || "")} · by ${esc(h.body.by || "agent")}</small></li>`);
     if (!items.length && st.act) items.push(`<li class="la-preview"><time>${preview ? "Preview · not journaled" : "This cycle"}</time><div>${st.act.slice(0, 4).map((a) => `<span class="la-act la-${a[0].toLowerCase()}">${actionText(a)}</span>`).join("")}</div><small>Journaling starts once the agent's Hedera key is configured.</small></li>`);
     $("laJournal").innerHTML = items.join("");
     const link = $("laTopic");
@@ -95,7 +107,7 @@ if (root) {
   $("laRun").addEventListener("click", () => run(true));
   fetch("/api/login", { cache: "no-store" }).then((r) => r.json()).then(({ address }) => { signedIn = Boolean(address); if (last) render(last); else $("laRun").disabled = !signedIn; }).catch(() => {});
   load();
-  setInterval(() => { if (!document.hidden) load(); }, 60000);
+  setInterval(() => { if (!document.hidden) load(); }, 30000);
   setInterval(() => { if (!document.hidden && signedIn && last?.journaling) run(false); }, 300000);
   setTimeout(() => { if (signedIn && last?.journaling) run(false); }, 4000);
 }

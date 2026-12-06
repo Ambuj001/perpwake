@@ -2,23 +2,22 @@
 <html lang="en">
   <head>
     {{head}}
-    <title>Dashboard · PerpWake</title>
+    <title>Markets · PerpWake</title>
     <link rel="stylesheet" href="./assets/terminal.css" />
     <script type="module" src="./terminal.js"></script>
   </head>
   <body class="terminal">
     {{nav}}
-    <section id="loginGate" class="wrap surface" style="margin:3rem auto;max-width:32rem"><h1>Sign in to PerpWake</h1><p>Access your agents and harness connections.</p><a class="button primary" href="./dashboard.html#vault" id="enterAccount">Continue</a></section>
-    <main hidden data-private-workspace id="main" class="console">
+    <main id="main" class="console">
       <aside>
-        <strong>Workspace</strong>
+        <strong>Markets</strong>
         <nav id="tabs" aria-label="Trading workspace"></nav>
       </aside>
       <section class="desk">
         <div class="deskhead">
           <div>
             <small id="sectionName">Markets</small>
-            <h1 id="title">Dashboard</h1>
+            <h1 id="title">Markets</h1>
           </div>
           <canvas class="workspace-wake pixel-wake" id="workspaceWake" aria-hidden="true"></canvas>
           <label>Instrument<select id="symbol"></select></label>
