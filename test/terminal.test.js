@@ -49,3 +49,24 @@ test("personal MCP keys are bound to one wallet", () => {
   assert.equal(ownerFromKey(key.slice(0, -1) + (key.at(-1) === "a" ? "b" : "a")), null);
   assert.equal(ownerFromKey("nope"), null);
 });
+
+test("skips a duplicate or over-limit agent open from two runs at once", () => {
+  const entries = [msg(1, { t: "cfg", cfg: { running: true, maxOpen: 2, size: 1000 }, src: "web" }),
+    msg(2, { t: "open", id: "p1", k: "perp", c: "kPEPE", s: "long", n: 1000, p: 0.0035, a: -100, src: "agent" }),
+    msg(3, { t: "open", id: "p2", k: "perp", c: "kPEPE", s: "long", n: 1000, p: 0.0035, a: -100, src: "agent" }),
+    msg(4, { t: "open", id: "x1", k: "perp", c: "XMR", s: "short", n: 1000, p: 295, a: 50, src: "agent" }),
+    msg(5, { t: "open", id: "e1", k: "perp", c: "ENA", s: "short", n: 1000, p: 1, a: 40, src: "agent" }),
+    msg(6, { t: "open", id: "m1", k: "perp", c: "ETH", s: "short", n: 300, p: 1400, a: 2, src: "mcp" })];
+  const book = fold(entries, owner);
+  assert.deepEqual(book.trades.map((t) => t.id), ["p1", "x1", "m1"]);
+  const skips = book.events.filter((e) => e.type === "skip").map((e) => [e.id, e.reason]);
+  assert.deepEqual(skips.reverse(), [["p2", "duplicate"], ["e1", "limit"]]);
+});
+
+test("keeps the first close when a trade is closed twice", () => {
+  const book = fold([msg(1, { t: "open", id: "a", k: "perp", c: "ETH", s: "long", n: 1000, p: 3000, a: 10, src: "web" }),
+    msg(2, { t: "close", id: "a", p: 3030, pnl: 9.1, r: "take-profit", src: "agent" }),
+    msg(3, { t: "close", id: "a", p: 3010, pnl: 2.5, r: "manual", src: "web" })], owner);
+  assert.equal(book.trades[0].pnl, 9.1);
+  assert.equal(book.events.filter((e) => e.type === "close").length, 1);
+});

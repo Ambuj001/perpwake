@@ -81,7 +81,7 @@
 .tx-feed small { grid-column: 2; color: var(--muted); font: 500 0.7rem var(--mono); }
 .tx-feed a { grid-row: 1 / span 2; grid-column: 3; font: 700 0.72rem var(--mono); }
 .tx-dot { grid-row: 1 / span 2; width: 8px; height: 8px; background: var(--muted); }
-.t-open .tx-dot { background: var(--lime); } .t-close .tx-dot { background: var(--by); } .t-cfg .tx-dot { background: #7fd3ff; }
+.t-open .tx-dot { background: var(--lime); } .t-close .tx-dot { background: var(--by); } .t-cfg .tx-dot { background: #7fd3ff; } .t-skip .tx-dot { background: var(--muted); } .t-skip b { color: var(--muted); font-weight: 600; }
 .tx-feed li.new { animation: tx-flash 2.4s ease-out; }
 @keyframes tx-flash { from { background: color-mix(in srgb, var(--lime) 22%, transparent); } to { background: transparent; } }
 @media (max-width: 1000px) { .tx-grid { grid-template-columns: minmax(0, 1fr); } .tx-top { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tx-kpi { border-bottom: 1px solid var(--line); } }
