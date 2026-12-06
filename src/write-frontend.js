@@ -19,6 +19,7 @@ export async function writeFrontend(output, recordings) {
     "agent.html",
     "sessions.html",
     "connect.html",
+    "app.html",
   ]) {
     const template = await readFile(join(assets, page), "utf8");
     await writeFile(join(output, page), renderPage(template, page, recordings));
