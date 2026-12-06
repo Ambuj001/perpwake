@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { arbDefaults, scannerBases } from "../src/arbitrage.js";
 import { startScanner } from "./arb-scan.js";
 import { selectReviewedRoute } from "./route-review.js";
+import { preflightArbitrage } from "./account-preflight.js";
 import { prepareExecution } from "./arb-execution.js";
 import { checkGrant, fail, venueNames, arbitrageVenues } from "./venues.js";
 const sessions = new Map(),
@@ -131,6 +132,10 @@ export async function arbSession(action, i, ask) {
   const params = parameters(i),
     spec = JSON.stringify(params);
   if (action === "arbticket") {
+    if (params.purpose !== "orders") fail("Select mainnet order execution first.");
+    if (starting.has(key) || (old && old.phase !== "ended"))
+      fail("Stop the active Relay session before authorizing mainnet orders.");
+    const accounts = await preflightArbitrage(params);
     const id = randomUUID();
     const message =
       "PerpWake · mainnet " +
@@ -147,7 +152,7 @@ export async function arbSession(action, i, ask) {
       grant: i.grant,
       until: Date.now() + 90000,
     });
-    return { ticket: id, message };
+    return { ticket: id, message, accounts };
   }
   if (
     action !== "arbstart" ||
@@ -173,7 +178,8 @@ export async function arbSession(action, i, ask) {
         }).catch(() => false))
       )
         fail("Sign the current mainnet deployment settings.");
-      if (params.base !== "ALL")
+      if (params.base === "ALL") await preflightArbitrage(params);
+      else
         execution = await prepareExecution(
           owner,
           params.ids,

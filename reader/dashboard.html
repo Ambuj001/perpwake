@@ -44,13 +44,13 @@
           <p class="demo-kicker"><span></span> Relay workspace</p><h1>Terminal</h1>
         </div>
 
-          <button id="openSetup" type="button">＋ Set up agent</button>
+          <button id="openSetup" type="button">Deploy Relay</button>
       </div>
       <nav class="desk-jumps" aria-label="Agent desk sections">
         <a href="#watch">Strategies</a><a href="#agents"><span aria-hidden="true">◫</span> Agents</a><a href="#studio"><span aria-hidden="true">✧</span> Studio</a><a href="#account"><span aria-hidden="true">◷</span> Wallet</a><a href="#setup"><span aria-hidden="true">☷</span> Settings</a>
       </nav>
-      <section id="strategyDesk" class="panel watch-panel" hidden><header><div><h2>Strategy watch</h2><p>Shadow estimates from public quotes. No funds or orders are involved.</p></div><button id="watchSetup" type="button">Set up AI agent</button></header><a id="watchPairLink" href="#profile">Pair terminal in Profile →</a>
-      <div class="demo-watch-controls"><label for="watchStrategy">Strategy</label><select id="watchStrategy"><option value="gaps">Price gaps · BTC</option><option value="gaps-eth">Price gaps · ETH</option><option value="gaps-sol">Price gaps · SOL</option><option value="gaps-zec">Price gaps · ZEC</option><option value="carry">Funding carry · HBAR</option></select><button type="button" id="watchToggle" disabled>Start watching</button></div>
+      <section id="strategyDesk" class="panel watch-panel" hidden><header><div><h2>Relay</h2><p>Deploy the trading agent or inspect price gaps in shadow mode.</p></div><button id="watchSetup" type="button">Deploy Relay</button></header><a id="watchPairLink" href="#profile">Pair terminal in Profile →</a>
+      <div class="demo-watch-controls"><label for="watchStrategy">Strategy</label><select id="watchStrategy"><option value="gaps">Price gaps · BTC</option><option value="gaps-eth">Price gaps · ETH</option><option value="gaps-sol">Price gaps · SOL</option><option value="gaps-zec">Price gaps · ZEC</option><option value="carry">Funding carry · HBAR</option></select><button type="button" id="watchToggle" disabled>Start shadow watch</button></div>
       <div class="watch-reading"><span id="watchLabel">Estimated net spread</span><strong id="watchNet">—</strong><output id="watchVerdict">Pair your terminal</output></div>
       <dl class="watch-facts"><div><dt>Route</dt><dd id="watchRoute">—</dd></div><div><dt>Estimated costs</dt><dd id="watchCost">—</dd></div><div><dt>Quote sample</dt><dd id="watchTime">—</dd></div><div><dt>Records</dt><dd id="watchCount">—</dd></div><div id="watchTrades"><dt>Simulated closes</dt><dd id="watchCloses">—</dd></div></dl>
       <p id="watchReason"></p><details id="watchDetail" hidden><summary>Cost breakdown</summary><div class="watch-breakdown"><table><thead><tr><th id="watchBasis" scope="col"></th><th scope="col">Gross</th><th scope="col">Costs</th><th scope="col">Net</th></tr></thead><tbody id="watchRows"></tbody></table></div><p id="watchNote"></p></details>
@@ -160,7 +160,7 @@
         <section data-stage hidden><label>Trading strategy<select id="launchStrategy"></select></label><label>Model<select id="launchModel"></select></label><label>Agent instructions<textarea id="launchInstructions" maxlength="1200" rows="3" placeholder="For example, prefer liquid markets and hold when either leg is uncertain."></textarea></label><p>Instructions guide route selection. The order, allocation and loss limits set the maximum authority.</p><label id="arbModeRow">Arbitrage mode<select id="arbMode"><option value="paired">DEX to DEX</option></select></label></section>
         <section data-stage hidden><div id="launchFields" class="fields"></div><div id="arbFields" class="fields"><label>Minimum persistence · ms<input id="arbPersistence" type="number" min="10" max="10000" value="400"></label><label>Latency allowance · ms<input id="arbLatency" type="number" min="1" max="3000" value="200"></label><label>Funding allowance · bp<input id="arbFunding" type="number" min="0" max="1000" step=".1" value="1"></label></div></section>
         <section data-stage hidden><label>Execution venue<select id="launchVenue"></select></label><label id="launchContractRow">Venue contract<select id="launchPair"></select></label><output id="routeState"></output>
-          <label>Deployment purpose<select id="launchPurpose"></select></label><fieldset id="arbAccounts" hidden><legend>Dedicated DEX accounts</legend><div></div></fieldset></section>
+          <label>Deployment purpose<select id="launchPurpose"></select></label><fieldset id="arbAccounts" hidden><legend>Dedicated DEX accounts</legend><div></div><a href="#profile" id="launchAccountsLink">Open exchange setup ↗</a></fieldset></section>
         <output id="launchStatus" role="status"></output><footer><button type="button" id="launchBack">Back</button><button type="button" id="launchNext">Continue</button></footer>
       </dialog>
     </main>

@@ -289,6 +289,7 @@ export function initStudio({
           ...(s.gates?[(s.gates.persisted??0)+" qualifying frames"]:[]),
           s.reviews + "/3 reviews",
           s.reviewState || s.posture,
+          ...(s.order ? [s.order.venue + " " + s.order.side + " · " + s.order.status + " · " + s.order.fill + " filled"] : []),
           ...(s.marketsScanned ? [s.marketsScanned + " markets scanned"] : []),
           ...(s.selectedRoute ? [s.selectedRoute.split("/").slice(0, 3).join(" · ")] : []),
         ].join(" · ")
