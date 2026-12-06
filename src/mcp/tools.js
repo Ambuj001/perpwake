@@ -109,7 +109,8 @@ export const tools = [
       const latest = history.find((h) => h.body?.v === 1);
       const next = await runCycle({ feed, state: latest?.body });
       return { network: "hedera-testnet", payer, topic, topic_url: topic ? "https://hashscan.io/testnet/topic/" + topic : null,
-        journaled_cycles: latest?.body?.n ?? 0, last_journal: latest ? { sequence: latest.sequence, time: latest.time, equity_usd: latest.body.eq, actions: latest.body.act } : null,
+        journaled_cycles: latest?.body?.n ?? 0, last_journal: latest ? { sequence: latest.sequence, time: latest.time, transaction_id: latest.txId, transaction_url: latest.txUrl, equity_usd: latest.body.eq, actions: latest.body.act } : null,
+        recent_transactions: history.filter((h) => h.body?.v === 1).slice(0, 10).map((h) => ({ sequence: h.sequence, transaction_id: h.txId, transaction_url: h.txUrl, actions: (h.body.act || []).map((a) => a.slice(0, 2).join(" ")) })),
         next_cycle_preview: { equity_usd: next.state.eq, open_pairs: next.state.pos.map(([c, s, l, n, entry, opened, earned, spread]) => ({ coin: c, short: VENUE_KEYS[s], long: VENUE_KEYS[l], notional_usd: n, spread_apr: spread, earned_usd: earned })), actions: next.state.act } };
     },
   },

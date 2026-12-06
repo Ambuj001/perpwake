@@ -43,8 +43,8 @@ export default async function handler(req, res) {
     const latest = history.find((h) => h.body?.v === 1);
     const base = { network: "hedera-testnet", payer, topic, topicUrl: topic ? "https://hashscan.io/testnet/topic/" + topic : null,
       policy: POLICY, venues: VENUES, health: feed.health, model: modelLabel(), journaling: Boolean(signer),
-      lastCycle: latest ? { sequence: latest.sequence, time: latest.time, state: latest.body } : null,
-      history: history.slice(0, 20).map((h) => ({ sequence: h.sequence, time: h.time, body: h.body })) };
+      lastCycle: latest ? { sequence: latest.sequence, time: latest.time, txId: latest.txId, txUrl: latest.txUrl, state: latest.body } : null,
+      history: history.slice(0, 20).map((h) => ({ sequence: h.sequence, time: h.time, txId: h.txId, txUrl: h.txUrl, body: h.body })) };
     if (!feed.rows.length) return res.status(503).json({ ...base, error: "All funding feeds are unavailable." });
 
     if (!actor) {
