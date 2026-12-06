@@ -56,6 +56,7 @@ export const tools = [
       const policy = { ...POLICY, minEntryApr: min_spread_apr, horizonDays: horizon_days };
       let list = candidates(feed, policy);
       if (only_eligible) list = list.filter((c) => !c.reasons.length);
+      list = [...list.filter((c) => !c.reasons.length), ...list.filter((c) => c.reasons.length)];
       return { policy: { min_spread_apr, horizon_days, size_usd, min_open_interest_usd: POLICY.minOiUsd }, feeds: feed.health,
         opportunities: list.slice(0, limit).map((c) => ({
           coin: c.coin, short: VENUE_KEYS[c.short], long: VENUE_KEYS[c.long], short_apr: c.shortApr, long_apr: c.longApr,
