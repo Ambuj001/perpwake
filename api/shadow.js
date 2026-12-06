@@ -5,10 +5,10 @@ import {verifyOwnerSession} from "./login.js";
 const origin="https://us4.nodaroo.fun:25600";
 const ca=readFileSync(new URL("../worker/nodaroo-public.pem",import.meta.url));
 
-function relay(path,body,cookie){
+function relay(path,body,cookie,timeout=7000){
   return new Promise((resolve,reject)=>{
     const req=https.request(new URL(path,origin),{ca,method:body?"POST":"GET",
-      signal:AbortSignal.timeout(7000),headers:body?{"Content-Type":"application/json",cookie}:{}},response=>{
+      signal:AbortSignal.timeout(timeout),headers:body?{"Content-Type":"application/json",cookie}:{}},response=>{
       let data="";
       response.on("error",reject);
       response.on("data",chunk=>{data+=chunk;if(data.length>250000)response.destroy(Error("Response too large"));});
@@ -31,7 +31,7 @@ export default async function handler(req,res){
     let owner;
     try{owner=(await verifyOwnerSession(cookie)).address;}catch{return res.status(401).json({error:"Sign in with Privy."});}
     if(JSON.parse(req.body.message).owner?.toLowerCase()!==owner)return res.status(403).end();
-    const r=await relay("/command",JSON.stringify(req.body),cookie);
+    const r=await relay("/command",JSON.stringify(req.body),cookie,JSON.parse(req.body.message).action==="strategyStart"?45000:7000);
     return res.status(r.status).json(r.value);
   }catch{return res.status(503).json({error:"Shadow worker unavailable."});}
 }

@@ -57,6 +57,16 @@ export function setupHosted(getOwner,getPlan){
       }
       const data=await command(action,action==="hcsticket"?{digest}:{});
       if(!data)return;
+      if(action==="strategyTicket"){
+        const receiptSignature=await sign(data.message);
+        const result=await command("strategyStart",{digest:data.digest,receiptSignature,receiptNonce:data.nonce});
+        if(result)out.textContent="Relay started after HCS publication · topic "+result.state.startingProof.topic+" · sequence "+result.state.startingProof.sequence;
+        return;
+      }
+      if(action==="strategyVerify"){
+        out.textContent="Verified starting strategy · consensus "+data.consensusTimestamp+" · topic "+data.topic+" · sequence "+data.sequence+" · SHA-256 "+data.digest+" · "+data.journal;
+        return;
+      }
       if(action==="hcsticket"){
         const receiptSignature=await sign(data.message);
         const receipt=await command("hcspublish",{receiptSignature,receiptNonce:data.nonce,digest});
@@ -76,5 +86,5 @@ export function setupHosted(getOwner,getPlan){
       }
     }catch(e){if(getOwner()===owner)out.textContent=e.message;}finally{busy=false;}
   }
-  for(const [id,action] of Object.entries({hostAttach:"model",hostRead:"status",hostPause:"pause",hostExport:"checkpoint",hostPublish:"hcsticket"}))$(id).onclick=()=>run(action);
+  for(const [id,action] of Object.entries({hostStrategy:"strategyTicket",hostVerifyStrategy:"strategyVerify",hostAttach:"model",hostRead:"status",hostPause:"pause",hostExport:"checkpoint",hostPublish:"hcsticket"}))$(id).onclick=()=>run(action);
 }
