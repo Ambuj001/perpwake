@@ -28,7 +28,9 @@ export function setupHosted(getOwner,getPlan){
       }else out.append(" · Awaiting a matched settlement");
     }catch{out.textContent="No verified HBAR worker snapshot available.";}
   };
-  select("relay");
+  const initialView=new URLSearchParams(location.search).get("strategy")==="carry"?"carry":"relay";
+  select(initialView);
+  if(initialView==="carry")$("carryRead").click();
   window.addEventListener("ownerchange",()=>{digest=null;$("hostPublish").disabled=true;$("hostKey").value="";$("hostProof").textContent="";$("hostReport").textContent="";});
   async function run(action){
     if(busy)return;

@@ -159,3 +159,10 @@
 #profile #profileAddress{overflow-wrap:anywhere}#profile pre{white-space:pre-wrap}
 @media(prefers-reduced-motion:no-preference){#profile [data-profile]:not([hidden]){animation:profile-in .22s ease-out}@keyframes profile-in{from{opacity:.3;transform:translateY(5px)}to{opacity:1;transform:none}}}
 @media(max-width:720px){#profile .profile-grid{grid-template-columns:minmax(0,1fr)}#profile .wallet-card,#profile [data-profile]{grid-column:1;grid-row:auto}#profile .wallet-card{order:-1}}
+#depositGuide{margin:1rem 0}
+#depositGuide .deposit-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.75rem;margin:.75rem 0}
+#depositGuide .deposit-group h4{margin:.25rem 0}
+#depositGuide .deposit-group ul{list-style:none;margin:0;padding:0;display:grid;gap:.35rem}
+#depositGuide .deposit-group li{display:flex;flex-direction:column}
+#depositGuide .deposit-group small,#depositGuide .deposit-group p{opacity:.75;font-size:.8rem;margin:.25rem 0 0}
+#depositGuide .deposit-warning{font-size:.8rem;border-left:3px solid #d97706;padding-left:.5rem}

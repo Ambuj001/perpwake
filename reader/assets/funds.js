@@ -1,15 +1,28 @@
 import {formatUnits,parseUnits,isAddress,zeroAddress} from "viem";
+import {renderDepositLinks} from "./deposit-links.js";
 const usdc="0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
 export function connectFunds(){
   const el=id=>document.getElementById(id);
   let owner,version=0,review,busy=false;
   const form=el("transferForm");
-  let hederaVersion=0;
+  let hederaVersion=0, hederaAccount="";
+  renderDepositLinks(el("depositLinks"));
+  function showHederaAccount(id,message){
+    hederaAccount=id||"";
+    el("hederaAccountId").textContent=id||message;
+    el("copyHederaAccount").disabled=!id;
+    el("depositStatus").textContent="";
+  }
+  el("copyHederaAccount").onclick=async()=>{
+    if(!hederaAccount)return;
+    try{await navigator.clipboard.writeText(hederaAccount);el("depositStatus").textContent="Hedera account copied.";}
+    catch{el("depositStatus").textContent="Select and copy the account ID above.";}
+  };
   async function refreshHedera(){
     const request=++hederaVersion;
     const wallet=owner, output=el("hederaFunds");
     el("refreshHedera").disabled=!wallet;
-    if(!wallet){output.textContent="Connect your Privy wallet to see balances.";return;}
+    if(!wallet){output.textContent="Connect your Privy wallet to see balances.";showHederaAccount("","connect your wallet");return;}
     output.textContent="Reading Hedera mainnet…";
     const mirror="https://mainnet-public.mirrornode.hedera.com/api/v1";
     const options={cache:"no-store",signal:AbortSignal.timeout(8000)};
@@ -30,10 +43,14 @@ export function connectFunds(){
         if(!Number.isSafeInteger(token.balance))throw Error();
         return formatUnits(BigInt(token.balance),6)+" "+symbol;
       }));
+      if(request===hederaVersion)showHederaAccount(account.account);
       if(request===hederaVersion)output.textContent=[account.account,
         formatUnits(BigInt(account.balance.balance),8)+" HBAR",...stableBalances].join(" · ");
     }catch(error){
-      if(request===hederaVersion)output.textContent=error.message.startsWith("No Hedera")?error.message:"Hedera balances unavailable. Refresh to retry.";
+      if(request===hederaVersion){
+        output.textContent=error.message.startsWith("No Hedera")?error.message:"Hedera balances unavailable. Refresh to retry.";
+        showHederaAccount("",error.message.startsWith("No Hedera")?"none yet · create one in HashPack":"unavailable · refresh to retry");
+      }
     }
   }
   el("refreshHedera").onclick=refreshHedera;
